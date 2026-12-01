@@ -1,0 +1,166 @@
+---
+plan: "build-truth"
+items: ["@build-state", "@code-roots", "@chat-answers", "@as-built", "@shared-hook", "@reader-visuals", "@system-view"]
+status: active
+made: bac216f
+---
+# Plan: Docs that stay true during the build (0.13)
+
+**Outcome.** On a project built by agents from plans, the design docs still describe the code at the end: build state
+comes from the plan, a moved or unowned file is called out the moment it happens, where the build left the design is
+written down, answers given in the chat are recorded with one command, and the reader shows all of it, including how
+the parts work together. Nothing blocks unless a project asks.
+
+## Order
+
+@build-state + @code-roots + @chat-answers → @as-built + @shared-hook → @reader-visuals → @system-view
+
+Critical path: @build-state → @as-built → @reader-visuals → @system-view · parallel lanes: 3
+
+Tests: every slice adds its checks to `tools/selftest.mjs` (a fixture project in a temp folder, as the existing
+checks do). Unit gate for every slice: `node tools/selftest.mjs` prints `selftest ok`.
+
+## Slice 0 · Foundation
+
+Two fixes to `plan new` (@plan, built) found while cutting this plan; small, and the skeletons of every later plan
+depend on them.
+- [ ] Write test: an item whose prose says "Done when, in a fixture …" or "Done when: …" yields that criterion in the skeleton
+- [ ] Fix `criteria()` to read "Done when" followed by `,` or `:` `tools/lib/plan.mjs:120-121`
+- [ ] Write test: a plan over more than two items gets a title naming the first item and the count, not every title
+- [ ] Fix the skeleton's title `tools/lib/plan.mjs` (`skeleton()`): one item: its title; two: both; more: `<first> and <n> more`, with `--title` to set it
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+
+## Slice 1 · @build-state Build state from the plan · ③
+
+> files: `tools/lib/plan.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `hooks/after-edit.mjs`, `hooks/stop.mjs`, `hooks/hooks.json`, `skills/plan/SKILL.md`, `skills/plan/PLAN.md` · design: ../build-truth/build-state.md (D3)
+
+- [ ] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
+- [ ] Write test: a fixture plan, one item over two slices: ticking slice 1's work tasks gives `build: { slices: 2, done: 1, verified: 0, started: true }` and status `▤ 1/2 slices, 0 verified`
+- [ ] Write test: a started item whose `code:` folder is deleted raises N25 (today only `built:` items do)
+- [ ] Write test: a done slice with an unticked `✓ verify` raises N38; ticking it clears N38; an unticked `🛑` gate in a done slice raises N35
+- [ ] Write test: the after-edit hook on the plan file says "verify @x" once when slice 1 becomes done, and not again in the same session
+- [ ] Write test: a commit that only changes `code:`/`built:`/`made:` lines raises no N31; a commit to a section does, at `warn` while work tasks are open; `plan reread` clears it and writes the dated line
+- [ ] Write test: `plan close` writes `built: yes (<day>)` on verified items, leaves the others with why, sets `status: done`; `--dry-run` writes nothing
+- [ ] Write test: the Stop hook prints a `systemMessage` for a done, unverified slice when `hooks.stop` is true, nothing when it isn't, and never `decision`
+- [ ] Parse verify tasks and work tasks per slice `tools/lib/plan.mjs` (`parsePlan()`, lines 17-50): `verify`, `work: { done, total }`
+- [ ] Derive per-item build state `tools/lib/plan.mjs` (beside `itemProgress()`), attach as `it.build` in `tools/lib/engine.mjs:203`
+- [ ] Count started items as built for N25 and N23 only `tools/lib/engine.mjs` (`builtNudges()`, ~line 349); leave `gateFor`/`isBuilt` alone
+- [ ] N38 and N35, N30's new advice, N31's bookkeeping filter and severity `tools/lib/plan.mjs` (`planNudges()`, lines 79-95); add codes to `ORDER` and icons `tools/lib/engine.mjs:13,647`; document in `NUDGES.md`
+  - [ ] Bookkeeping filter: per commit since `made`, `git show -U0` of the item's files; skip it when every changed line is `code:`, `built:` or `made:` front matter, or inside `## As built`
+- [ ] `plan close` and `plan reread` `tools/anaxi-check.mjs` (`case 'plan'`, ~line 427), writing through a helper in `tools/lib/plan.mjs`
+- [ ] `plan new` ends each item's slice with `- [ ] ✓ verify @id: …` `tools/lib/plan.mjs` (`skeleton()`); same line in `skills/plan/PLAN.md`
+- [ ] Slice-done reminder for plan files `hooks/after-edit.mjs` (before the `.md` early branch: plan files are markdown)
+- [ ] Stop hook `hooks/stop.mjs`, registered in `hooks/hooks.json`
+- [ ] Status, `plan --json` and INDEX.md show `▤ n/m slices, k verified` `tools/anaxi-check.mjs`, `tools/lib/engine.mjs`
+- [ ] Plan skill §5 and Resume: verify per slice, as-built notes, `code:` follows moves, `plan close`, `plan reread`; drop "suggest built: yes" `skills/plan/SKILL.md:82-100`
+- [ ] Update the contract docs: `tools/SPEC.md` (plan JSON), `NUDGES.md` (N35, N38, N30, N31)
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [ ] ✓ verify @build-state: the code matches the design, and code: is where the code is
+
+## Slice 2 · @code-roots Code roots: every source file has an owner · ③
+
+> files: `tools/lib/engine.mjs`, `tools/lib/config.mjs`, `hooks/after-edit.mjs`, `hooks/before-bash.mjs`, `tools/anaxi-check.mjs`, `tools/anaxi-mcp.mjs` · design: ../build-truth/code-roots.md (D3)
+
+- [ ] Write test: with `code.roots: ["src/"]`, a new `src/y/new.ts` is listed by `unmapped()` and raises one N33 with the count; with no roots, nothing
+- [ ] Write test: `code.ignore` and git-ignored files are left out
+- [ ] Write test: the after-edit hook on `src/y/new.ts` says "belongs to no item" once, naming nearby items
+- [ ] Write test: the Bash hook on `git mv src/x src/feature/x` names @x in context and doesn't deny; `mv` too
+- [ ] `code` settings with defaults `tools/lib/config.mjs` (`DEFAULTS`, ~line 18); document in `PROFILES.md`
+- [ ] `unmapped(model)` and N33 `tools/lib/engine.mjs` (beside `itemsForFile()`, ~line 381), files from `git ls-files --cached --others --exclude-standard`, a walk outside git
+- [ ] Unowned-file message `hooks/after-edit.mjs` (where `items.length` is 0 today)
+- [ ] Move message `hooks/before-bash.mjs`: parse `git mv`/`mv` sources, match against `code:`, add context; keep the `decide` denial as it is
+- [ ] `anaxi-check file` says "no item (under a code root)"; `check --json` lists `unmapped` `tools/anaxi-check.mjs:248,293`; `anaxi_for_file` the same `tools/anaxi-mcp.mjs`
+- [ ] Update `NUDGES.md` (N33), `tools/SPEC.md` (config, JSON)
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [ ] ✓ verify @code-roots: the code matches the design, and code: is where the code is
+
+## Slice 3 · @chat-answers Answers given in the chat · ③
+
+> files: `tools/lib/decisions.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `hooks/before-edit.mjs` · design: ../build-truth/chat-answers.md (D3)
+
+Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on one question.
+- [ ] Write test: the edit hook allows an agent adding `→ answered in chat: …` to a person's question on a held item, box unchecked
+- [ ] Write test: `decisions --pending` lists only questions with a chat answer; `--json` has the words
+- [ ] Write test: `decide --pending --accept --as Tess` records all of them; `--dry-run` writes nothing; the Bash hook refuses it from an agent
+- [ ] Write test: N37 counts the waiting answers and clears once they're recorded
+- [ ] `--pending` for `decisions` and `decide` `tools/anaxi-check.mjs:397-426`, the loop in `tools/lib/decisions.mjs`
+- [ ] N37 `tools/lib/engine.mjs` (beside N29, ~line 266); `NUDGES.md`
+- [ ] Check `hooks/before-edit.mjs` allows the chat note (it should: the box stays unchecked); fix only if the test fails
+- [ ] Skill text: when the person answers in the chat, write it as `→ answered in chat`, then tell them `! anaxi-check decide --pending --accept` `skills/anaxi/SKILL.md` (procedure 5, step 5)
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [ ] ✓ verify @chat-answers: the code matches the design, and code: is where the code is
+
+## Slice 4 · @as-built As built: notes where the build left the design · ③
+
+> files: `tools/lib/parse.mjs`, `tools/lib/engine.mjs`, `skills/plan/SKILL.md`, `skills/anaxi/SKILL.md`, `FORMAT.md` · design: ../build-truth/as-built.md (D3)
+
+- [ ] Build against @build-state's contract (D3), not its internals
+- [ ] Write test: a note under `## As built` leaves the item's depth, its questions and N31 unchanged
+- [ ] Write test: the note is parsed as `{ day, sha, where, text }`; a line that doesn't match is kept without a day; status shows `1 as built`
+- [ ] Write test: `plan close --dry-run` lists the item's notes since `made:`
+- [ ] `'as built'` in the history headings, and the note parser `tools/lib/parse.mjs:18`, ~line 350
+- [ ] `asBuilt` in the item JSON and status `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`
+- [ ] Skills: write a note when the code differs and is kept; one that goes against a person's decision also gets a `(decide: person)` question `skills/plan/SKILL.md` §5, `skills/anaxi/SKILL.md` procedure 6
+- [ ] `FORMAT.md`: the section and the line syntax
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [ ] ✓ verify @as-built: the code matches the design, and code: is where the code is
+
+## Slice 5 · @shared-hook A pre-commit hook every clone shares · ③
+
+> files: `tools/anaxi-init.sh`, `tools/hooks/pre-commit`, `tools/anaxi-check.mjs`, `tools/lib/config.mjs`, `QUICKSTART.md` · design: ../build-truth/shared-hook.md (D3)
+
+- [ ] Build against @code-roots's contract (D3), not its internals
+- [ ] Build against @build-state's contract (D3), not its internals
+- [ ] Write test: `anaxi-check truth` reports N25, N33 and N38; exit 0 by default, 1 with `gate.truth: "block"`; `--staged` keeps to staged items
+- [ ] Write test: `anaxi-init` in a fresh repo writes `tools/hooks/pre-commit`, sets `core.hooksPath`, and prints the line for other clones
+- [ ] Write test: with an existing hooks path and pre-commit, init appends a marked block and keeps the rest
+- [ ] Write test: a commit of a broken `code:` path is warned about, and refused with `gate.truth: "block"` (the existing commit tests, extended)
+- [ ] `truth` command `tools/anaxi-check.mjs`; `gate.truth` default `tools/lib/config.mjs`
+- [ ] The hook runs `truth --staged` `tools/hooks/pre-commit`
+- [ ] Init writes and shares the hook `tools/anaxi-init.sh`
+- [ ] QUICKSTART: the shared hook, and a CI example with full history `QUICKSTART.md`
+- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [ ] ✓ verify @shared-hook: the code matches the design, and code: is where the code is
+
+## Slice 6 · @reader-visuals The reader: a build card, and diagrams in the docs · ②
+
+> files: `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/diagrams.js`, `tools/watch/vendor`, `tools/anaxi-watch.mjs` · design: ../build-truth/reader-visuals.md (D3)
+
+- [ ] Build against @build-state's contract (D3), not its internals
+- [ ] Build against @as-built's contract (D3), not its internals
+- [ ] Write test: `/api/model` items have `build`, `asBuilt`, `codeExists` and `decisions` (selftest starts the server, as for the existing reader checks)
+- [ ] Write test: an example doc with a mermaid flowchart naming `@id`s is served unchanged, and `check` doesn't count it
+- [ ] Model fields `tools/anaxi-watch.mjs:28-35`; `tools/SPEC.md` §8.2
+- [ ] Vendor Mermaid, one pinned version, with its licence `tools/watch/vendor/mermaid.min.js`; note the version in `CHANGELOG.md`
+- [ ] `tools/watch/diagrams.js`: find mermaid blocks after render, load Mermaid only then (`securityLevel: "strict"`), draw, link `@id` labels with their preview, the enlarge overlay (zoom, pan, Esc); `reader.diagrams: false` leaves code
+- [ ] The build card at the top of the item's rail `tools/watch/app.js` (`itemPage()`, ~line 266; `shell()` rail), styles in `tools/watch/app.css`
+- [ ] Add a mermaid flowchart to an example doc, so the reader and the tests have one `example/`
+- [ ] 🛑 gate e2e: open `/anaxi:watch` on the example with Playwright: the card shows slices and a red missing path; the diagram draws, enlarges, zooms, closes with Esc; an `@id` label opens its item
+- [ ] ✓ verify @reader-visuals: the code matches the design, and code: is where the code is
+
+## Slice 7 · @system-view The system view: how the parts work together · ③
+
+> files: `tools/watch/system.js`, `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/index.html`, `tools/anaxi-watch.mjs` · design: ../build-truth/system-view.md (D3)
+
+- [ ] Spike first, time-boxed (an hour): light up the n-th message of a drawn Mermaid sequence diagram and the n-th edge of a flowchart from its index; if Mermaid's SVG can't be matched reliably, that's a finding for @system-view, before anything else here
+- [ ] Build against @reader-visuals's contract (D3), not its internals
+- [ ] Build against @build-state's contract (D3), not its internals
+- [ ] Write test: `/api/model` has `walks` for every mermaid sequence or flowchart block that names an item, with steps in order and the `@id`s each names
+- [ ] Write test: a block that names no item is not a walk-through
+- [ ] Walk-through parser on the server `tools/anaxi-watch.mjs` (or a small helper in `tools/lib/read.mjs`); `tools/SPEC.md` §8.2
+- [ ] `#/system` route and nav button `tools/watch/system.js`, `tools/watch/index.html`
+- [ ] The parts view: topic zones, item boxes coloured by build state, ⚑ and as-built marks, `uses:` lines, folding past 40 items `tools/watch/system.js`, `tools/watch/app.css`
+- [ ] Walk-throughs: list, play/pause/step, light the step and its items, the side panel with each item's first D1 sentence and build state; no timer under `prefers-reduced-motion`
+- [ ] Write a sign-up walk-through in the example, and one for Anaxi's own flow (edit → gate → commit → reader) in `docs/design/shared/engine.md`
+- [ ] 🛑 gate e2e: Playwright on the example: `#/system` shows zones and lines; the sign-up walk-through plays step by step and lights its items; `?walk=` opens it
+- [ ] ✓ verify @system-view: the code matches the design, and code: is where the code is
+
+## Finish
+
+- [ ] 🛑 gate verify: on a copy of Carpe Diem (not the real repo), with `code.roots` set from `tools/docs-check.mjs`: N33 matches its E2, a done slice gives N38, `decisions --pending` lists its 17 chat answers, and the reader shows the build card and the system view
+- [ ] `anaxi-check plan close build-truth` writes `built: yes (<day>)` on every verified item (the first use of the command it ships)
+- [ ] `CHANGELOG.md` 0.13, `PHASE_2.md` "Built (0.13)", `ROADMAP.md`; the release with `tools/release.sh`
+
+## Found on the way
+
+- ↩ plan @plan: `plan new` titled this plan with all seven item titles, and found no criteria for five items whose "Done when" is followed by a comma or colon; fixed in Slice 0 (built code, small)
