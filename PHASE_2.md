@@ -46,6 +46,23 @@ the source of truth. Phase 1's record and the smaller follow-ups are in [ROADMAP
 | [@cross-repo](docs/design/phase-2/cross-repo.md) | uses across repos, and a portfolio | later |
 | [@hub](docs/design/phase-2/hub.md) | the loop from building back to design, and the ideas it holds | later |
 
+## Next: docs that stay true during the build (0.13)
+
+From the Carpe Diem build (2026-11-23): 28 items, 7 plans, built by agents in two days, and at the end every built item
+still said `built: no`, 8 `code:` paths pointed at moved folders, and 20 answers given in the chat waited to be
+recorded. Anaxi checks the design before the build and the plan during it; nothing checked the design after. The items
+are in [docs/design/build-truth/](docs/design/build-truth/). Nothing in them blocks unless a project asks.
+
+| Item | What |
+|---|---|
+| [@build-state](docs/design/build-truth/build-state.md) | the plan is the build state: derived, a verify task per slice, a reminder when a slice lands, `plan close` writes `built: yes`; N31 ignores bookkeeping, `plan reread` |
+| [@as-built](docs/design/build-truth/as-built.md) | an `## As built` section on the item, for where the build left the design; never overrides a person's decision |
+| [@code-roots](docs/design/build-truth/code-roots.md) | every file under a source root has an owner (N33); a moved folder names the items to update |
+| [@chat-answers](docs/design/build-truth/chat-answers.md) | answers given in the chat, recorded by the person with one command (N37) |
+| [@shared-hook](docs/design/build-truth/shared-hook.md) | the pre-commit hook versioned and shared by every clone, with the truth checks; warn by default |
+| [@reader-visuals](docs/design/build-truth/reader-visuals.md) | a build card on each item, and mermaid diagrams drawn in the reader, with an enlarge view |
+| [@system-view](docs/design/build-truth/system-view.md) | how the parts work together: items in topic zones, and walk-throughs that play step by step |
+
 ## Built (0.12, 2026-11-12)
 
 - **@plan:** a build plan is a markdown file in `plans/` beside the design, and it is the tracker. `/anaxi:plan`

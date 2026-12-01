@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, lv } from './lib/config.mjs';
 import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine } from './lib/engine.mjs';
-import { decidedReport, openDecisions } from './lib/decisions.mjs';
+import { decidedReport, openDecisions, answerLine, chatAnswer } from './lib/decisions.mjs';
 import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
 import { transition } from './lib/lifecycle.mjs';
 import { blocks, visible, words, context, outline } from './lib/read.mjs';
@@ -388,6 +388,9 @@ ok(/"deny"/.test(preP({ command: 'node tools/anaxi-check.mjs decide @recurring 2
 const dec = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'decide', ...a], { cwd: p2, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
 const d1 = dec('@recurring', '2', '--accept', '--as', 'Tess');
 ok(d1.code === 0 && /- \[x\] D1 · Does a paused series keep its history\? → decided: Tess \d{4}-\d{2}-\d{2}: yes$/m.test(fs.readFileSync(rec, 'utf8')), `decided: decide --accept records the proposal with who and when (${d1.out.trim().split('\n').pop()})`);
+ok(answerLine('- [ ] D1 · Keep it? → proposed: yes, a year → answered in chat: Tess 2026-11-24: "yes (a year)" (to record)', 'yes, a year', 'Tess', '2026-11-30')
+  === '- [x] D1 · Keep it? → decided: Tess 2026-11-24 (in chat): yes, a year; said: "yes (a year)"', 'decided: an answer given in the chat is recorded once, with its day and the person\'s words');
+ok(chatAnswer('proposed: yes → answered in chat: Tess 2026-11-24: "ok"')?.rest === 'proposed: yes' && chatAnswer('proposed: yes') === null, 'decided: the proposal is read without the chat answer');
 ok(dec('@recurring', '2', 'no', '--as', 'Tess').code === 1 && dec('@recurring', '9', 'no', '--as', 'Tess').code === 1, 'decided: an answered or missing question exits 1');
 const d2 = dec('@recurring', '3', 'No, paused series are left out', '--as', 'Claude (agent)');
 const pq = evaluate(loadConfig(p2));

@@ -10,11 +10,22 @@ const isBuilt = (it) => it.built === 'yes' || it.built === 'partly';
 /** The gate holds it: not built, code planned, not ready. */
 export const isHeld = (model, it) => !isBuilt(it) && it.codePaths?.length > 0 && !gate(model, it).ready;
 
+/** A person's answer an agent wrote down from the chat, after the proposal: `→ answered in chat: name day: "words"`
+ *  (an optional `(to record)` at the end). Returns { rest, by, day, quote }, rest being the text before it. */
+export function chatAnswer(s) {
+  const m = s?.match(/\s+(?:→|->)\s+answered in chat:\s+(.+?)\s+(\d{4}-\d{2}-\d{2}):\s*(.*?)(?:\s+\(to record\))?$/i);
+  return m ? { rest: s.slice(0, m.index), by: m[1], day: m[2], quote: m[3] } : null;
+}
+
 /** An item's questions, numbered from 1 in the order they're written, with who decides each. */
 export function questionsOf(model, it) {
-  return it.checklist.map((q, i) => ({ n: i + 1, item: it.id || it.title, key: it.key, file: q.file || it.file, line: q.line, level: q.level,
-    text: q.text, decideBy: whoDecides(it.cfg || model.cfg, q), checked: q.checked,
-    proposal: !q.checked && q.answer ? q.answer.replace(/^proposed:\s*/i, '') : null, ...(q.decided ? { decided: q.decided } : {}) }));
+  return it.checklist.map((q, i) => {
+    const chat = !q.checked ? chatAnswer(q.answer) : null, open = chat ? chat.rest : q.answer;
+    return { n: i + 1, item: it.id || it.title, key: it.key, file: q.file || it.file, line: q.line, level: q.level,
+      text: q.text, decideBy: whoDecides(it.cfg || model.cfg, q), checked: q.checked,
+      proposal: !q.checked && open ? open.replace(/^proposed:\s*/i, '') || null : null,
+      ...(chat ? { chat: { by: chat.by, day: chat.day, quote: chat.quote } } : {}), ...(q.decided ? { decided: q.decided } : {}) };
+  });
 }
 
 /** Open questions across items, each with what answering it would help unblock, sorted by that. */
@@ -31,12 +42,14 @@ export function openDecisions(model, items = model.items) {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const gitName = (cwd) => { try { return execFileSync('git', ['config', 'user.name'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 
-/** One question line, answered: `[ ]` → `[x]`, `→ proposed: …` → `→ decided: who day: answer`. */
+/** One question line, answered: `[ ]` → `[x]`, `→ proposed: …` → `→ decided: who day: answer`. An answer given in the
+ *  chat keeps the person's words once, and its day: `→ decided: who day (in chat): answer; said: "words"`. */
 export function answerLine(line, answer, who, day = today()) {
   const m = line.match(/^(\s*[-*+]\s+)\[ \](\s+)(.*)$/);
   if (!m) throw new Error('that question is already answered');
   const am = m[3].match(/^(.*?)\s+(?:→|->)\s+(.*)$/);
-  const q = am ? am[1] : m[3];
+  const q = am ? am[1] : m[3], chat = chatAnswer(m[3]);
+  if (chat) return `${m[1]}[x]${m[2]}${q} → decided: ${who} ${chat.day} (in chat): ${answer}; said: ${chat.quote}`;
   return `${m[1]}[x]${m[2]}${q} → decided: ${who} ${day}: ${answer}`;
 }
 

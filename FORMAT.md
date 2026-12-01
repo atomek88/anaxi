@@ -167,6 +167,10 @@ or with `anaxi-check decide @id N "answer"` (`--accept` takes the proposal). On 
 Code hook refuses an agent ticking a person's question; everywhere else an agent's answer to one is called out
 (N29, `anaxi-check decisions --who`), never blocked. Old answers with no `decided:` stay valid.
 
+When the person answers in the chat, the agent writes their words after the proposal and leaves the box unchecked:
+`→ proposed: … → answered in chat: <name> <YYYY-MM-DD>: "<their words>"`. Recording it (`decide … --accept`) keeps
+the words once and the day they were said: `→ decided: <name> <day> (in chat): answer; said: "<their words>"`.
+
 ## 6. Canvas: unbound space
 
 Every item can have a **canvas**: a place for the shape of the idea, sketches, visualizations, diagrams,
