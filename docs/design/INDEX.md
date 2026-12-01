@@ -46,7 +46,6 @@
 
 ## Nudges
 
-- ▤ **Code roots: every source file has an owner** its design changed in 1 commit since plan "build-truth" was made (31e3605): re-read the plan's open tasks against it, then anaxi-check plan reread build-truth
 - ⬇️ **Adopt: an agent maps a project into its docs** D1 → D2 (full target D3). Questions for D2: D2.shape, D2.decisions
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 
