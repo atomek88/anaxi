@@ -14,18 +14,24 @@ code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/engine.mjs, ../../..
 (@decided), so the agent prints one `decide` command per answer, and the person types each one. In Carpe Diem, 20
 answers waited for that on 2026-11-24, and three from the day before were still unrecorded.
 
-**What.** The agent writes the person's words onto the question, after its proposal, and leaves the box unchecked:
-`→ answered in chat: <name> <day>: "<their words>"`. The person then records all such answers with one command, run
-as themselves. When recorded, the line keeps their words once and the day they said them. N37 says how many are
-waiting. The principle stays: a person signs their decision; the copying goes.
+**What.** The agent writes the person's words onto the question, after its proposal: `→ answered in chat: <name>
+<day>: "<their words>"`. Then **the agent records it** and commits: `decide --pending --accept` turns every such
+question into `→ decided: <name> <day> (in chat): <answer>; said: "<words>"`, under the person's name, with their
+words kept once. The decision is still the person's (the agent never decides D0–D1); what goes is the copying. A
+project that wants only people to record them sets `"decisions": { "chat": "person" }`, and then the person runs the
+same one command. N37 says how many are waiting. Who recorded what stays visible: `decisions --who` flags an answer
+written in an agent's commit (`agent-recorded`).
 
-Done when: an agent writes a chat answer and the hook allows it; `decisions --pending` lists it; `decide --pending
---accept` records it as the person; N37 clears.
+Done when: an agent writes a chat answer and the hook allows it; `decisions --pending` lists it; the agent runs
+`decide --pending --accept` and the hook allows it; N37 clears; with `decisions.chat: "person"`, the hook refuses the
+agent, and only the person's command records it.
 
 **Shape.** `chatAnswer()` in `decisions.mjs` reads the note; `answerLine()` turns it into `→ decided: <name> <day>
 (in chat): <answer>; said: "<words>"`. Shipped early (2026-11-30, for Carpe Diem's 17): `decide --accept` on one
-question. Left to build: listing them, recording them all, and N37. Chosen over the agent recording the decision
-itself, flagged (rejected in @decided: the person always ticks).
+question. The hooks allow two things from an agent, both only with the person's words on the line: `decide --pending`
+(without `--as`: the name is the repo's git user), and an edit that ticks a person's question as `(in chat): …;
+said: "<words>"`. Single-question `decide` stays refused: it carries no words. First built with the person signing
+(0.13 before release); changed the same day when the person said it defeats the tool (see the question below).
 
 **Contract.**
 *Syntax.* `- [ ] Dn · (decide: person) question → proposed: <answer> → answered in chat: <name> <YYYY-MM-DD>:
@@ -35,11 +41,16 @@ itself, flagged (rejected in @decided: the person always ticks).
 - `anaxi-check decisions --pending [--json]`: the questions with a chat answer, each with its item, number, proposal
   and the words.
 - `anaxi-check decide --pending (--accept | --dry-run) [--as NAME]`: records every one of them, taking the proposal
-  as the answer; prints each line before and after. The edit hook refuses it from an agent, as with `decide`.
-*Nudge.* N37 (info): `<n> answer(s) given in the chat wait to be recorded: run ! anaxi-check decide --pending
---accept`.
+  as the answer; prints each line before and after. An agent may run it (not with `--as`), unless
+  `decisions.chat` is `"person"`.
+*Config.* `decisions: { chat: "agent" | "person" }`, `agent` by default; the edit hook refuses an agent changing
+`person` back.
+*Nudge.* N37 (info): `<n> answer(s) given in the chat wait to be recorded: run anaxi-check decide --pending --accept
+(the agent may), then commit`.
 
 ## Open questions
+
+- [x] D1 · (decide: person) Who records a person's answer given in the chat? → decided: Tomasz Michalik 2026-12-01 (in chat): the agent, with the person's words kept verbatim (`(in chat): …; said: "…"`), and commits it; a project can require the person instead with `"decisions": { "chat": "person" }`. This replaces @decided's "(a): you always tick" for answers given in the chat; said: "the agent can update docs with the Person decision. This does not mean a person has to manually run a command like [a loop over decide] - this is a big negative. This needs to be allowed to be updated and committed to the docs by the agent or it defeats the purpose of this tool. We can add an option to do this"
 
 - [x] D2 · An interactive walk-through (show, accept, edit, skip)? → decided: Claude (agent) 2026-11-30: no; a command typed after `!` in Claude Code can't take keyboard input. `--dry-run` shows them all; a person edits one in their editor, or records it with `decide @id N "answer"`
 - [x] D3 · The contract: syntax, commands, N37 → decided: Claude (agent) 2026-11-30: written above

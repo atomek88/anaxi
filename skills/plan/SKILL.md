@@ -87,7 +87,8 @@ hooks: they never stop a commit.
   it belongs, unticked; don't rewrite finished ones.
 - **What changes the design goes back to the item**, never into it from the plan: add the question to the item as an
   unchecked line with `→ proposed: …`, and note it in the plan under `## Found on the way` as `↩ design @id: …`. A
-  person's decision stays theirs (`! anaxi-check decide …`).
+  person's decision stays theirs: ask, and once they answer in the chat, record it with their words and commit
+  (`→ answered in chat: …`, then `anaxi-check decide --pending --accept`; the anaxi skill, procedure 5).
 - **The plan is the build state.** Don't write `built: partly`: status, the reader and the index show each item's
   slices done and verified from the plan. `code:` stays true as you go: a folder you move moves its `code:` in the
   same commit (`N25` says when a path is gone).

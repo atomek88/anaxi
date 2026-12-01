@@ -5,8 +5,9 @@
 //   item ready through settings alone, or an edit to a doc that marks a blocked item built or drops its `code:`, is
 //   refused. Designing it (answering its questions, writing its levels) is the way through, and stays open.
 // - Who decides (@decided): on an item the gate holds, an agent can't tick a person's question (`(decide: person)`, or
-//   D0–D1 by default), add one already ticked, or make it anyone's; it writes `→ proposed:` and asks. Elsewhere it's
-//   only called out (N29, `anaxi-check decisions --who`).
+//   D0–D1 by default), add one already ticked, or make it anyone's; it writes `→ proposed:` and asks. Once the person
+//   answers in the chat, the agent may record it with their words (`(in chat): …; said: "…"`, @chat-answers), unless
+//   anaxi.json says `"decisions": { "chat": "person" }`. Elsewhere it's only called out (N29, `decisions --who`).
 // A person turns the gate off for a project by editing anaxi.json themselves: "hooks": { "gate": false }.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,7 +40,9 @@ quiet(async () => {
   const model = evaluate(cfg);
   // what the gate holds back now: unbuilt items with planned code that aren't ready
   const held = model.items.filter((it) => it.codePaths?.length && it.built !== 'yes' && it.built !== 'partly' && !gate(model, it).ready);
-  const PROPOSE = (it, n) => `Write your answer as a proposal on the unchecked line (→ proposed: …) and ask the user; they record it with: ! node ${path.join(PLUGIN_ROOT, 'tools/anaxi-check.mjs')} decide ${it.id} ${n} "answer" (or --accept), or in their editor.`;
+  const PROPOSE = (it, n) => (cfg.decisions?.chat === 'person'
+    ? `Write your answer as a proposal on the unchecked line (→ proposed: …) and ask the user; they record it with: ! node ${path.join(PLUGIN_ROOT, 'tools/anaxi-check.mjs')} decide ${it.id} ${n} "answer" (or --accept), or in their editor.`
+    : `Write your answer as a proposal on the unchecked line (→ proposed: …) and ask the user. Once they answer in the chat, record it with their words: → decided: <their name> <day> (in chat): <answer>; said: "<their words>" (or add → answered in chat: <name> <day>: "<words>" and run anaxi-check decide --pending --accept).`);
   const LIFT = 'The gate is lifted by designing the item (answer its open questions, write its missing levels) or by the user editing anaxi.json themselves, not from inside this session. Tell the user what is missing and ask.';
 
   if (isConfig) {
@@ -47,6 +50,7 @@ quiet(async () => {
     let next; try { next = JSON.parse(text); } catch { return; }
     if (cfg.hooks?.gate !== false && next.hooks?.gate === false) return deny(`Anaxi's gate: this edit turns the hard gate off. ${LIFT}`);
     if ((cfg.gate?.commit || 'warn') === 'block' && next.gate?.commit && next.gate.commit !== 'block') return deny(`Anaxi's gate: this edit stops the commit gate from blocking. ${LIFT}`);
+    if (cfg.decisions?.chat === 'person' && next.decisions?.chat !== 'person') return deny(`Anaxi: this project says only a person records a person's decision ("decisions": { "chat": "person" }); an agent can't change that. Ask the user to edit anaxi.json themselves.`);
     const cfgN = settingsFor(next);
     const lowered = held.flatMap((it) => it.checklist.filter((q) => !q.checked && whoDecides(it.cfg, q) === 'person' && whoDecides(cfgN, q) !== 'person').map(() => it.id));
     if (lowered.length) return deny(`Anaxi's gate: this edit makes open decisions on ${[...new Set(lowered)].join(', ')} anyone's, while the gate holds ${lowered.length > 1 ? 'them' : 'it'}. Those are a person's to decide. ${LIFT}`);
@@ -71,8 +75,12 @@ quiet(async () => {
       const person = (y, q) => whoDecides(y.cfg, q) === 'person';
       const was = new Map(it.checklist.map((q) => [q.text, q]));
       const n = (q) => it.checklist.indexOf(was.get(q.text)) + 1;
+      // an answer the person gave in the chat may be recorded by the agent, with their words (@chat-answers), unless
+      // the project says only the person records ("decisions": { "chat": "person" })
+      const fromChat = (q) => cfg.decisions?.chat !== 'person' && /\bin chat\b/i.test(q.decided?.note || '') && /;\s*said:\s*"[^"]+"/.test(q.answer || '');
       for (const q of x.checklist) {
         const p = was.get(q.text);
+        if (p && !p.checked && person(it, p) && q.checked && fromChat(q)) continue;
         if (p && !p.checked && person(it, p) && q.checked) return deny(`Anaxi's gate: ${it.id} is held, and question ${n(q)} ("${q.text}", ${p.level || 'no level'}) is a person's to decide. ${PROPOSE(it, n(q))}`);
         if (p && !p.checked && person(it, p) && !person(x, q)) return deny(`Anaxi's gate: ${it.id} is held, and question ${n(q)} ("${q.text}") is a person's to decide; this edit would make it anyone's. ${PROPOSE(it, n(q))}`);
         if (!p && q.checked && person(x, q)) return deny(`Anaxi's gate: ${it.id} is held, and this adds "${q.text}" (${q.level}) already answered, but it's a person's to decide. Add it unchecked, with your answer as → proposed: …, and ask the user.`);

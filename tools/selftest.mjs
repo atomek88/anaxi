@@ -588,6 +588,16 @@ const caq = '- [ ] D1 · (decide: person) Keep a year? → proposed: yes, a year
 fs.writeFileSync(path.join(ca, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n\n## Open questions\n\n${caq}\n- [ ] D1 · (decide: person) Weekly? → proposed: no\n- [ ] D2 · Where? → proposed: here → answered in chat: Tess 2026-11-24: "here"\n`);
 const caE = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Edit', tool_input: { file_path: 'x.md', old_string: caq, new_string: `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"` } }) });
 ok(!/"deny"/.test(caE), 'chat-answers: the edit hook lets an agent write a chat answer on a person\'s question of a held item');
+// the agent records a person's answer given in the chat (decisions.chat: "agent", the default); "person" is the strict way
+const caHook = (name, ti) => execFileSync('node', [path.join(HERE, '..', 'hooks', name)], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: name === 'before-bash.mjs' ? 'Bash' : 'Edit', tool_input: ti }) });
+const caTick = (said) => caHook('before-edit.mjs', { file_path: 'x.md', old_string: caq, new_string: `- [x] D1 · (decide: person) Keep a year? → decided: Tess 2026-11-24 (in chat): yes, a year${said}` });
+const caRun = (cmd) => caHook('before-bash.mjs', { command: ['node tools/anaxi-check.mjs', cmd].join(' ') });
+ok(!/"deny"/.test(caTick('; said: "yes, a year"')) && /"deny"/.test(caTick('')), 'chat-answers: an agent may record a person\'s answer from the chat, with their words; without the words it is refused');
+ok(!/"deny"/.test(caRun('decide --pending --accept')) && /"deny"/.test(caRun('decide @x 1 --accept')), 'chat-answers: an agent may run decide --pending --accept, but not decide on one question');
+fs.writeFileSync(path.join(ca, 'anaxi.json'), '{ "decisions": { "chat": "person" } }');
+ok(/"deny"/.test(caTick('; said: "yes, a year"')) && /"deny"/.test(caRun('decide --pending --accept')), 'chat-answers: with decisions.chat "person", only the person records them');
+ok(/"deny"/.test(caHook('before-edit.mjs', { file_path: 'anaxi.json', old_string: '"person"', new_string: '"agent"' })), 'chat-answers: an agent can\'t switch decisions.chat back to "agent"');
+fs.writeFileSync(path.join(ca, 'anaxi.json'), '{}');
 fs.writeFileSync(path.join(ca, 'x.md'), fs.readFileSync(path.join(ca, 'x.md'), 'utf8').replace(caq, `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"`));
 const ca37 = evaluate(loadConfig(ca)).nudges.find((n) => n.code === 'N37');
 ok(/^2 answers given in the chat wait to be recorded/.test(ca37?.message || ''), `chat-answers: N37 counts the waiting answers (${ca37?.message})`);
@@ -599,7 +609,7 @@ ok(cacli('decide', '--pending', '--as', 'Tess').code === 2, 'chat-answers: decid
 const caacc = cacli('decide', '--pending', '--accept', '--as', 'Tess'), caxt = fs.readFileSync(path.join(ca, 'x.md'), 'utf8');
 ok(caacc.code === 0 && (caxt.match(/\(in chat\)/g) || []).length === 2 && /- \[ \] D1 · \(decide: person\) Weekly\?/.test(caxt) && !evaluate(loadConfig(ca)).nudges.some((n) => n.code === 'N37'), `chat-answers: decide --pending --accept records them all and N37 clears (${caacc.out.trim().split('\n').pop()})`);
 const caB = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Bash', tool_input: { command: ['node tools/anaxi-check.mjs', 'decide --pending --accept'].join(' ') } }) });
-ok(/"deny"/.test(caB), 'chat-answers: an agent can\'t run decide --pending');
+ok(!/"deny"/.test(caB), 'chat-answers: by default an agent runs decide --pending --accept itself');
 fs.rmSync(ca, { recursive: true });
 // as built (@as-built): notes where the build left the design, a record that isn't design
 const ab = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));

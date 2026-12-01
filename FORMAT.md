@@ -168,8 +168,10 @@ Code hook refuses an agent ticking a person's question; everywhere else an agent
 (N29, `anaxi-check decisions --who`), never blocked. Old answers with no `decided:` stay valid.
 
 When the person answers in the chat, the agent writes their words after the proposal and leaves the box unchecked:
-`→ proposed: … → answered in chat: <name> <YYYY-MM-DD>: "<their words>"`. Recording it (`decide … --accept`) keeps
-the words once and the day they were said: `→ decided: <name> <day> (in chat): answer; said: "<their words>"`.
+`→ proposed: … → answered in chat: <name> <YYYY-MM-DD>: "<their words>"`. Recording it (`decide --pending --accept`)
+keeps the words once and the day they were said: `→ decided: <name> <day> (in chat): answer; said: "<their words>"`.
+The agent may record such an answer itself, on any item, because it carries the person's own words; a project that
+wants only people to record them sets `"decisions": { "chat": "person" }`, and the hook then refuses the agent.
 
 ## 6. Canvas: unbound space
 

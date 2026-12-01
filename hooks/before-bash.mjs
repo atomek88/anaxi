@@ -25,8 +25,12 @@ quiet(async () => {
   if (/anaxi-check(\.mjs)?["']?\s+decide\b/.test(command)) {
     const cfg = await project(cwd);
     if (!cfg || cfg.hooks?.gate === false) return;
-    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason:
-      `Anaxi: \`anaxi-check decide\` records a person's answer, so it's theirs to run. Put your answer on the question as → proposed: …, and ask the user; they can type the same command after ! to run it as themselves (${path.relative(cwd, cfg.file) || 'anaxi.json'}).` } }));
+    // answers the person gave in the chat, each carrying their words, may be recorded by the agent (@chat-answers)
+    const chat = cfg.decisions?.chat !== 'person';
+    if (chat && /\sdecide\s+--pending\b/.test(command) && !/\s--as\b/.test(command)) return;
+    console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: chat
+      ? `Anaxi: \`anaxi-check decide\` on one question records an answer without the person's words. When the user has answered in the chat, add their words to the question (→ answered in chat: <their name> <day>: "<their words>") and run \`anaxi-check decide --pending --accept\`; otherwise put your answer as → proposed: … and ask them.`
+      : `Anaxi: \`anaxi-check decide\` records a person's answer, so it's theirs to run (this project: "decisions": { "chat": "person" }). Put your answer on the question as → proposed: …, and ask the user; they can type the same command after ! to run it as themselves (${path.relative(cwd, cfg.file) || 'anaxi.json'}).` } }));
     return;
   }
   const mv = moves(command);
