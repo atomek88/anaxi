@@ -170,8 +170,8 @@ Code hook refuses an agent ticking a person's question; everywhere else an agent
 When the person answers in the chat, the agent writes their words after the proposal and leaves the box unchecked:
 `→ proposed: … → answered in chat: <name> <YYYY-MM-DD>: "<their words>"`. Recording it (`decide --pending --accept`)
 keeps the words once and the day they were said: `→ decided: <name> <day> (in chat): answer; said: "<their words>"`.
-The agent may record such an answer itself, on any item, because it carries the person's own words; a project that
-wants only people to record them sets `"decisions": { "chat": "person" }`, and the hook then refuses the agent.
+The agent records such an answer itself, on any item, because it carries the person's own words; the person never
+has to run a command for it.
 
 ## 6. Canvas: unbound space
 

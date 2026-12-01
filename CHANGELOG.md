@@ -28,8 +28,8 @@ design before the build and the plan during it, but not the design after. Nothin
   `anaxi-check decisions --pending`, and `decide --pending --accept` records all of them as the person; N37 counts
   them; `decide --accept` keeps the words once, with their day; **the agent records them itself and commits**, with
   the person's words kept verbatim (the hooks allow `decide --pending` and an edit ticking `(in chat): …; said: "…"`;
-  `"decisions": { "chat": "person" }` keeps it to people) · one command per answer, typed by the person, and a zsh
-  loop that wrote nothing
+  the person never runs a command for it; every command Anaxi gives is one line that works in any shell) · one
+  command per answer, typed by the person, and a zsh loop that wrote nothing
 - plugin · **A shared pre-commit hook** (@shared-hook): `anaxi-init` writes it to `tools/hooks/` as a marked block and
   sets `core.hooksPath` (never over a project's own `.git/hooks`); `anaxi-check truth` (N25, N33, N38), warning unless
   `gate.truth` is `block`; a CI example in QUICKSTART · the hook lived in `.git/hooks`, unversioned and unshared

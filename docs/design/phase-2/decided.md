@@ -89,4 +89,4 @@ The agent trailers are a `Co-Authored-By:` matching `/claude|codex|cursor|copilo
 - [x] D3 · The contract: the question and answer syntax in FORMAT.md, `decide` and `decisions` output, the refusal text → decided: Claude (agent) 2026-11-09: written above
 
 ## Decision log
-- 2026-12-01 · "(a): you always tick" (question 2 above) now holds only for answers the person didn't give in the chat. An answer given in the chat is recorded by the agent, with the person's words kept verbatim, unless the project sets `"decisions": { "chat": "person" }` (@chat-answers, decided by Tomasz Michalik 2026-12-01). The agent still never decides a person's question.
+- 2026-12-01 · "(a): you always tick" (question 2 above) now holds only for answers the person didn't give in the chat. An answer given in the chat is recorded by the agent, with the person's words kept verbatim; no project setting turns that off (@chat-answers, decided by Tomasz Michalik 2026-12-01). The agent still never decides a person's question.

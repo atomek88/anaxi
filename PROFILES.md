@@ -83,7 +83,6 @@ Every key is optional. A project with no `anaxi.json` gets the defaults.
 | `caps.focus` / `caps.stage` | change the default caps; `null` means no cap |
 | `nudges.off` / `severity` | switch nudges off, or change their severity. N09 (gate) can't be switched off |
 | `nudges.levelWords` | words a level needs before it counts as written (default 10; `0` turns the gap check off). A floor against empty or skipped levels, not a measure of detail |
-| `decisions.chat` | who records a person's answer given in the chat, with their words (`→ answered in chat`, `(in chat): …; said: "…"`): `agent` (default: the agent records it and commits) or `person` (only the person, with `! anaxi-check decide --pending --accept`); an agent can't change `person` back (@chat-answers) |
 | `reader.diagrams` | the reader draws ` ```mermaid ` blocks as diagrams (default true); false shows them as code (@reader-visuals) |
 | `gate.commit` / `gate.truth` | the pre-commit hook: the gate for staged code (`warn`, the default, `block` or `off`); whether the docs still describe the code (N25, N33, N38): `warn` (default) or `block` (@shared-hook) |
 | `code.roots` / `code.ignore` / `code.unmapped` | the source folders every file in which should belong to an item (paths from the project root, may start with `../`; default none, which turns the check off); globs left out; N33's severity, `warn` (default) or `block` (@code-roots) |

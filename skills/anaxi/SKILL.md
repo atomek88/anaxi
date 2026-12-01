@@ -129,8 +129,9 @@ Next: answer D3.contracts and D3.failure; leave RRULEs in later:.
    said and add `→ answered in chat: <their name> <day>: "<their words, verbatim>"`, then run `anaxi-check decide
    --pending --accept` and commit (it writes `→ decided: <name> <day> (in chat): <answer>; said: "<words>"`). Quote
    them exactly; an answer you inferred, or one they didn't give, stays a proposal: ask. Tell them what you recorded.
-   Never `decide` on a single question, and never a shell loop. If the project's `anaxi.json` says `"decisions":
-   { "chat": "person" }`, the hook refuses this: the user runs `! anaxi-check decide --pending --accept` themselves.
+   Never `decide` on a single question, and never ask the user to run anything for it. **Commands work in any shell**
+   (bash, zsh, fish): one command, no loops, no unquoted variables to split; `decide --pending` covers any number of
+   answers at once.
    On questions anyone decides (D2 and deeper, by default), you may answer, as `→ decided: <your name> (agent) <day>:
    …`. `anaxi-check decisions` lists what waits on whom; `decisions --who` shows who recorded what.
 6. Update the marks: the new depth, `skip:`, `caveats:`, `later:`. Once the Shape says where the code will live,
