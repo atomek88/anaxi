@@ -7,6 +7,7 @@ import { parseFile, SECTION_NAMES, slug, sectionByName } from './parse.mjs';
 import { questionSet, questionsFor } from './questions.mjs';
 import { blocks } from './read.mjs';
 import { readPlans, itemProgress, planNudges, buildOf } from './plan.mjs';
+import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
@@ -301,6 +302,8 @@ function nudges(model) {
   }
   lifecycleNudges(model, add);
   planNudges(model, add);
+  const chat = items.reduce((n, it) => n + it.checklist.filter((q) => !q.checked && chatAnswer(q.answer)).length, 0); // @chat-answers
+  if (chat) add('N37', 'info', null, `${chat} answer${chat > 1 ? 's' : ''} given in the chat wait${chat > 1 ? '' : 's'} to be recorded: run ! anaxi-check decide --pending --accept`);
   const un = unmapped(model); // @code-roots
   if (un.length) add('N33', cfg.code?.unmapped === 'block' ? 'block' : 'warn', null, `${un.length} file${un.length > 1 ? 's' : ''} under the code roots belong${un.length > 1 ? '' : 's'} to no item: ${un.slice(0, 3).join(', ')}${un.length > 3 ? ' …' : ''}; add them to the code: of the item they implement, or to code.ignore`, { files: un });
   const words = cfg.nudges.untaggedWords ?? 80;

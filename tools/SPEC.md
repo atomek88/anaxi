@@ -36,6 +36,8 @@ node anaxi-check.mjs delete    @id [--force]                                  # 
 node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   # the gate for files: exit 1 when held (--staged: per gate.commit)
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
+node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)
+node anaxi-check.mjs decide    --pending (--accept | --dry-run) [--as NAME]     # record every one, as answered in the chat: exit 2 without --accept or no name
 node anaxi-check.mjs plan      [--all] [--json]                               # build plans (@plan) and their ticks
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item, the plan status: done (@build-state): exit 1 unknown plan

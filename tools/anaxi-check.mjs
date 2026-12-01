@@ -28,7 +28,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { loadConfig, globRe, LV, lv, top as topLevel, METHOD_DIR } from './lib/config.mjs';
 import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, builtText, usesBuilt, fileReport, gateFor, itemsForFile, stageLine, planLine, buildLine, unmapped, underRoot } from './lib/engine.mjs';
-import { openDecisions, decidedReport, decide, gitName } from './lib/decisions.mjs';
+import { openDecisions, decidedReport, decide, gitName, pendingAnswers } from './lib/decisions.mjs';
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
 import { skeleton, planDir, closeReport, rereadText } from './lib/plan.mjs';
@@ -406,6 +406,15 @@ switch (cmd) {
 ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ? ` · commit ${q.commit.sha} by ${q.commit.author}` : ''}`)}${q.flags.length ? ` ${yellow(q.flags.join(' '))}` : ''}`);
       break;
     }
+    if (flag('pending')) { // @chat-answers
+      const p = pendingAnswers(model, items).map(({ it, ...q }) => q);
+      if (flag('json')) { json({ format: 'anaxi/1', pending: p }); break; }
+      if (!p.length) { console.log('No answers from the chat wait to be recorded.'); break; }
+      console.log(`${p.length} answer${p.length > 1 ? 's' : ''} given in the chat wait to be recorded:`);
+      for (const q of p) console.log(`\n${q.decideBy === 'person' ? '⚑' : '·'} ${bold(`${q.item} #${q.n}`)} ${q.level || ''} ${q.text}\n    ${dim(`→ proposed: ${q.proposal || '—'}`)}\n    ${dim(`${q.chat.by} ${q.chat.day}: ${q.chat.quote}`)}`);
+      console.log(cyan(`\n→ Record them all: anaxi-check decide --pending --accept${process.env.CLAUDECODE ? ' (in Claude Code, type it after ! so it runs as you)' : ''}.`));
+      break;
+    }
     const open = openDecisions(model, items);
     if (flag('json')) { json({ format: 'anaxi/1', open }); break; }
     if (!open.length) { console.log('Nothing open.'); break; }
@@ -417,6 +426,19 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
   }
 
   case 'decide': { // the person's command: the edit hook refuses it from an agent (@decided)
+    if (flag('pending')) { // every answer given in the chat, recorded as given (@chat-answers)
+      if (!flag('accept') && !flag('dry-run')) die('decide --pending records the proposals as answered in the chat: pass --accept, or --dry-run to see them first', 2);
+      const p = pendingAnswers(model);
+      if (!p.length) { console.log('No answers from the chat wait to be recorded.'); break; }
+      try {
+        for (const q of p) {
+          const r = decide(model, q.it, q.n, { accept: true, who: opt('as') || gitName(cfg.root), dryRun: flag('dry-run') });
+          console.log(`${r.file}:${r.line}\n- ${r.before.trim()}\n+ ${r.after.trim()}\n`);
+        }
+      } catch (e) { die(e.message, e.code ?? 2); }
+      console.log(flag('dry-run') ? dim(`(dry run) ${p.length} to record`) : `${p.length} recorded. ${dim('Regenerate the index: anaxi-check index (the pre-commit hook does it too)')}`);
+      break;
+    }
     const it = find(positional[0]);
     try {
       const r = decide(model, it, positional[1], { answer: positional[2] || null, accept: flag('accept'), who: opt('as') || gitName(cfg.root), dryRun: flag('dry-run') });

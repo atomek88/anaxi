@@ -71,6 +71,9 @@ export function decide(model, it, n, { answer = null, accept = false, who, dryRu
   return { file: q.file, line: q.line, before, after };
 }
 
+/** Answers given in the chat that wait to be recorded (@chat-answers): open questions with `→ answered in chat`. */
+export const pendingAnswers = (model, items = model.items) => items.flatMap((it) => questionsOf(model, it).filter((q) => q.chat).map((q) => ({ ...q, it })));
+
 const AGENTS = /claude|codex|cursor|copilot/i;
 /** Answered questions with who answered them and the flags: agent-ticked (a person's question, answered by an agent:
  *  its name says `(agent)`, or no name and an agent's Co-Authored-By on the commit that wrote the line), agent-recorded

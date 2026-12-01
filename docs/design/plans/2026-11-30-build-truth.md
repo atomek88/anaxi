@@ -88,16 +88,16 @@ depend on them.
 > files: `tools/lib/decisions.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `hooks/before-edit.mjs` · design: ../build-truth/chat-answers.md (D3)
 
 Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on one question.
-- [ ] Write test: the edit hook allows an agent adding `→ answered in chat: …` to a person's question on a held item, box unchecked
-- [ ] Write test: `decisions --pending` lists only questions with a chat answer; `--json` has the words
-- [ ] Write test: `decide --pending --accept --as Tess` records all of them; `--dry-run` writes nothing; the Bash hook refuses it from an agent
-- [ ] Write test: N37 counts the waiting answers and clears once they're recorded
-- [ ] `--pending` for `decisions` and `decide` `tools/anaxi-check.mjs:397-426`, the loop in `tools/lib/decisions.mjs`
-- [ ] N37 `tools/lib/engine.mjs` (beside N29, ~line 266); `NUDGES.md`
-- [ ] Check `hooks/before-edit.mjs` allows the chat note (it should: the box stays unchecked); fix only if the test fails
-- [ ] Skill text: when the person answers in the chat, write it as `→ answered in chat`, then tell them `! anaxi-check decide --pending --accept` `skills/anaxi/SKILL.md` (procedure 5, step 5)
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
-- [ ] ✓ verify @chat-answers: the code matches the design, and code: is where the code is
+- [x] Write test: the edit hook allows an agent adding `→ answered in chat: …` to a person's question on a held item, box unchecked
+- [x] Write test: `decisions --pending` lists only questions with a chat answer; `--json` has the words
+- [x] Write test: `decide --pending --accept --as Tess` records all of them; `--dry-run` writes nothing; the Bash hook refuses it from an agent
+- [x] Write test: N37 counts the waiting answers and clears once they're recorded
+- [x] `--pending` for `decisions` and `decide` `tools/anaxi-check.mjs:397-426`, the loop in `tools/lib/decisions.mjs`
+- [x] N37 `tools/lib/engine.mjs` (beside N29, ~line 266); `NUDGES.md`
+- [x] Check `hooks/before-edit.mjs` allows the chat note (it should: the box stays unchecked); fix only if the test fails
+- [x] Skill text: when the person answers in the chat, write it as `→ answered in chat`, then tell them `! anaxi-check decide --pending --accept` `skills/anaxi/SKILL.md` (procedure 5, step 5)
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] ✓ verify @chat-answers: the code matches the design, and code: is where the code is
 
 ## Slice 5 · @as-built As built: notes where the build left the design · ③
 

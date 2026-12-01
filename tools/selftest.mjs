@@ -567,6 +567,27 @@ fs.writeFileSync(path.join(cy, 'c.md'), '## A\n> @a · depth: D0 → D1 · uses:
 const cyo = openDecisions(evaluate(loadConfig(cy)));
 ok(cyo.length && cyo.every((q) => new Set(q.unblocks).size === q.unblocks.length), `decisions: unblocks has no repeats through a cycle (${cyo.map((q) => q.unblocks.join(',')).join(' | ')})`);
 fs.rmSync(cy, { recursive: true });
+// answers given in the chat (@chat-answers): written by an agent, listed, recorded by the person in one command, N37
+const ca = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const cacli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', ca], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+fs.writeFileSync(path.join(ca, 'anaxi.json'), '{}');
+const caq = '- [ ] D1 · (decide: person) Keep a year? → proposed: yes, a year';
+fs.writeFileSync(path.join(ca, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n\n## Open questions\n\n${caq}\n- [ ] D1 · (decide: person) Weekly? → proposed: no\n- [ ] D2 · Where? → proposed: here → answered in chat: Tess 2026-11-24: "here"\n`);
+const caE = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Edit', tool_input: { file_path: 'x.md', old_string: caq, new_string: `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"` } }) });
+ok(!/"deny"/.test(caE), 'chat-answers: the edit hook lets an agent write a chat answer on a person\'s question of a held item');
+fs.writeFileSync(path.join(ca, 'x.md'), fs.readFileSync(path.join(ca, 'x.md'), 'utf8').replace(caq, `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"`));
+const ca37 = evaluate(loadConfig(ca)).nudges.find((n) => n.code === 'N37');
+ok(/^2 answers given in the chat wait to be recorded/.test(ca37?.message || ''), `chat-answers: N37 counts the waiting answers (${ca37?.message})`);
+const capj = JSON.parse(cacli('decisions', '--pending', '--json').out);
+ok(capj.pending.length === 2 && capj.pending[0].chat.quote === '"yes, a year"' && /2 answers/.test(cacli('decisions', '--pending').out), 'chat-answers: decisions --pending lists only chat answers, with the words');
+const cadry = cacli('decide', '--pending', '--dry-run', '--as', 'Tess');
+ok(cadry.code === 0 && /\(in chat\)/.test(cadry.out) && /answered in chat/.test(fs.readFileSync(path.join(ca, 'x.md'), 'utf8')), 'chat-answers: decide --pending --dry-run shows each line and writes nothing');
+ok(cacli('decide', '--pending', '--as', 'Tess').code === 2, 'chat-answers: decide --pending needs --accept or --dry-run');
+const caacc = cacli('decide', '--pending', '--accept', '--as', 'Tess'), caxt = fs.readFileSync(path.join(ca, 'x.md'), 'utf8');
+ok(caacc.code === 0 && (caxt.match(/\(in chat\)/g) || []).length === 2 && /- \[ \] D1 · \(decide: person\) Weekly\?/.test(caxt) && !evaluate(loadConfig(ca)).nudges.some((n) => n.code === 'N37'), `chat-answers: decide --pending --accept records them all and N37 clears (${caacc.out.trim().split('\n').pop()})`);
+const caB = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Bash', tool_input: { command: ['node tools/anaxi-check.mjs', 'decide --pending --accept'].join(' ') } }) });
+ok(/"deny"/.test(caB), 'chat-answers: an agent can\'t run decide --pending');
+fs.rmSync(ca, { recursive: true });
 
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);
