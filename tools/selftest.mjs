@@ -484,6 +484,9 @@ ok(/▤ 1\/2 slices, 0 verified/.test(bcli('status').out), 'build-state: status 
 ok(bm1.nudges.some((n) => n.code === 'N38' && n.item === '@x' && /slice 1/.test(n.message)) && bm1.nudges.some((n) => n.code === 'N35' && /gate unit/.test(n.message)), 'build-state: a done slice not verified is N38; its unticked gate is N35');
 fs.rmSync(path.join(bs, 'src', 'x'), { recursive: true });
 ok(evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N25' && n.item === '@x'), 'build-state: a started item whose code is gone is N25, before built: is set');
+fs.writeFileSync(path.join(bs, 'x.md'), fs.readFileSync(path.join(bs, 'x.md'), 'utf8').replace('code: [src/x/]', 'code: [src/x/, src/later/]'));
+ok(!evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N25' && /later/.test(n.message)), 'build-state: a path a later slice creates (absent when the plan was made) is not N25');
+fs.writeFileSync(path.join(bs, 'x.md'), fs.readFileSync(path.join(bs, 'x.md'), 'utf8').replace('code: [src/x/, src/later/]', 'code: [src/x/]'));
 fs.mkdirSync(path.join(bs, 'src', 'x')); fs.writeFileSync(path.join(bs, 'src', 'x', 'a.ts'), 'x\n');
 bp([0, 1, 2, 3]);
 ok(!evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N38' || n.code === 'N35'), 'build-state: ticking the gate and verify clears N35 and N38');

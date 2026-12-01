@@ -36,7 +36,9 @@ verify task clears N38; after slice 2, `plan close` writes `built: yes (<day>)` 
   ticked; work tasks are every task except `🛑` breakpoints and `✓ verify` tasks. `started` is true once any task of
   its slices is ticked.
 - **Code checks follow the work.** A started item counts as built for N25 and N23, so a broken path or a design
-  change after the code is flagged during the build, not after `plan close`. The gate is unchanged: it reads `built:`.
+  change after the code is flagged during the build, not after `plan close`. For N25 that means a path that existed
+  when the plan was made (`made:`) and is gone now: a moved folder, not a file a later slice will create. The gate is
+  unchanged: it reads `built:`.
 - **The verify task.** `plan new` ends each item's slice with `- [ ] ✓ verify @id: the code matches the design, and
   code: is where the code is`, after its gate.
 - **The slice-done reminder.** `after-edit.mjs` on a plan file: when a slice is now done and its verify task isn't

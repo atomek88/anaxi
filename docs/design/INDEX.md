@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**4 designing · 10 ready · 17 built · 1 drifting · 3 parked · runway 10 · ◆ 3 complex**
+**4 designing · 10 ready · 18 built · 3 parked · runway 10 · ◆ 3 complex**
 
 ▤ 1 plan active: build-truth 20 of 101 · [build-truth](plans/2026-11-30-build-truth.md)
 
@@ -46,10 +46,9 @@
 
 ## Nudges
 
-- ⚠️ **Build state from the plan** code: ../../hooks/stop.mjs matches nothing: fix the path, or remove it
+- ▤ **Build state from the plan** its design changed in 1 commit since plan "build-truth" was made (bac216f): check the plan still fits
 - ⬇️ **Adopt: an agent maps a project into its docs** D1 → D2 (full target D3). Questions for D2: D2.shape, D2.decisions
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
-- ⚠️ **The markup** built, but its design changed after the code (design 2026-11-30, code 2026-11-09): check the code still matches, then write the day you checked (built: yes (2026-11-30)), or set built: partly
 
 ## Later
 

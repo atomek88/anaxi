@@ -349,7 +349,13 @@ const reach = (w, min) => {
 function builtNudges(model, it, add) {
   // a started item (a ticked task in its plan, @build-state) has code to check, though built: isn't set until plan close
   const root = model.cfg.root, built = it.built === 'yes' || it.built === 'partly', done = built || !!it.build?.started;
-  const missing = it.codePaths.filter((p) => (isGlob(p) ? !globMatches(root, p) : !fs.existsSync(path.join(root, p))));
+  let missing = it.codePaths.filter((p) => (isGlob(p) ? !globMatches(root, p) : !fs.existsSync(path.join(root, p))));
+  if (!built && missing.length) { // started only: a path gone since the plan was made, not one a later slice creates
+    const made = (model.plans || []).find((p) => p.name === it.build?.plan)?.made;
+    const spec = (p) => (isGlob(p) ? p.split(/[*?]/)[0].replace(/[^/]*$/, '') || '.' : p); // a glob: its fixed folder
+    const existed = (p) => { try { return !!execFileSync('git', ['ls-tree', '-r', '--name-only', made, '--', spec(p)], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return false; } };
+    missing = made ? missing.filter(existed) : [];
+  }
   if (missing.length && done) add('N25', 'warn', it, `code: ${missing.join(', ')} ${missing.length > 1 ? "match" : "matches"} nothing: fix the path, or remove it`);
   if (built && it.targetN != null && it.depthN < it.targetN) add('N24', 'warn', it, `built ${it.built}, but designed only to ${at(it)} of ${LV(it.targetN)}: built ahead of its design. Write the missing levels from the code, or lower the target`);
   const code = it.codePaths.filter((p) => !missing.includes(p));
