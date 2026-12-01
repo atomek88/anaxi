@@ -54,17 +54,17 @@ depend on them.
 
 > files: `tools/lib/plan.mjs`, `tools/anaxi-check.mjs`, `hooks/after-edit.mjs`, `hooks/stop.mjs`, `hooks/hooks.json`, `NUDGES.md` · design: ../build-truth/build-state.md (D3)
 
-- [ ] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
-- [ ] Write test: the after-edit hook on the plan file says "verify @x" once when slice 1 becomes done, and not again in the same session
-- [ ] Write test: a commit that only changes `code:`/`built:`/`made:` lines raises no N31; a commit to a section does, at `warn` while work tasks are open; `plan reread` clears it and writes the dated line
-- [ ] Write test: the Stop hook prints a `systemMessage` for a done, unverified slice when `hooks.stop` is true, nothing when it isn't, and never `decision`
-- [ ] N31: the bookkeeping filter and its severity `tools/lib/plan.mjs` (`planNudges()`); its message in `NUDGES.md`
-  - [ ] Bookkeeping filter: per commit since `made`, `git show -U0` of the item's files; skip it when every changed line is `code:`, `built:` or `made:` front matter, or inside `## As built`
-- [ ] `plan reread` `tools/anaxi-check.mjs` (`case 'plan'`), writing through a helper in `tools/lib/plan.mjs`
-- [ ] Slice-done reminder for plan files `hooks/after-edit.mjs` (before the `.md` early branch: plan files are markdown)
-- [ ] Stop hook `hooks/stop.mjs`, registered in `hooks/hooks.json`
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
-- [ ] ✓ verify @build-state: the code matches the design, and code: is where the code is
+- [x] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
+- [x] Write test: the after-edit hook on the plan file says "verify @x" once when slice 1 becomes done, and not again in the same session
+- [x] Write test: a commit that only changes `code:`/`built:`/`made:` lines raises no N31; a commit to a section does, at `warn` while work tasks are open; `plan reread` clears it and writes the dated line
+- [x] Write test: the Stop hook prints a `systemMessage` for a done, unverified slice when `hooks.stop` is true, nothing when it isn't, and never `decision`
+- [x] N31: the bookkeeping filter and its severity `tools/lib/plan.mjs` (`planNudges()`); its message in `NUDGES.md`
+  - [x] Bookkeeping filter: per commit since `made`, `git show -U0` of the item's files; skip it when every changed line is `code:`, `built:` or `made:` front matter, or inside `## As built`
+- [x] `plan reread` `tools/anaxi-check.mjs` (`case 'plan'`), writing through a helper in `tools/lib/plan.mjs`
+- [x] Slice-done reminder for plan files `hooks/after-edit.mjs` (before the `.md` early branch: plan files are markdown)
+- [x] Stop hook `hooks/stop.mjs`, registered in `hooks/hooks.json`
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] ✓ verify @build-state: the code matches the design, and code: is where the code is
 
 ## Slice 3 · @code-roots Code roots: every source file has an owner · ③
 
@@ -173,3 +173,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 ## Found on the way
 
 - ↩ plan @plan: `plan new` titled this plan with all seven item titles, and found no criteria for five items whose "Done when" is followed by a comma or colon; fixed in Slice 0 (built code, small)
+- ↩ as built @build-state: N31 tells bookkeeping by its lines (`code:`/`built:`/`made:`, `## As built`, `- YYYY-MM-DD · …` notes), not by the section's line range; to write under the item's `## As built` once Slice 5 parses it

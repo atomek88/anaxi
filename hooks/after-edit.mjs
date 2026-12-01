@@ -2,6 +2,7 @@
 // PostToolUse (Edit|Write|MultiEdit), never blocks the edit:
 // - a code or config file that items list in `code:` (@code-map): once per file per session, tell Claude which items
 //   it belongs to and to check the change against them. On by default; "hooks": { "codeMap": false } turns it off.
+// - a build plan whose slice is now done but not verified (@build-state): once per slice per session, say to verify it.
 // - a markdown doc: the structural nudges for the items in it. Opt-in: "hooks": { "afterEdit": true }.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -34,6 +35,16 @@ quiet(async () => {
     return;
   }
 
+  const { planDir, unverifiedSlices } = await import(path.join(PLUGIN_ROOT, 'tools/lib/plan.mjs'));
+  if (rel.startsWith(`${planDir(cfg)}/`)) {
+    const seen = path.join(os.tmpdir(), `anaxi-verify-${String(sid).replace(/[^\w-]/g, '')}.txt`);
+    let done = ''; try { done = fs.readFileSync(seen, 'utf8'); } catch {}
+    const fresh = unverifiedSlices(evaluate(cfg), rel).filter((u) => !done.split('\n').includes(`${u.file}#${u.n}`));
+    if (!fresh.length) return;
+    fs.appendFileSync(seen, fresh.map((u) => `${u.file}#${u.n}\n`).join(''));
+    say(fresh.map((u) => `Anaxi: slice ${u.n} of plan "${u.plan}" is done. Next: verify ${u.item}. Read it (anaxi_context ${u.item}), compare it with the code, then tick "✓ verify", or write what differs under "## As built" on the item.`).join('\n'));
+    return;
+  }
   if (cfg.hooks?.afterEdit !== true) return;
   const model = evaluate(cfg);
   const keys = new Set(model.items.filter((it) => it.file === rel || (it.parts || []).some((p) => p.file === rel)).map((it) => it.key));

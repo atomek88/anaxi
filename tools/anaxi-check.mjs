@@ -31,7 +31,7 @@ import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, bu
 import { openDecisions, decidedReport, decide, gitName } from './lib/decisions.mjs';
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
-import { skeleton, planDir, closeReport } from './lib/plan.mjs';
+import { skeleton, planDir, closeReport, rereadText } from './lib/plan.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -453,6 +453,15 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       const abs = path.join(cfg.root, p.file), text = fs.readFileSync(abs, 'utf8');
       if (!dry) fs.writeFileSync(abs, /^status:.*$/m.test(text) ? text.replace(/^status:.*$/m, 'status: done') : text.replace(/^---\n/, '---\nstatus: done\n'));
       console.log(`${dry ? dim('(dry run) ') : ''}plan "${p.name}": status: done${dry ? '' : '. Regenerate the index: anaxi-check index'}`);
+      break;
+    }
+    if (positional[0] === 'reread') { // @build-state: the plan was re-read against the design as it is now
+      const p = model.plans.find((x) => x.name === positional[1]);
+      if (!p) die(`no plan "${positional[1] || ''}" (anaxi-check plan --all lists them)`, 1);
+      let sha; try { sha = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { die('plan reread needs git', 2); }
+      const abs = path.join(cfg.root, p.file);
+      fs.writeFileSync(abs, rereadText(fs.readFileSync(abs, 'utf8'), sha, new Date().toLocaleDateString('sv'), opt('note')));
+      console.log(`plan "${p.name}": made: ${sha}, noted under Found on the way`);
       break;
     }
     const list = model.plans.filter((p) => flag('all') || p.status === 'active');

@@ -119,11 +119,37 @@ export function planNudges(model, add) {
       if (!it || it.lifecycle !== 'current') continue;
       if (finished && it.built !== 'yes') add('N30', 'info', it, `plan "${p.name}" is ${p.status === 'done' ? 'done' : 'all ticked'}, but ${id} isn't built: yes. If every slice is verified, run anaxi-check plan close ${p.name}`, { plan: p.file });
       if (p.status !== 'active' || !p.made || !model.clock) continue;
+      const files = [it.file, ...(it.parts || []).map((x) => x.file)];
       let n = 0;
-      try { n = Number(run(['rev-list', '--count', `${p.made}..HEAD`, '--', it.file, ...(it.parts || []).map((x) => x.file)]).trim()) || 0; } catch { continue; }
-      if (n) add('N31', 'info', it, `its design changed in ${n} commit${n > 1 ? 's' : ''} since plan "${p.name}" was made (${p.made}): check the plan still fits`, { plan: p.file });
+      try { n = run(['rev-list', `${p.made}..HEAD`, '--', ...files]).split('\n').filter(Boolean).filter((sha) => !bookkeeping(run(['show', '-U0', '--format=', sha, '--', ...files]))).length; } catch { continue; }
+      const open = p.slices.some((s) => s.item === id && s.work.done < s.work.total);
+      if (n) add('N31', open ? 'warn' : 'info', it, `its design changed in ${n} commit${n > 1 ? 's' : ''} since plan "${p.name}" was made (${p.made}): re-read the plan's open tasks against it, then anaxi-check plan reread ${p.name}`, { plan: p.file });
     }
   }
+}
+
+/** Done slices whose verify task isn't ticked, in active plans: [{ plan, file, n, line, item }] (@build-state). */
+export function unverifiedSlices(model, file = null) {
+  return (model.plans || []).filter((p) => p.status === 'active' && (!file || p.file === file)).flatMap((p) => p.slices
+    .map((s, i) => ({ s, n: (s.title.match(/^Slice\s+([\w.]+)/i) || [])[1] || String(i + 1) }))
+    .filter(({ s }) => s.item && sliceDone(s) && s.verify === false)
+    .map(({ s, n }) => ({ plan: p.name, file: p.file, n, line: s.line, item: s.item })));
+}
+
+/** A commit's diff changes only bookkeeping, not the design: `code:`, `built:` or `made:` lines, and as-built notes. */
+const BOOK = /^(code|built|made):|^## As built\s*$|^- \d{4}-\d\d-\d\d · |^\s*$/i;
+export const bookkeeping = (diff) => diff.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)\s/.test(l)).every((l) => BOOK.test(l.slice(1)));
+
+/** `plan reread` (@build-state): `made:` moves to `sha`, and a dated line goes under `## Found on the way`. */
+export function rereadText(text, sha, day, note) {
+  const line = `- ${day} · design re-read at ${sha}: ${note || 'open tasks still fit'}`;
+  let t = /^made:.*$/m.test(text) ? text.replace(/^made:.*$/m, `made: ${sha}`) : text.replace(/^---\n/, `---\nmade: ${sha}\n`);
+  const L = t.split('\n'), at = L.findIndex((l) => /^##\s+Found on the way/i.test(l));
+  if (at < 0) return `${t.replace(/\n*$/, '')}\n\n## Found on the way\n\n${line}\n`;
+  let end = L.findIndex((l, i) => i > at && /^##\s/.test(l)); if (end < 0) end = L.length;
+  while (end > at + 1 && L[end - 1].trim() === '') end--;
+  L.splice(end, 0, line);
+  return L.join('\n');
 }
 
 /** What `plan close` would do (@build-state): per item of the plan, close it (every slice verified) or why not. */

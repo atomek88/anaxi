@@ -75,13 +75,14 @@ item. A slice without one (plans made before 0.13) counts as verified once it's 
   `- <today> · design re-read at <sha>: <note, or "open tasks still fit">` under `## Found on the way`. Exit 0, 1 for
   an unknown plan, 2 outside git.
 
-*JSON.* Items gain `build: { plan, slices, done, verified, started }` (absent without a plan). Plan slices gain
-`verified: bool`. `plan --json` slices gain `{ work: { done, total }, verify: bool }`.
+*JSON.* Items gain `build: { plan, slices, done, verified, started }` (absent without a plan). `plan --json` slices
+gain `{ work: { done, total }, verify }`, `verify` being true, false, or null for a slice without a verify task.
 
 *Messages.*
 - Reminder: `Anaxi: slice <n> of plan "<name>" is done. Next: verify @id. Read it (anaxi_context @id), compare it with
   the code, then tick "✓ verify", or write what differs under "## As built" on the item.`
-- N38: `slice <n> of plan "<name>" is done, but not verified: compare the code with the design, then tick "✓ verify"`
+- N38: `slice <n> of plan "<name>" is done, but not verified: compare the code with the design, then tick "✓ verify", or
+  write what differs under "## As built"`
 - N35: `slice <n> of plan "<name>" is done, but its gate "<text>" isn't ticked: run it, and tick it when it passes`
 - N31: `its design changed in <n> commit(s) since plan "<name>" was made (<sha>): re-read the plan's open tasks against
   it, then anaxi-check plan reread <name>`
