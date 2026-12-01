@@ -48,6 +48,6 @@ keep as built` or `change the code`.
 
 ## Open questions
 
-- [ ] D1 · (decide: person) Where do as-built notes live? → proposed: in an `## As built` section on the design item, parsed as history; the plan's Found on the way points to them → answered in chat: Tomasz Michalik 2026-11-30: "On the item (Recommended)", after "if we dont build against the plan we want to make addendums for how it was built"
+- [x] D1 · (decide: person) Where do as-built notes live? → decided: Tomasz Michalik 2026-11-30 (in chat): in an `## As built` section on the design item, parsed as history; the plan's Found on the way points to them; said: "On the item (Recommended)", after "if we dont build against the plan we want to make addendums for how it was built"
 - [x] D2 · A note that contradicts a person's decision? → decided: Claude (agent) 2026-11-30: the note stays, and an open `(decide: person)` question is added to the item, so the person decides whether the design or the code changes
 - [x] D3 · The contract: the note syntax, the engine fields, the skill steps → decided: Claude (agent) 2026-11-30: written above

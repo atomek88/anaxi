@@ -89,8 +89,8 @@ item.
 
 ## Open questions
 
-- [ ] D1 · (decide: person) Where does an item's build state live? → proposed: derived from the plan and shown everywhere; `plan close` writes `built: yes (<day>)` into the design doc once, at the end; without a plan, `built:` is written by hand as now; `partly` is still read but never suggested → answered in chat: Tomasz Michalik 2026-11-30: "Derived + close (Recommended)", after "it would be confusing to have built: partly as it is very ambiguous … the truth should be the plan that gets updated"
-- [ ] D1 · (decide: person) What does the Stop hook do? → proposed: opt-in; shows the person one line, and never makes the agent continue → answered in chat: Tomasz Michalik 2026-11-30: "Show you only (Recommended)"
+- [x] D1 · (decide: person) Where does an item's build state live? → decided: Tomasz Michalik 2026-11-30 (in chat): derived from the plan and shown everywhere; `plan close` writes `built: yes (<day>)` into the design doc once, at the end; without a plan, `built:` is written by hand as now; `partly` is still read but never suggested; said: "Derived + close (Recommended)", after "it would be confusing to have built: partly as it is very ambiguous … the truth should be the plan that gets updated"
+- [x] D1 · (decide: person) What does the Stop hook do? → decided: Tomasz Michalik 2026-11-30 (in chat): opt-in; shows the person one line, and never makes the agent continue; said: "Show you only (Recommended)"
 - [x] D2 · What is a slice's work? → decided: Claude (agent) 2026-11-30: its tasks except `🛑` breakpoints and `✓ verify` tasks, so a slice is done before its gate and its verify task
 - [x] D2 · Does a started item count as built for the gate? → decided: Claude (agent) 2026-11-30: no; it counts for the code checks (N25, N23) only. The gate keeps reading `built:`, so a plan never opens or closes the gate
 - [x] D2 · An item in several plans? → decided: Claude (agent) 2026-11-30: the same rule as `itemProgress` today: the newest active plan wins, else the newest done one

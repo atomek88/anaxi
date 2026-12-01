@@ -47,7 +47,7 @@ least one item as `@id` in a participant alias, a node label or a message. Its t
 
 ## Open questions
 
-- [ ] D1 · (decide: person) What should the system view show? → proposed: the parts, generated (items in topic zones, uses as connections, coloured by build state); and walk-throughs written as mermaid flows that name items, played step by step, or still → answered in chat: Tomasz Michalik 2026-11-30: "general project understanding visualization, see how the system/project the docs are describing works together, could be short animation or static diagram/chart or other to help explain"; read back as the two layers above, then "yes go ahead with this plan forward"
+- [x] D1 · (decide: person) What should the system view show? → decided: Tomasz Michalik 2026-11-30 (in chat): the parts, generated (items in topic zones, uses as connections, coloured by build state); and walk-throughs written as mermaid flows that name items, played step by step, or still; said: "general project understanding visualization, see how the system/project the docs are describing works together, could be short animation or static diagram/chart or other to help explain"; read back as the two layers above, then "yes go ahead with this plan forward"
 - [x] D2 · Topic zones when an item has several topics? → decided: Claude (agent) 2026-11-30: its first `about:` topic places it; the others show as tags on hover
 - [x] D2 · Past about 40 items? → decided: Claude (agent) 2026-11-30: zones fold to their name and a count, and open on click; not tested beyond 40, like the map
 - [x] D3 · The contract: what a walk-through is, its steps, the model and route → decided: Claude (agent) 2026-11-30: written above
