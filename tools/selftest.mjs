@@ -588,6 +588,28 @@ ok(caacc.code === 0 && (caxt.match(/\(in chat\)/g) || []).length === 2 && /- \[ 
 const caB = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Bash', tool_input: { command: ['node tools/anaxi-check.mjs', 'decide --pending --accept'].join(' ') } }) });
 ok(/"deny"/.test(caB), 'chat-answers: an agent can\'t run decide --pending');
 fs.rmSync(ca, { recursive: true });
+// as built (@as-built): notes where the build left the design, a record that isn't design
+const ab = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const abg = (args) => execFileSync('git', args, { cwd: ab, env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', ...(process.env.ABD ? { GIT_COMMITTER_DATE: process.env.ABD, GIT_AUTHOR_DATE: process.env.ABD } : {}) }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const abcli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', ab], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+const abx = path.join(ab, 'x.md');
+fs.writeFileSync(path.join(ab, 'anaxi.json'), '{}');
+fs.writeFileSync(abx, `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n`);
+fs.mkdirSync(path.join(ab, 'src', 'x'), { recursive: true }); fs.writeFileSync(path.join(ab, 'src', 'x', 'a.ts'), 'x\n');
+process.env.ABD = '2026-01-01T00:00:00'; abg(['init', '-q']); abg(['add', '-A']); abg(['commit', '-qm', 'a']);
+const abmade = abg(['rev-parse', '--short', 'HEAD']).trim();
+fs.mkdirSync(path.join(ab, 'plans'));
+fs.writeFileSync(path.join(ab, 'plans', '2026-01-01-ap.md'), `---\nplan: "ap"\nitems: ["@x"]\nstatus: active\nmade: ${abmade}\n---\n# Plan: X\n## Slice 1 · @x One\n- [x] a\n- [x] ✓ verify @x: the code matches the design\n`);
+abg(['add', '-A']); abg(['commit', '-qm', 'plan']);
+const ab0 = evaluate(loadConfig(ab)).byId.get('@x');
+fs.writeFileSync(abx, `${fs.readFileSync(abx, 'utf8')}\n## As built\n\n- 2026-11-30 · a1b2c3d · slice 1: tokens in the Keychain, not the settings file. Why: the extension reads them\n- a note with no day\n`);
+process.env.ABD = '2026-01-02T00:00:00'; abg(['commit', '-qam', 'as built']); delete process.env.ABD;
+const abm = evaluate(loadConfig(ab)), ab1 = abm.byId.get('@x');
+ok(ab1.depthN === ab0.depthN && ab1.checklist.length === ab0.checklist.length && !abm.nudges.some((n) => ['N31', 'N23', 'N13', 'N05'].includes(n.code) && n.item === '@x'), `as-built: a note leaves depth, questions and drift unchanged (${abm.nudges.filter((n) => n.item === '@x').map((n) => n.code)})`);
+ok(JSON.stringify(ab1.asBuilt[0]) === JSON.stringify({ day: '2026-11-30', sha: 'a1b2c3d', where: 'slice 1', text: 'tokens in the Keychain, not the settings file. Why: the extension reads them', line: ab1.asBuilt[0]?.line }) && ab1.asBuilt[1]?.day === null && ab1.asBuilt[1]?.text === 'a note with no day', `as-built: notes are parsed, and a line without a day is kept (${JSON.stringify(ab1.asBuilt)})`);
+ok(/2 as built/.test(abcli('status').out) && JSON.parse(abcli('status', '--json').out).items[0].asBuilt.length === 2, 'as-built: status and JSON show the notes');
+ok(/as built: 2026-11-30 · slice 1: tokens in the Keychain/.test(abcli('plan', 'close', 'ap', '--dry-run').out), 'as-built: plan close --dry-run lists the item\'s notes');
+fs.rmSync(ab, { recursive: true });
 
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

@@ -121,7 +121,7 @@ export function planNudges(model, add) {
       if (p.status !== 'active' || !p.made || !model.clock) continue;
       const files = [it.file, ...(it.parts || []).map((x) => x.file)];
       let n = 0;
-      try { n = run(['rev-list', `${p.made}..HEAD`, '--', ...files]).split('\n').filter(Boolean).filter((sha) => !bookkeeping(run(['show', '-U0', '--format=', sha, '--', ...files]))).length; } catch { continue; }
+      try { n = run(['rev-list', `${p.made}..HEAD`, '--', ...files]).split('\n').filter(Boolean).filter((sha) => !bookkeepingCommit(run, sha, files)).length; } catch { continue; }
       const open = p.slices.some((s) => s.item === id && s.work.done < s.work.total);
       if (n) add('N31', open ? 'warn' : 'info', it, `its design changed in ${n} commit${n > 1 ? 's' : ''} since plan "${p.name}" was made (${p.made}): re-read the plan's open tasks against it, then anaxi-check plan reread ${p.name}`, { plan: p.file });
     }
@@ -136,9 +136,30 @@ export function unverifiedSlices(model, file = null) {
     .map(({ s, n }) => ({ plan: p.name, file: p.file, n, line: s.line, item: s.item })));
 }
 
-/** A commit's diff changes only bookkeeping, not the design: `code:`, `built:` or `made:` lines, and as-built notes. */
-const BOOK = /^(code|built|made):|^## As built\s*$|^- \d{4}-\d\d-\d\d · |^\s*$/i;
-export const bookkeeping = (diff) => diff.split('\n').filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---)\s/.test(l)).every((l) => BOOK.test(l.slice(1)));
+/**
+ * Whether a diff (`git show -U0` or `git diff -U0`) changes only bookkeeping, not the design (@build-state, @as-built):
+ * `code:`, `built:` or `made:` lines, blank lines, and anything under an `## As built` heading in that version of the
+ * file. `textAt(path, side)` gives a file's text before ('-') or after ('+') the change, from the repo root.
+ */
+export function bookkeeping(diff, textAt) {
+  const BOOK = /^(code|built|made):|^\s*$/i;
+  const under = (lines, n) => { for (let i = n - 1; i >= 0; i--) if (/^#{1,6}\s/.test(lines[i] || '')) return /^#{1,6}\s+As built\s*$/i.test(lines[i]); return false; };
+  let before = [], after = [], nb = 0, na = 0;
+  for (const l of diff.split('\n')) {
+    if (l.startsWith('--- ')) { before = l === '--- /dev/null' ? [] : textAt(l.slice(4).replace(/^a\//, ''), '-').split('\n'); continue; }
+    if (l.startsWith('+++ ')) { after = l === '+++ /dev/null' ? [] : textAt(l.slice(4).replace(/^b\//, ''), '+').split('\n'); continue; }
+    const h = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)/);
+    if (h) { nb = Number(h[1]); na = Number(h[2]); continue; }
+    if (l.startsWith('+')) { if (!BOOK.test(l.slice(1)) && !under(after, na)) return false; na++; }
+    else if (l.startsWith('-')) { if (!BOOK.test(l.slice(1)) && !under(before, nb)) return false; nb++; }
+  }
+  return true;
+}
+/** Whether commit `sha` changes only bookkeeping in `files` (paths from the project root). */
+export function bookkeepingCommit(run, sha, files) {
+  const text = (rev, p) => { try { return run(['show', `${rev}:${p}`]); } catch { return ''; } };
+  return bookkeeping(run(['show', '-U0', '--format=', sha, '--', ...files]), (p, side) => text(side === '-' ? `${sha}^` : sha, p));
+}
 
 /** `plan reread` (@build-state): `made:` moves to `sha`, and a dated line goes under `## Found on the way`. */
 export function rereadText(text, sha, day, note) {

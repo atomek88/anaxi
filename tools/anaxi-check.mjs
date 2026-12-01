@@ -67,7 +67,7 @@ const itemJson = (it) => ({
   skip: it.skip, sections: it.sections, lifecycle: it.lifecycle,
   supersededBy: it.supersededBy, supersedes: it.supersedes, retired: it.retired, successor: it.successor?.key || null,
   ...(it.built ? { built: it.built } : {}), ...(it.builtChecked ? { builtChecked: it.builtChecked } : {}), ...(it.code?.length ? { code: it.codePaths } : {}), ...(it.builtParts ? { builtParts: it.builtParts } : {}), ...(it.drift ? { drift: it.drift } : {}),
-  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}), ...(it.build ? { build: it.build } : {}),
+  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}), ...(it.build ? { build: it.build } : {}), ...(it.asBuilt?.length ? { asBuilt: it.asBuilt } : {}),
 });
 // "D1 (D4?)": the text shows D1 of a claimed D4 (N05)
 const depthText = (it) => (!it.depth ? '—' : it.depthN < it.claimedN ? `${it.depthN < 0 ? '—' : LV(it.depthN)} (${it.depth}?)` : it.depth);
@@ -165,7 +165,7 @@ switch (cmd) {
     console.log(`\n   ${pad('Item', 34)} ${pad('Depth', 8)} ${pad('Target', 12)} ${B ? `${pad('Built', 6)} ` : ''}${pad('Open', 5)} Uses`);
     for (const it of items) {
       const title = `${it.parent ? '↳ ' : ''}${it.id ? it.id + ' ' : ''}${it.title}`;
-      console.log(`${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ${buildLine(it)}` : ''}`);
+      console.log(`${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ${buildLine(it)}` : ''}${it.asBuilt?.length ? `  ${it.asBuilt.length} as built` : ''}`);
     }
     if (items.some((it) => it.depthN < it.claimedN)) console.log(dim('\nD1 (D4?): the text shows D1 of the D4 it claims; levels count only up to the first one with nothing written (N05)'));
     if (items.some((it) => it.unmarked && it.depthN < it.claimedN)) console.log(dim('— (D3?): no text in it is marked with a level, so nothing counts yet (N05)'));
@@ -470,9 +470,11 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       const p = model.plans.find((x) => x.name === positional[1]);
       if (!p) die(`no plan "${positional[1] || ''}" (anaxi-check plan --all lists them)`, 1);
       const day = new Date().toLocaleDateString('sv'), dry = flag('dry-run');
+      let since = ''; try { since = execFileSync('git', ['log', '-1', '--format=%cs', p.made], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
       for (const r of closeReport(model, p)) {
         if (r.close && !dry) setField(cfg, r.it, 'built', `yes (${day})`);
         console.log(r.close ? `${green('✓')} ${r.id}: built: yes (${day})` : `${dim('·')} ${r.id}: left as it is, ${r.why}`);
+        for (const n of (r.it?.asBuilt || []).filter((x) => !x.day || x.day >= since)) { const at = [n.day, n.where].filter(Boolean).join(' · '); console.log(dim(`    as built: ${at ? `${at}: ` : ''}${n.text}`)); }
       }
       const abs = path.join(cfg.root, p.file), text = fs.readFileSync(abs, 'utf8');
       if (!dry) fs.writeFileSync(abs, /^status:.*$/m.test(text) ? text.replace(/^status:.*$/m, 'status: done') : text.replace(/^---\n/, '---\nstatus: done\n'));

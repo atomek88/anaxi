@@ -99,3 +99,6 @@ gain `{ work: { done, total }, verify }`, `verify` being true, false, or null fo
 - [x] D2 · Does a started item count as built for the gate? → decided: Claude (agent) 2026-11-30: no; it counts for the code checks (N25, N23) only. The gate keeps reading `built:`, so a plan never opens or closes the gate
 - [x] D2 · An item in several plans? → decided: Claude (agent) 2026-11-30: the same rule as `itemProgress` today: the newest active plan wins, else the newest done one
 - [x] D3 · The contract: verify syntax, `plan close`, `plan reread`, JSON, messages, config → decided: Claude (agent) 2026-11-30: written above
+
+## As built
+- 2026-12-01 · slice 1: N23 also fires for an item started from a plan, with its own advice (check the code, verify the slice again, or write an as-built note), and N23 no longer suggests `built: partly`. Why: the design only said started items count for N23; the wording had to follow "partly is never suggested"

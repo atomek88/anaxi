@@ -6,7 +6,7 @@ import { lv, LV, top, docFiles, itemSettings, factorNames, retiredFile, globRe, 
 import { parseFile, SECTION_NAMES, slug, sectionByName } from './parse.mjs';
 import { questionSet, questionsFor } from './questions.mjs';
 import { blocks } from './read.mjs';
-import { readPlans, itemProgress, planNudges, buildOf } from './plan.mjs';
+import { readPlans, itemProgress, planNudges, buildOf, bookkeeping, bookkeepingCommit } from './plan.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
@@ -373,9 +373,26 @@ function builtNudges(model, it, add) {
   const day = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // local, as people write dates
   // `built: yes (2026-10-30)`: the code was checked against the design that day, so only later design changes count
   if (docT == null || codeT == null || docT <= codeT || (it.builtChecked && day(docT) <= it.builtChecked)) return;
+  if (it.asBuilt?.length && designTime(model, [it.file, ...(it.parts || []).map((p) => p.file)]) <= codeT) return; // only notes and marks changed (@as-built)
   it.drift = { doc: new Date(docT * 1000).toISOString(), code: new Date(codeT * 1000).toISOString() };
   if (!built) { add('N23', 'warn', it, `building from plan "${it.build.plan}", but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then verify the slice again, or write what differs under "## As built"`, { drift: it.drift }); return; }
   add('N23', 'warn', it, `built, but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then write the day you checked (built: ${it.built} (${day(model.clock.now)}))`, { drift: it.drift });
+}
+
+/** When the design in `files` last changed, leaving out bookkeeping (as-built notes, `code:`/`built:` lines): an
+ *  uncommitted design change is now; else the newest commit that isn't bookkeeping. Null when none is found. */
+function designTime(model, files) {
+  const run = (args) => execFileSync('git', args, { cwd: model.cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  try {
+    const top = run(['rev-parse', '--show-toplevel']).trim(), wt = run(['diff', '-U0', 'HEAD', '--', ...files]);
+    const text = (rev, p) => { try { return rev ? run(['show', `${rev}:${p}`]) : fs.readFileSync(path.join(top, p), 'utf8'); } catch { return ''; } };
+    if (wt.trim() && !bookkeeping(wt, (p, side) => text(side === '-' ? 'HEAD' : null, p))) return model.clock.now;
+    for (const l of run(['log', '-n', '50', '--format=%H %ct', '--', ...files]).split('\n').filter(Boolean)) {
+      const [sha, t] = l.split(' ');
+      if (!bookkeepingCommit(run, sha, files)) return Number(t);
+    }
+  } catch { /* outside git */ }
+  return null;
 }
 
 const isGlob = (p) => /[*?]/.test(p);

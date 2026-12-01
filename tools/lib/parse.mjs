@@ -15,7 +15,7 @@ export const SECTION_NAMES = {
     'test plan', 'rollout', 'migration plan', 'deployment'],
   canvas: ['canvas', 'sketch', 'sketches', 'ideas', 'brainstorm', 'notes', 'thoughts', 'visuals', 'mockups', 'appendix'],
   // replaced content kept for its reasoning (FORMAT.md §10): kept and labelled, never counted, like the canvas
-  history: ['decision log', 'history', 'superseded', 'retired', 'previous design'],
+  history: ['decision log', 'history', 'superseded', 'retired', 'previous design', 'as built'],
   questions: ['open questions', 'questions', 'faq'],
 };
 
@@ -215,6 +215,17 @@ const titleOf = (htext) => htext.replace(/`([^`]*)`/g, (_, c) => (/^@[A-Za-z][\w
  * Parse one file. Returns { items, untagged, errors, warnings }.
  * `names` is the heading-name table (SECTION_NAMES plus `sections` from anaxi.json).
  */
+/** One as-built line: { day, sha, where, text, line }; one without a day keeps its text, with day null. */
+function asBuiltNote(body, line) {
+  const m = body.match(/^(\d{4}-\d\d-\d\d)\s*·\s*(.*)$/);
+  if (!m) return { day: null, sha: null, where: null, text: body.trim(), line };
+  let rest = m[2], sha = null;
+  const sm = rest.match(/^([0-9a-f]{7,40})\s*·\s*(.*)$/);
+  if (sm) { sha = sm[1]; rest = sm[2]; }
+  const wm = rest.match(/^([^:·]{1,60}):\s+(.*)$/);
+  return { day: m[1], sha, where: wm ? wm[1].trim() : null, text: (wm ? wm[2] : rest).trim(), line };
+}
+
 export function parseFile(text, file, names = SECTION_NAMES) {
   const lines = text.split(/\r?\n/);
   const items = [], untagged = [], errors = [], warnings = [];
@@ -223,7 +234,7 @@ export function parseFile(text, file, names = SECTION_NAMES) {
 
   const newItem = (o) => ({ id: null, title: '', file, line: 1, declared: '', hlevel: 0, anchor: '', parent: null,
     children: [], depth: null, arrow: null, enough: false, risk: null, target: null, about: [], uses: [], open: [],
-    skip: [], caveats: null, later: [], focus: null, profile: null, checklist: [], sections: [], mentions: new Set(), historyMentions: new Set(),
+    skip: [], caveats: null, later: [], focus: null, profile: null, checklist: [], sections: [], mentions: new Set(), historyMentions: new Set(), asBuilt: [],
     supersededBy: null, supersedes: [], retired: null, archivedFrom: null, unknown: [], ...o });
 
   if (lines[0]?.trim() === '---') {
@@ -348,6 +359,12 @@ export function parseFile(text, file, names = SECTION_NAMES) {
     const secLevel = t.sections[t.sections.length - 1]?.level;
     // a mention in a decision log records that changes went together (`changed-with`); the canvas isn't committed
     if (!canvasMark && secLevel === 'history') for (const m of line.matchAll(/(?<![\w@./`-])@([A-Za-z][\w-]*)/g)) t.item.historyMentions.add(`@${m[1]}`);
+    // as-built notes (@as-built): `- <day> · <sha> · <where>: <what differs>`, a record of the build, never design
+    if (!canvasMark && secLevel === 'history' && /^as built$/i.test(sec?.heading || '')) {
+      const n = line.match(/^\s*[-*+]\s+(.*)$/);
+      if (n) t.item.asBuilt.push(asBuiltNote(n[1], i + 1));
+      else if (/^\s+\S/.test(line) && t.item.asBuilt.length) t.item.asBuilt.at(-1).text += ` ${line.trim()}`;
+    }
     const inCanvas = canvasMark || ['canvas', 'history'].includes(secLevel);
     if (inCanvas) continue;
     const c = line.match(CHECK);

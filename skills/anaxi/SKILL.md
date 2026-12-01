@@ -164,8 +164,11 @@ what's missing in one line, offer to draft it as proposals (or to write it with 
 the gate passes. A throwaway spike to learn something is fine if asked for, outside `code:` and never marked built. Never deepen an item someone else owns (a `uses:` blocker) without
 being asked; name it as the blocker.
 
-After building, mark it: `built: yes (today)` or `partly`, and `code:` with where it went (relative to the item's
-file; folders and globs are fine, and a file can be in several items). Before changing a file's behaviour, ask
+After building, mark it: `built: yes (today)`, and `code:` with where it went (relative to the item's file; folders
+and globs are fine, and a file can be in several items). Built from a plan, the plan holds the build state instead:
+verify each slice, and `anaxi-check plan close` writes `built:` at the end (`/anaxi:plan`). Where the code differs from
+the design and you keep it, write one line under `## As built` on the item (`- <day> · <sha> · <where>: what differs.
+Why: …`); if it goes against a person's decision, also add a `(decide: person)` question: keep it, or change the code. Before changing a file's behaviour, ask
 `anaxi_for_file` (the plugin also says it the first time you edit a mapped file): read those items' contracts, and
 update their design in the same change when behaviour changes. On N23 (the design changed after the code), read what changed in the design and check the code against it
 before anything else; then fix the code, or write today's date on `built:` once it matches. On N24 (built ahead of its

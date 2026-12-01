@@ -103,16 +103,16 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 > files: `tools/lib/parse.mjs`, `tools/lib/engine.mjs`, `skills/plan/SKILL.md`, `skills/anaxi/SKILL.md`, `FORMAT.md` · design: ../build-truth/as-built.md (D3)
 
-- [ ] Build against @build-state's contract (D3), not its internals
-- [ ] Write test: a note under `## As built` leaves the item's depth, its questions and N31 unchanged
-- [ ] Write test: the note is parsed as `{ day, sha, where, text }`; a line that doesn't match is kept without a day; status shows `1 as built`
-- [ ] Write test: `plan close --dry-run` lists the item's notes since `made:`
-- [ ] `'as built'` in the history headings, and the note parser `tools/lib/parse.mjs:18`, ~line 350
-- [ ] `asBuilt` in the item JSON and status `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`
-- [ ] Skills: write a note when the code differs and is kept; one that goes against a person's decision also gets a `(decide: person)` question `skills/plan/SKILL.md` §5, `skills/anaxi/SKILL.md` procedure 6
-- [ ] `FORMAT.md`: the section and the line syntax
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
-- [ ] ✓ verify @as-built: the code matches the design, and code: is where the code is
+- [x] Build against @build-state's contract (D3), not its internals
+- [x] Write test: a note under `## As built` leaves the item's depth, its questions and N31 unchanged
+- [x] Write test: the note is parsed as `{ day, sha, where, text }`; a line that doesn't match is kept without a day; status shows `1 as built`
+- [x] Write test: `plan close --dry-run` lists the item's notes since `made:`
+- [x] `'as built'` in the history headings, and the note parser `tools/lib/parse.mjs:18`, ~line 350
+- [x] `asBuilt` in the item JSON and status `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`
+- [x] Skills: write a note when the code differs and is kept; one that goes against a person's decision also gets a `(decide: person)` question `skills/plan/SKILL.md` §5, `skills/anaxi/SKILL.md` procedure 6
+- [x] `FORMAT.md`: the section and the line syntax
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] ✓ verify @as-built: the code matches the design, and code: is where the code is
 
 ## Slice 6 · @shared-hook A pre-commit hook every clone shares · ③
 
@@ -173,5 +173,5 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 ## Found on the way
 
 - ↩ plan @plan: `plan new` titled this plan with all seven item titles, and found no criteria for five items whose "Done when" is followed by a comma or colon; fixed in Slice 0 (built code, small)
-- ↩ as built @build-state: N31 tells bookkeeping by its lines (`code:`/`built:`/`made:`, `## As built`, `- YYYY-MM-DD · …` notes), not by the section's line range; to write under the item's `## As built` once Slice 5 parses it
+- ↩ as built @build-state: N31 told bookkeeping by its lines at first; Slice 5 made it read the `## As built` section from each version of the file, as designed, so no note was needed. One note written instead: N23's advice for started items
 - 2026-11-30 · design re-read at 31e3605: @build-state's design changed while building it (N25 for started items, JSON and N38 wording); the open slices still fit

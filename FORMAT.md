@@ -296,6 +296,18 @@ a superseded doc goes with it.
 under it. Like the canvas, it's kept and labelled and never counted. An `@id` written there isn't an ordinary
 mention: it says the change went with a change to that item, and shows as **changed with**, both ways.
 
+**As built.** Where the code was built differently from the design and kept that way, the item says so under a heading
+`As built`, one line per difference (@as-built):
+
+```markdown
+## As built
+- 2026-11-30 · a1b2c3d · slice 2: tokens are kept in the Keychain, not the settings file. Why: the extension reads them
+```
+
+A line is `- <YYYY-MM-DD> · <sha> · <where>: <what differs>`; the sha and where are optional, and a line without a day
+is kept as it is. Like the decision log, it's a record, not design: never counted, and editing it isn't design drift
+(N23, N31). A note that goes against a person's decision also adds a `(decide: person)` question to the item.
+
 **Deleting.** Once an archived doc is no longer read, it can be deleted: git keeps it. `archive/RETIRED.md`
 keeps one row per deleted `@id` (date, why, successor, last commit), so the id is never reused by accident.
 
