@@ -70,18 +70,18 @@ depend on them.
 
 > files: `tools/lib/engine.mjs`, `tools/lib/config.mjs`, `hooks/after-edit.mjs`, `hooks/before-bash.mjs`, `tools/anaxi-check.mjs`, `tools/anaxi-mcp.mjs` · design: ../build-truth/code-roots.md (D3)
 
-- [ ] Write test: with `code.roots: ["src/"]`, a new `src/y/new.ts` is listed by `unmapped()` and raises one N33 with the count; with no roots, nothing
-- [ ] Write test: `code.ignore` and git-ignored files are left out
-- [ ] Write test: the after-edit hook on `src/y/new.ts` says "belongs to no item" once, naming nearby items
-- [ ] Write test: the Bash hook on `git mv src/x src/feature/x` names @x in context and doesn't deny; `mv` too
-- [ ] `code` settings with defaults `tools/lib/config.mjs` (`DEFAULTS`, ~line 18); document in `PROFILES.md`
-- [ ] `unmapped(model)` and N33 `tools/lib/engine.mjs` (beside `itemsForFile()`, ~line 381), files from `git ls-files --cached --others --exclude-standard`, a walk outside git
-- [ ] Unowned-file message `hooks/after-edit.mjs` (where `items.length` is 0 today)
-- [ ] Move message `hooks/before-bash.mjs`: parse `git mv`/`mv` sources, match against `code:`, add context; keep the `decide` denial as it is
-- [ ] `anaxi-check file` says "no item (under a code root)"; `check --json` lists `unmapped` `tools/anaxi-check.mjs:248,293`; `anaxi_for_file` the same `tools/anaxi-mcp.mjs`
-- [ ] Update `NUDGES.md` (N33), `tools/SPEC.md` (config, JSON)
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
-- [ ] ✓ verify @code-roots: the code matches the design, and code: is where the code is
+- [x] Write test: with `code.roots: ["src/"]`, a new `src/y/new.ts` is listed by `unmapped()` and raises one N33 with the count; with no roots, nothing
+- [x] Write test: `code.ignore` and git-ignored files are left out
+- [x] Write test: the after-edit hook on `src/y/new.ts` says "belongs to no item" once, naming nearby items
+- [x] Write test: the Bash hook on `git mv src/x src/feature/x` names @x in context and doesn't deny; `mv` too
+- [x] `code` settings with defaults `tools/lib/config.mjs` (`DEFAULTS`, ~line 18); document in `PROFILES.md`
+- [x] `unmapped(model)` and N33 `tools/lib/engine.mjs` (beside `itemsForFile()`, ~line 381), files from `git ls-files --cached --others --exclude-standard`, a walk outside git
+- [x] Unowned-file message `hooks/after-edit.mjs` (where `items.length` is 0 today)
+- [x] Move message `hooks/before-bash.mjs`: parse `git mv`/`mv` sources, match against `code:`, add context; keep the `decide` denial as it is
+- [x] `anaxi-check file` says "no item (under a code root)"; `check --json` lists `unmapped` `tools/anaxi-check.mjs:248,293`; `anaxi_for_file` the same `tools/anaxi-mcp.mjs`
+- [x] Update `NUDGES.md` (N33), `tools/SPEC.md` (config, JSON)
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] ✓ verify @code-roots: the code matches the design, and code: is where the code is
 
 ## Slice 4 · @chat-answers Answers given in the chat · ③
 

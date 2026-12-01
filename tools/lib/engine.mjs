@@ -11,7 +11,7 @@ import { readPlans, itemProgress, planNudges, buildOf } from './plan.mjs';
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
 const ORDER = ['N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
-  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N28', 'N04'];
+  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N04'];
 
 /**
  * Read and evaluate a project. `read(rel)` returns a file's text (default: from disk), so the same code can run
@@ -301,6 +301,8 @@ function nudges(model) {
   }
   lifecycleNudges(model, add);
   planNudges(model, add);
+  const un = unmapped(model); // @code-roots
+  if (un.length) add('N33', cfg.code?.unmapped === 'block' ? 'block' : 'warn', null, `${un.length} file${un.length > 1 ? 's' : ''} under the code roots belong${un.length > 1 ? '' : 's'} to no item: ${un.slice(0, 3).join(', ')}${un.length > 3 ? ' …' : ''}; add them to the code: of the item they implement, or to code.ignore`, { files: un });
   const words = cfg.nudges.untaggedWords ?? 80;
   const archived = (f) => cfg.archive && `${f}/`.startsWith(`${path.posix.normalize(cfg.archive)}/`); // old notes there aren't designs to tag
   for (const u of untagged) {
@@ -370,7 +372,7 @@ function builtNudges(model, it, add) {
   if (docT == null || codeT == null || docT <= codeT || (it.builtChecked && day(docT) <= it.builtChecked)) return;
   it.drift = { doc: new Date(docT * 1000).toISOString(), code: new Date(codeT * 1000).toISOString() };
   if (!built) { add('N23', 'warn', it, `building from plan "${it.build.plan}", but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then verify the slice again, or write what differs under "## As built"`, { drift: it.drift }); return; }
-  add('N23', 'warn', it, `built, but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then write the day you checked (built: ${it.built} (${day(model.clock.now)})), or set built: partly`, { drift: it.drift });
+  add('N23', 'warn', it, `built, but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then write the day you checked (built: ${it.built} (${day(model.clock.now)}))`, { drift: it.drift });
 }
 
 const isGlob = (p) => /[*?]/.test(p);
@@ -392,6 +394,40 @@ export function itemsForFile(model, file) {
     const c = p.replace(/\/$/, '');
     return isGlob(c) ? globRe(c).test(f) : f === c || f.startsWith(`${c}/`);
   }));
+}
+
+/**
+ * Files under the code roots that no item's `code:` covers (@code-roots), minus `code.ignore`: tracked and new files
+ * git knows (so git-ignored output stays out), or a walk outside git. Paths relative to the project root. [] without roots.
+ */
+export function unmapped(model) {
+  if (model.unmapped) return model.unmapped;
+  const { cfg } = model, roots = (cfg.code?.roots || []).map((r) => path.posix.normalize(r).replace(/\/$/, ''));
+  if (!roots.length) return (model.unmapped = []);
+  let files;
+  try { files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '--', ...roots], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+  catch {
+    files = [];
+    const walk = (rel) => { let es; try { es = fs.readdirSync(path.join(cfg.root, rel), { withFileTypes: true }); } catch { return; }
+      for (const e of es) if (!e.name.startsWith('.') && e.name !== 'node_modules') (e.isDirectory() ? walk : (r) => files.push(r))(path.posix.join(rel, e.name)); };
+    roots.forEach(walk);
+  }
+  const ignore = (cfg.code?.ignore || []).map(globRe);
+  return (model.unmapped = files.map((f) => path.posix.normalize(f)).filter((f) => !ignore.some((re) => re.test(f)) && !itemsForFile(model, f).length).sort());
+}
+/** Whether a file is under a code root, and not in `code.ignore`. */
+export const underRoot = (cfg, file) => (cfg.code?.roots || []).some((r) => { const c = path.posix.normalize(r).replace(/\/$/, ''); return file === c || file.startsWith(`${c}/`); })
+  && !(cfg.code?.ignore || []).some((g) => globRe(g).test(file));
+/** Items whose `code:` sits nearest a file's folder (the longest shared folder prefix): candidates for its owner. */
+export function nearbyItems(model, file) {
+  const parts = path.posix.dirname(file).split('/');
+  let best = 0, out = [];
+  for (const it of model.items) for (const p of it.codePaths || []) {
+    const q = p.replace(/\/$/, '').split('/'); let n = 0;
+    while (n < parts.length && n < q.length && parts[n] === q[n] && !/[*?]/.test(q[n])) n++;
+    if (n > best) { best = n; out = [it]; } else if (n === best && n > 0 && !out.includes(it)) out.push(it);
+  }
+  return best ? out : [];
 }
 
 const isBuilt = (it) => it.built === 'yes' || it.built === 'partly';
@@ -656,7 +692,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️' };
   const nud = model.nudges.filter((n) => n.code !== 'N04' && !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));

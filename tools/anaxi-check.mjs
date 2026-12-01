@@ -27,7 +27,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { loadConfig, globRe, LV, lv, top as topLevel, METHOD_DIR } from './lib/config.mjs';
-import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, builtText, usesBuilt, fileReport, gateFor, itemsForFile, stageLine, planLine, buildLine } from './lib/engine.mjs';
+import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, builtText, usesBuilt, fileReport, gateFor, itemsForFile, stageLine, planLine, buildLine, unmapped, underRoot } from './lib/engine.mjs';
 import { openDecisions, decidedReport, decide, gitName } from './lib/decisions.mjs';
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
@@ -247,10 +247,11 @@ switch (cmd) {
 
   case 'file': { // the code map: which items a code or config file belongs to (@code-map)
     if (!positional[0]) { console.error('usage: anaxi-check file <path>'); process.exitCode = 2; break; }
-    const rel = path.relative(cfg.root, path.resolve(positional[0])).split(path.sep).join('/');
+    const real = (p) => { try { return fs.realpathSync(p); } catch { return path.join(real(path.dirname(p)), path.basename(p)); } }; // /var vs /private/var
+    const rel = path.relative(real(cfg.root), real(path.resolve(positional[0]))).split(path.sep).join('/');
     const r = fileReport(model, rel, process.cwd());
     if (flag('json')) { json({ file: positional[0], items: r }); break; }
-    if (!r.length) { console.log(`${positional[0]}: no item lists it in code:`); break; }
+    if (!r.length) { console.log(`${positional[0]}: no item lists it in code:${underRoot(cfg, rel) ? ' no item (under a code root)' : ''}`); break; }
     console.log(`${positional[0]} belongs to:`);
     for (const x of r) console.log(`  ${icon(x.status)} ${x.id} ${x.title} · ${x.shown || '—'} of ${x.target || '—'}${x.built ? ` · built ${x.built}` : ''}${x.drift ? ' · design changed after the code (N23)' : ''}${x.ready ? '' : ' · not ready'}\n      design: ${x.doc}${x.contract.length ? ` · contract: ${x.contract.join(', ')}` : ''}`);
     break;
@@ -291,6 +292,7 @@ switch (cmd) {
   }
 
   case 'check': {
+    if (flag('json')) { json({ format: 'anaxi/1', errors: model.errors, warnings: model.warnings, unmapped: unmapped(model) }); process.exitCode = model.errors.length ? 2 : 0; break; }
     for (const e of model.errors) console.log(`error   ${e}`);
     for (const w of model.warnings) console.log(`warning ${w}`);
     for (const it of model.items) if (it.depth && lv(it.depth) < 0) console.log(`error   ${it.file}:${it.line}: bad depth`);

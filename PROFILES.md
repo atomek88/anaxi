@@ -83,6 +83,7 @@ Every key is optional. A project with no `anaxi.json` gets the defaults.
 | `caps.focus` / `caps.stage` | change the default caps; `null` means no cap |
 | `nudges.off` / `severity` | switch nudges off, or change their severity. N09 (gate) can't be switched off |
 | `nudges.levelWords` | words a level needs before it counts as written (default 10; `0` turns the gap check off). A floor against empty or skipped levels, not a measure of detail |
+| `code.roots` / `code.ignore` / `code.unmapped` | the source folders every file in which should belong to an item (paths from the project root, may start with `../`; default none, which turns the check off); globs left out; N33's severity, `warn` (default) or `block` (@code-roots) |
 | `hooks.sessionStart` / `hooks.gate` / `hooks.codeMap` / `hooks.afterEdit` / `hooks.stop` | the Claude Code plugin's hooks: the status table at session start (default on); the hard gate, refusing edits to an unready, unbuilt item's planned `code:` (default on); which items a code file belongs to, the first time Claude edits it in a session (default on); the nudges after Claude edits a doc (default off); at the end of a turn, a line for the person about a plan's slice that is done but not verified (default off) |
 
 ## 3. Built-in profiles

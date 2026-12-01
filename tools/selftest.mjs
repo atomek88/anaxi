@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, lv } from './lib/config.mjs';
-import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine } from './lib/engine.mjs';
+import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine, unmapped } from './lib/engine.mjs';
 import { decidedReport, openDecisions, answerLine, chatAnswer } from './lib/decisions.mjs';
 import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
 import { transition } from './lib/lifecycle.mjs';
@@ -536,6 +536,30 @@ ok(execFileSync('node', [path.join(HERE, '..', 'hooks', 'stop.mjs')], { encoding
 ok(dcli('plan', 'reread', 'nope').code === 1, 'build-state: plan reread on an unknown plan exits 1');
 for (const f of fs.readdirSync(os.tmpdir()).filter((f) => f.includes(dsid))) fs.rmSync(path.join(os.tmpdir(), f));
 fs.rmSync(dr, { recursive: true });
+// code roots (@code-roots): every file under a root has an owner (N33); an unowned file and a move are called out
+const cr = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const cg = (args) => execFileSync('git', args, { cwd: cr, env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const ccli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', cr], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], cwd: cr }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+fs.writeFileSync(path.join(cr, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: yes\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n`);
+for (const f of ['src/x/a.ts', 'src/y/new.ts', 'src/vendor/lib.ts', 'src/gen/out.ts']) { fs.mkdirSync(path.join(cr, path.dirname(f)), { recursive: true }); fs.writeFileSync(path.join(cr, f), 'x\n'); }
+fs.writeFileSync(path.join(cr, '.gitignore'), 'src/gen/\n');
+fs.writeFileSync(path.join(cr, 'anaxi.json'), '{}');
+cg(['init', '-q']); cg(['add', '-A']); cg(['commit', '-qm', 'a']);
+ok(!evaluate(loadConfig(cr)).nudges.some((n) => n.code === 'N33'), 'code-roots: with no roots, nothing changes');
+fs.writeFileSync(path.join(cr, 'anaxi.json'), '{ "code": { "roots": ["src/"], "ignore": ["src/vendor/**"] } }');
+const crm = evaluate(loadConfig(cr)), c33 = crm.nudges.filter((n) => n.code === 'N33');
+ok(JSON.stringify(unmapped(crm)) === '["src/y/new.ts"]' && c33.length === 1 && /1 file/.test(c33[0].message) && c33[0].severity === 'warn', `code-roots: one N33 for the files under a root no item owns, minus code.ignore and git-ignored files (${JSON.stringify(unmapped(crm))})`);
+ok(JSON.parse(ccli('check', '--json').out).unmapped?.[0] === 'src/y/new.ts' && /no item \(under a code root\)/.test(ccli('file', 'src/y/new.ts').out), 'code-roots: check --json lists them; file says no item');
+const csid = `selftest-cr-${process.pid}`;
+const chook = (name, ti) => execFileSync('node', [path.join(HERE, '..', 'hooks', name)], { encoding: 'utf8', input: JSON.stringify({ cwd: cr, session_id: csid, tool_name: name === 'before-bash.mjs' ? 'Bash' : 'Edit', tool_input: ti }) });
+const cun = chook('after-edit.mjs', { file_path: path.join(cr, 'src/y/new.ts') });
+ok(/belongs to no item/.test(cun) && /@x/.test(cun) && chook('after-edit.mjs', { file_path: path.join(cr, 'src/y/new.ts') }) === '' && chook('after-edit.mjs', { file_path: path.join(cr, 'src/vendor/lib.ts') }) === '', `code-roots: the edit hook says an unowned file belongs to no item, once, with nearby items (${cun.trim().slice(0, 90)})`);
+const cmv = chook('before-bash.mjs', { command: 'git mv src/x src/feature/x' });
+ok(/@x/.test(cmv) && /src\/feature\/x/.test(cmv) && !/"deny"/.test(cmv) && /@x/.test(chook('before-bash.mjs', { command: 'mv -f src/x/a.ts src/z.ts' })) && chook('before-bash.mjs', { command: 'mv src/y/new.ts src/z.ts' }) === '', 'code-roots: a move of a mapped path names its items, and never denies');
+fs.writeFileSync(path.join(cr, 'anaxi.json'), '{ "code": { "roots": ["src/"], "ignore": ["src/vendor/**"], "unmapped": "block" } }');
+ok(evaluate(loadConfig(cr)).nudges.find((n) => n.code === 'N33')?.severity === 'block', 'code-roots: code.unmapped sets the severity');
+for (const f of fs.readdirSync(os.tmpdir()).filter((f) => f.includes(csid))) fs.rmSync(path.join(os.tmpdir(), f));
+fs.rmSync(cr, { recursive: true });
 // unblocks lists each item once, even through a uses: cycle
 const cy = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
 fs.writeFileSync(path.join(cy, 'anaxi.json'), '{}');

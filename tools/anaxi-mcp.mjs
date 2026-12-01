@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, LV } from './lib/config.mjs';
-import { evaluate, gate, dependents, renderIndex, related, roleOf, fileReport, STAGES } from './lib/engine.mjs';
+import { evaluate, gate, dependents, renderIndex, related, roleOf, fileReport, STAGES, underRoot, nearbyItems } from './lib/engine.mjs';
 import { context, outline } from './lib/read.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -75,7 +75,8 @@ const CALLS = {
       outline: outline(m, it, { at: a.at }), questions: it.checklist.map((q) => ({ level: q.level, text: q.text, answered: q.checked, ...(q.answer ? { answer: q.answer } : {}), file: q.file || it.file, line: q.line })) }; },
   anaxi_for_file: (a) => { const m = load(a.dir); const abs = path.resolve(projectDir(a.dir), a.path), rel = path.relative(m.cfg.root, abs).split(path.sep).join('/');
     const items = fileReport(m, rel, projectDir(a.dir));
-    return { file: path.relative(projectDir(a.dir), abs) || a.path, items, ...(items.length ? {} : { note: 'no item lists this file in code:; if it belongs to a feature, add it there' }) }; },
+    const root = !items.length && underRoot(m.cfg, rel), near = root ? nearbyItems(m, rel).map((it) => it.id || it.title) : [];
+    return { file: path.relative(projectDir(a.dir), abs) || a.path, items, ...(items.length ? {} : { note: root ? `no item (under a code root): add it to the code: of the item it implements${near.length ? ` (nearby: ${near.join(', ')})` : ''}, or to code.ignore` : 'no item lists this file in code:; if it belongs to a feature, add it there' }), ...(near.length ? { nearby: near } : {}) }; },
   anaxi_board: (a) => { const m = load(a.dir); return { ...m.stages, plans: m.plans.filter((p) => p.status === 'active').map(({ name, file, items, done, total, gates }) => ({ name, file, items, done, total, gates })), stages: Object.fromEntries(STAGES.map((s) => [s, m.items.filter((it) => it.stage === s).map((it) => ({ id: it.id || it.title, title: it.title, depth: LV(it.depthN), target: LV(it.targetN), highlights: it.highlights, ...(it.highlights.includes('person') ? { person: it.openList.filter((q) => q.decideBy === 'person').map((q) => `${q.level || ''} · ${q.text}`) } : {}) }))])) }; },
   anaxi_uses: (a) => { const m = load(a.dir); const it = find(m, a.id); return { item: it.id, uses: it.uses.map((u) => ({ id: u.item?.id || u.raw, depth: u.item?.depth || null })),
     usedBy: dependents(m, it).map((d) => ({ id: d.item.id || d.item.title, hop: d.hop, depth: d.item.depth })) }; },
