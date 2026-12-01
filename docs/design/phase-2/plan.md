@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [progress, agents]
 uses: ["@progress (D2)", "@stages", "@decided", "@skill"]
 focus: now
-built: yes (2026-11-12)
+built: yes (2026-11-30)
 code: [../../../skills/plan/SKILL.md, ../../../skills/plan/PLAN.md, ../../../tools/lib/plan.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/engine.mjs, ../../../tools/lib/config.mjs]
 ---
 # Build plans: the work, in its own docs
@@ -87,7 +87,7 @@ made: 3f2a91c             # the commit the design was read at
 - Everything else is free text and is ignored.
 
 *Commands.*
-- `anaxi-check plan new @a [@b …] [--name NAME] [--dry-run]` writes the skeleton and prints its path. Items that
+- `anaxi-check plan new @a [@b …] [--name NAME] [--title TITLE] [--dry-run]` writes the skeleton and prints its path (titled by its items, or by the first and a count past two). Items that
   aren't ready get a `⏳ not ready: <why>` line in their slice; the plan is still written. It never overwrites a file.
   Exit 0, 1 for an unknown item, 2 when the plans folder can't be written.
 - `anaxi-check plan [--all] [--json]` lists active plans (all with `--all`): name, status, items, and `done/total`

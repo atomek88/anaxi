@@ -24,11 +24,11 @@ checks do). Unit gate for every slice: `node tools/selftest.mjs` prints `selftes
 
 Two fixes to `plan new` (@plan, built) found while cutting this plan; small, and the skeletons of every later plan
 depend on them.
-- [ ] Write test: an item whose prose says "Done when, in a fixture …" or "Done when: …" yields that criterion in the skeleton
-- [ ] Fix `criteria()` to read "Done when" followed by `,` or `:` `tools/lib/plan.mjs:120-121`
-- [ ] Write test: a plan over more than two items gets a title naming the first item and the count, not every title
-- [ ] Fix the skeleton's title `tools/lib/plan.mjs` (`skeleton()`): one item: its title; two: both; more: `<first> and <n> more`, with `--title` to set it
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] Write test: an item whose prose says "Done when, in a fixture …" or "Done when: …" yields that criterion in the skeleton
+- [x] Fix `criteria()` to read "Done when" followed by `,` or `:` `tools/lib/plan.mjs:120-121`
+- [x] Write test: a plan over more than two items gets a title naming the first item and the count, not every title
+- [x] Fix the skeleton's title `tools/lib/plan.mjs` (`skeleton()`): one item: its title; two: both; more: `<first> and <n> more`, with `--title` to set it
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
 
 ## Slice 1 · @build-state Build state from the plan: state, verify, close · ③
 

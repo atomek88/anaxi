@@ -112,13 +112,13 @@ export function criteria(model, it) {
   let bs; try { bs = blocks(model, it); } catch { return []; }
   const parse = (t) => {
     const id = (t.match(/\{#([\w-]+)\}/) || [])[1] || null, checks = (t.match(/→\s*checks:\s*(\S+)/) || [])[1] || null;
-    return { text: t.replace(/\{#[\w-]+\}/, '').replace(/→\s*checks:.*$/, '').replace(/^(Acceptance|Done when)[:\s]\s*/i, '').replace(/\s+/g, ' ').trim().replace(/\.$/, ''), id, checks };
+    return { text: t.replace(/\{#[\w-]+\}/, '').replace(/→\s*checks:.*$/, '').replace(/^(Acceptance|Done when)[,:]?\s*/i, '').replace(/\s+/g, ' ').trim().replace(/\.$/, ''), id, checks };
   };
   const bullets = bs.filter((b) => b.level === 'D1' && b.kind === 'list')
     .flatMap((b) => b.text.map((l) => l.replace(/^\s*([-*+]|\d+\.)\s+(\[[ xX]\]\s+)?/, '')))
     .filter((t) => !/^\[?`?@[\w-]+/.test(t));
   const sentences = bs.filter((b) => b.kind === 'para')
-    .flatMap((b) => b.text.join(' ').match(/(?:Acceptance:|Done when)\s[^.]*(?:\.(?=\s|$)|$)/g) || []);
+    .flatMap((b) => b.text.join(' ').match(/(?:Acceptance:|Done when[,:]?)\s(?:[^.]|\.(?!\s|$))*(?:\.(?=\s|$)|$)/g) || []);
   return [...bullets, ...sentences].map(parse).filter((c) => c.text);
 }
 
@@ -147,7 +147,7 @@ export function order(items) {
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /** The skeleton's markdown and its path. `ready(it)` → { ready, why } (the gate). */
-export function skeleton(model, items, { name, gate, date = today() } = {}) {
+export function skeleton(model, items, { name, title, gate, date = today() } = {}) {
   const { cfg } = model;
   const run = (args) => execFileSync('git', args, { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
   let made = null, top = null;
@@ -162,7 +162,8 @@ export function skeleton(model, items, { name, gate, date = today() } = {}) {
   const factors = cfg.rubric?.factors?.base ? [...cfg.rubric.factors.base, ...(cfg.rubric.factors.add || [])] : [];
   const L = [];
   L.push('---', `plan: "${name}"`, `items: [${ordered.map((it) => `"${id(it)}"`).join(', ')}]`, 'status: active', `made: ${made || ''}`, '---');
-  L.push(`# Plan: ${ordered.map((it) => it.title).join(', ')}`, '');
+  title ||= ordered.length > 2 ? `${ordered[0].title} and ${ordered.length - 1} more` : ordered.map((it) => it.title).join(', ');
+  L.push(`# Plan: ${title}`, '');
   L.push('**Outcome.** <one sentence: what is true for the user when this plan is done>', '');
   L.push('## Order', '');
   L.push(waves.map((w) => w.map(id).join(' + ')).join(' → '));

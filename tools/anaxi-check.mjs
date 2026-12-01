@@ -431,7 +431,7 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       const items = [...new Set(ids.map((q) => { const it = model.byId.get(q.startsWith('@') ? q : `@${q}`) || model.all.find((x) => x.title.toLowerCase() === q.toLowerCase());
         if (!it) die(`no item "${q}"`, 1); return it; }))];
       if (opt('name') && !/^[a-z0-9][a-z0-9-]*$/.test(opt('name'))) die('--name: lower-case-with-dashes');
-      const sk = skeleton(model, items, { name: opt('name'), gate: (it) => gate(model, it) });
+      const sk = skeleton(model, items, { name: opt('name'), title: opt('title'), gate: (it) => gate(model, it) });
       const file = path.join(cfg.root, sk.rel);
       if (flag('dry-run')) { console.log(`${sk.rel} (dry run)\n\n${sk.text}`); break; }
       if (fs.existsSync(file)) die(`${sk.rel} already exists; pass --name to make another`, 1);

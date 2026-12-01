@@ -15,7 +15,7 @@ Plans live in `plans/` beside `anaxi.json` (`plan.dir`), are plain markdown, and
 CHECK="${CLAUDE_PLUGIN_ROOT}/tools/anaxi-check.mjs"   # or tools/anaxi/anaxi-check.mjs when vendored
 node "$CHECK" status                                  # stages, runway, active plans (▤)
 node "$CHECK" plan [--all]                            # plans and their ticks
-node "$CHECK" plan new @a @b --name NAME [--dry-run]  # the skeleton, from the design
+node "$CHECK" plan new @a @b --name NAME [--title T] [--dry-run]  # the skeleton, from the design
 node "$CHECK" context @a                              # the item's contract and what it uses, for the breakdown
 ```
 

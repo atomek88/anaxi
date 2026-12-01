@@ -37,7 +37,7 @@ node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
 node anaxi-check.mjs plan      [--all] [--json]                               # build plans (@plan) and their ticks
-node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--dry-run]            # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
+node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 ```
 
 Human output is coloured on a terminal and wrapped to its width; `NO_COLOR=1` or a pipe turns colour off. Each

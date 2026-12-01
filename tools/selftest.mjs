@@ -434,6 +434,10 @@ ok(ex.byId.get('@task-api').plan?.done === 6 && ex.byId.get('@task-api').plan?.t
 const exo = order(['@recurring', '@scheduler', '@task-api'].map((i) => ex.byId.get(i)));
 ok(exo.waves.map((w) => w.map((it) => it.id).join('+')).join(' → ') === '@task-api → @scheduler → @recurring' && exo.critical.length === 3, 'plan: the order follows uses:, with the critical path');
 ok(criteria(ex, ex.byId.get('@recurring')).some((c) => c.text.startsWith('a weekly series created on Monday')) && !criteria(ex, ex.byId.get('@recurring')).some((c) => /^\[?@/.test(c.text)), 'plan: criteria are the acceptance lines, not the uses bullets');
+const own0 = evaluate(loadConfig(path.join(HERE, '..')));
+ok(criteria(own0, own0.byId.get('@build-state')).some((c) => c.text.startsWith('in a fixture plan')) && criteria(own0, own0.byId.get('@shared-hook')).some((c) => c.text.startsWith('a fresh clone')), 'plan: "Done when," and "Done when:" are criteria too');
+const three = ['@task-api', '@scheduler', '@recurring'].map((i) => ex.byId.get(i));
+ok(/^# Plan: \S.* and 2 more$/m.test(skeleton(ex, three, { gate: (it) => gate(ex, it) }).text) && /^# Plan: Mine$/m.test(skeleton(ex, three, { title: 'Mine', gate: (it) => gate(ex, it) }).text), 'plan: a plan over three items is titled by the first and a count, or --title');
 const exs = skeleton(ex, [ex.byId.get('@recurring')], { gate: (it) => gate(ex, it), date: '2026-01-01' });
 ok(exs.rel === 'plans/2026-01-01-recurring.md' && exs.text.includes('⏳ not ready') && /- \[ \] 🛑 gate/.test(exs.text), 'plan: the skeleton marks an unready item and ends its slice with a gate');
 const pp = parsePlan('---\nplan: "x"\nstatus: active\n---\n# Plan\n## Slice 1 · @a A\n- [x] one\n  - [ ] sub\n```\n- [ ] in a fence\n```\n- [x] 🛑 gate unit: `t`\n## Notes\n- [ ] loose\n', 'plans/x.md');
