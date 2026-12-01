@@ -337,6 +337,10 @@ ok(rel('@multi-calendar').some((r) => r.key === '@settings' && r.kind === 'menti
 ok(rel('@polling-sync').some((r) => r.key === '@scheduler' && r.kind === 'superseded-by'), 'watch: superseded-by is a relation');
 ok(rel('@recurring').some((r) => r.key === '@task-api' && r.kind === 'changed-with'), 'watch: changed-with goes both ways');
 ok(api.files.includes('features/APPENDIX.md'), 'watch: the file list includes part files');
+const apiRec = api.items.find((i) => i.id === '@recurring'), apiTask = api.items.find((i) => i.id === '@task-api');
+ok(apiRec?.decisions && apiRec.decisions.open >= 1 && typeof apiRec.decisions.person === 'number' && typeof apiRec.decisions.pending === 'number' && Array.isArray(apiRec.codeExists) && apiTask?.build?.plan === 'recurring' && Array.isArray(apiRec.asBuilt) && api.settings.diagrams === true, `reader-visuals: /api/model items carry build, asBuilt, codeExists and decisions (${JSON.stringify({ d: apiRec?.decisions, c: apiRec?.codeExists, b: apiTask?.build })})`);
+ok(apiRec.blocks.some((b) => b.kind === 'code' && b.text[0].trim() === '```mermaid' && b.text.some((l) => l.includes('participant A as @task-api'))), 'reader-visuals: a mermaid block is served unchanged, as a code block');
+ok(url && (await fetch(`${url}vendor/mermaid.min.js`).then((r) => r.ok)) && (await fetch(`${url}diagrams.js`).then((r) => r.ok)), 'reader-visuals: the reader serves diagrams.js and the vendored Mermaid');
 const role = (k) => api.items.find((i) => i.key === k).role;
 ok(role('@stack') === 'foundation' && role('@task-api') === 'shared' && role('@recurring') === 'feature', 'watch: roles from the shared folder: foundation (uses nothing), shared, feature');
 watch.kill();

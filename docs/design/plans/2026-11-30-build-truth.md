@@ -135,17 +135,17 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 > files: `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/diagrams.js`, `tools/watch/vendor`, `tools/anaxi-watch.mjs` · design: ../build-truth/reader-visuals.md (D3)
 
-- [ ] Build against @build-state's contract (D3), not its internals
-- [ ] Build against @as-built's contract (D3), not its internals
-- [ ] Write test: `/api/model` items have `build`, `asBuilt`, `codeExists` and `decisions` (selftest starts the server, as for the existing reader checks)
-- [ ] Write test: an example doc with a mermaid flowchart naming `@id`s is served unchanged, and `check` doesn't count it
-- [ ] Model fields `tools/anaxi-watch.mjs:28-35`; `tools/SPEC.md` §8.2
-- [ ] Vendor Mermaid, one pinned version, with its licence `tools/watch/vendor/mermaid.min.js`; note the version in `CHANGELOG.md`
-- [ ] `tools/watch/diagrams.js`: find mermaid blocks after render, load Mermaid only then (`securityLevel: "strict"`), draw, link `@id` labels with their preview, the enlarge overlay (zoom, pan, Esc); `reader.diagrams: false` leaves code
-- [ ] The build card at the top of the item's rail `tools/watch/app.js` (`itemPage()`, ~line 266; `shell()` rail), styles in `tools/watch/app.css`
-- [ ] Add a mermaid flowchart to an example doc, so the reader and the tests have one `example/`
-- [ ] 🛑 gate e2e: open `/anaxi:watch` on the example with Playwright: the card shows slices and a red missing path; the diagram draws, enlarges, zooms, closes with Esc; an `@id` label opens its item
-- [ ] ✓ verify @reader-visuals: the code matches the design, and code: is where the code is
+- [x] Build against @build-state's contract (D3), not its internals
+- [x] Build against @as-built's contract (D3), not its internals
+- [x] Write test: `/api/model` items have `build`, `asBuilt`, `codeExists` and `decisions` (selftest starts the server, as for the existing reader checks)
+- [x] Write test: an example doc with a mermaid flowchart naming `@id`s is served unchanged, and `check` doesn't count it
+- [x] Model fields `tools/anaxi-watch.mjs:28-35`; `tools/SPEC.md` §8.2
+- [x] Vendor Mermaid, one pinned version, with its licence `tools/watch/vendor/mermaid.min.js`; note the version in `CHANGELOG.md`
+- [x] `tools/watch/diagrams.js`: find mermaid blocks after render, load Mermaid only then (`securityLevel: "strict"`), draw, link `@id` labels with their preview, the enlarge overlay (zoom, pan, Esc); `reader.diagrams: false` leaves code
+- [x] The build card at the top of the item's rail `tools/watch/app.js` (`itemPage()`, ~line 266; `shell()` rail), styles in `tools/watch/app.css`
+- [x] Add a mermaid flowchart to an example doc, so the reader and the tests have one `example/`
+- [x] 🛑 gate e2e: open `/anaxi:watch` on the example with Playwright: the card shows slices and a red missing path; the diagram draws, enlarges, zooms, closes with Esc; an `@id` label opens its item
+- [x] ✓ verify @reader-visuals: the code matches the design, and code: is where the code is
 
 ## Slice 8 · @system-view The system view: how the parts work together · ③
 
@@ -177,3 +177,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 - 2026-11-30 · design re-read at 31e3605: @build-state's design changed while building it (N25 for started items, JSON and N38 wording); the open slices still fit
 - 2026-11-30 · design re-read at a1c1b17: @code-roots' N33 message gained 'or to code.ignore'; the open slices still fit
 - ↩ as built @shared-hook: core.hooksPath only when .git/hooks has nothing of the project's own; truth on stderr
+- ↩ as built @reader-visuals: the plan is named, not opened; planned paths grey until started; Mermaid 2.5 MB

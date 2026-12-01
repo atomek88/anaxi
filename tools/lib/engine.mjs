@@ -395,6 +395,9 @@ function designTime(model, files) {
   return null;
 }
 
+/** Each `code:` path of an item and whether it matches something now: [{ path, exists }] (@reader-visuals). */
+export const codeExists = (model, it) => (it.codePaths || []).map((p) => ({ path: p, exists: isGlob(p) ? globMatches(model.cfg.root, p) : fs.existsSync(path.join(model.cfg.root, p)) }));
+
 const isGlob = (p) => /[*?]/.test(p);
 /** Whether a `code:` glob matches any file (paths relative to the project root, may start with ../); stops at the first. */
 function globMatches(root, glob) {

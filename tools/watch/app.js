@@ -67,7 +67,12 @@
       const h = Math.min(b.depth + 1, 5);
       return `<h${h}>${inline(t[0].replace(/`(D\d[^`]*|superseded|retired)`/g, '').replace(/🎨/g, ''), b.file)}${b.level ? `<span class="lv">${esc(b.level)}</span>` : ''}${b.part ? `<span class="partof">part · ${esc(b.file)}</span>` : ''}</h${h}>`;
     }
-    if (b.kind === 'code') return `<pre class="md">${esc(t.slice(1, -1).join('\n'))}</pre>`;
+    if (b.kind === 'code') {
+      const src = t.slice(1, -1).join('\n');
+      // a mermaid block is drawn by diagrams.js after render (@reader-visuals); until then, and without it, it's code
+      if (/^\s*(```|~~~)\s*mermaid\b/.test(t[0]) && M.settings.diagrams !== false) return `<div class="mmd" data-src="${esc(src)}" data-at="${esc(`${b.file}:${b.line}`)}"><pre class="md">${esc(src)}</pre></div>`;
+      return `<pre class="md">${esc(src)}</pre>`;
+    }
     if (b.kind === 'table') {
       const rows = t.filter((l) => !/^\s*\|[\s|:-]+\|\s*$/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
       return `<table class="md"><tr>${rows[0].map((c) => `<th>${inline(c, b.file)}</th>`).join('')}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inline(c, b.file)}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -263,6 +268,23 @@
     return `${s}</svg>`;
   }
 
+  // the build card (@reader-visuals): where the item's build is, all derived (@build-state), and its decisions
+  function buildCard(it) {
+    const b = it.build, d = it.decisions, plan = b && M.plans.find((p) => p.name === b.plan), mine = plan ? plan.slices.filter((s) => s.item === it.id) : [];
+    if (!b && !(it.code || []).length && !(it.asBuilt || []).length && !(d && d.open + d.decided)) return '';
+    const sl = mine.map((s, i) => { const done = s.work.total > 0 && s.work.done === s.work.total, ver = s.verify == null ? done : s.verify;
+      return `<div class="bc-s ${ver ? 'ok' : done ? 'wait' : ''}" title="${esc(s.title)}: ${s.work.done}/${s.work.total} tasks${s.verify == null ? '' : ver ? ', verified' : ', not verified'}"><span>${ver ? '✓' : done ? '◐' : '·'}</span> ${esc((s.title.match(/^Slice\s+([\w.]+)/i) || [])[0] || `Slice ${i + 1}`)} <span class="t">${s.work.done}/${s.work.total}${done && !ver ? ' · verify' : ''}</span></div>`; }).join('');
+    const live = it.built === 'yes' || it.built === 'partly' || b?.started; // before that, a missing path is only planned
+    const code = (it.codeExists || []).map((c) => `<div class="bc-c ${c.exists ? '' : live ? 'bad' : 'plan'}" title="${c.exists ? 'exists' : live ? 'matches nothing: fix the path (N25)' : 'planned: not built yet'}">${c.exists ? '✓' : live ? '✗' : '○'} <code>${esc(c.path)}</code></div>`).join('');
+    const ab = (it.outline || []).find((e) => /^as built$/i.test(e.label));
+    const notes = (it.asBuilt || []).map((n) => `<div class="bc-n" ${ab ? `data-goto="${esc(`${ab.file}:${ab.line}`)}" data-level="history"` : ''} title="as built: where the build left the design">${n.day ? `<span class="t">${esc(n.day)}</span> ` : ''}${n.where ? `<b>${esc(n.where)}</b>: ` : ''}${esc(n.text)}</div>`).join('');
+    const qs = (it.outline || []).find((e) => /question/i.test(e.label));
+    const dec = d && d.open + d.decided ? `<button class="bc-d" ${qs ? `data-goto="${esc(`${qs.file}:${qs.line}`)}" data-level="${esc(qs.level || '')}"` : ''} title="go to the questions">${d.decided} decided · ${d.open} open${d.person ? ` · <span class="hl person">⚑ ${d.person} for a person</span>` : ''}${d.pending ? ` · ${d.pending} from the chat to record` : ''}</button>` : '';
+    return `<h4>Build${b ? ` <span class="t" title="${esc(plan?.file || '')}">▤ ${esc(b.plan)}</span>` : ''}</h4><div class="bcard">
+      ${b ? `<div class="bc-sum">${b.done}/${b.slices} slice${b.slices > 1 ? 's' : ''} done · ${b.verified} verified${it.built ? ` · built: ${esc(it.built)}` : ''}</div>${sl}` : it.built ? `<div class="bc-sum">${esc(BUILT[it.built] || it.built)}</div>` : ''}
+      ${code ? `<div class="bc-h">code</div>${code}` : ''}${notes ? `<div class="bc-h">as built</div>${notes}` : ''}${dec ? `<div class="bc-h">decisions</div>${dec}` : ''}</div>`;
+  }
+
   function itemPage(it, q) {
     const at = q.has('at') ? Math.min(+q.get('at'), M.levels.length - 1) : Math.max(lvN(it.depth), 0);
     const tgt = lvN(it.target);
@@ -282,7 +304,7 @@
       ${it.caveats ? `<p><b>Caveats.</b> ${inline(it.caveats, it.file)}</p>` : ''}${it.later.length ? `<p><b>Later.</b> ${it.later.map((l) => inline(l, it.file)).join(' · ')}</p>` : ''}${pager}`;
     const nud = M.nudges.filter((n) => n.item === it.key && n.code !== 'N04');
     const left = `${fileTree(it)}<h4 class="sep">Connections <button class="t" ${go(`#/map?topic=${encodeURIComponent(topicOf(it))}`)}>full map →</button></h4>${minimap(it, at)}`;
-    const rail = `<h4>Ready to build? <button class="t" data-gate title="Show or hide the build gate on every item page">${showGate ? 'hide' : 'show'}</button></h4>${showGate ? `<div class="n">${it.gate.ready ? '🎯 yes: at its target, nothing open' : `no: ${it.gate.why.map(esc).join(' · ')}`}</div>` : ''}
+    const rail = `${buildCard(it)}<h4>Ready to build? <button class="t" data-gate title="Show or hide the build gate on every item page">${showGate ? 'hide' : 'show'}</button></h4>${showGate ? `<div class="n">${it.gate.ready ? '🎯 yes: at its target, nothing open' : `no: ${it.gate.why.map(esc).join(' · ')}`}</div>` : ''}
       ${(it.outline || []).length ? `<h4>Outline <span class="t">${it.outline.length}</span></h4><div class="outline">${it.outline.map((e) => `<button class="ol ${e.level && e.level !== 'canvas' && e.level !== 'history' && lvN(e.level) > at ? 'deep' : ''}" data-goto="${esc(`${e.file}:${e.line}`)}" data-level="${esc(e.level || '')}" title="${esc(e.first || e.label)} · ${e.words} words · ${esc(e.link)}">${e.level ? `<span class="lv">${esc(e.level === 'history' ? 'log' : e.level)}</span>` : ''} ${esc(e.label)} <span class="t">${e.words}</span></button>`).join('')}</div>` : ''}
       <h4>Nudges</h4>${nud.length ? nud.map((n) => `<div class="n"><b>${esc(n.code)}</b> ${esc(n.message)}</div>`).join('') : `<div class="n">${life(it) ? 'not counted: history' : 'none: designed enough'}</div>`}`;
     return shell(crumbs([{ label: M.root, hash: '#/' }, { label: topicOf(it), hash: `#/topic/${encodeURIComponent(topicOf(it))}` }, { label: name(it) }]), left, main, rail, 'item');
@@ -368,6 +390,7 @@
     else if (parts[0] === 'board' && window.anaxiBoard) { out = window.anaxiBoard(M, { esc, go, itemHash, name, bars, builtTag, crumbs, icon: (it) => ICON[it.status] }); document.title = 'Board · Anaxi'; }
     else { out = overview(); document.title = `${M.root} · Anaxi`; }
     app.innerHTML = out;
+    window.anaxiDiagrams?.draw(app, (id) => { const it = M.items.find((x) => x.id === id); return it && { key: it.key, hash: itemHash(it) }; });
   }
   async function load() {
     try { const r = await fetch('/api/model', { cache: 'no-store' }); const j = await r.json(); if (j.error) throw new Error(j.error); M = j; render(); }

@@ -323,8 +323,16 @@ blocks, gate, `shown` depth and `related` list, the doc `files`, deleted ids, nu
 blocks), `mentions`/`mentioned-by` (an `@id` in the committed text that isn't already a use), `changed-with` (an `@id` in a
 decision log: the changes went together; the same both ways), `supersedes`/`superseded-by`, and
 `inside`/`contains` for sub-items; and `role`: `feature`, `shared` (in `anaxi.json` `shared`) or `foundation` (shared, using
-nothing current) · `GET /events` server-sent `change` after a save
-(`fs.watch`, debounced). Binds 127.0.0.1; GET only; never writes.
+nothing current). Items also carry (@reader-visuals) `build` (as in `status --json`, or null), `asBuilt` (the notes),
+`codeExists: [{ path, exists }]` and `decisions: { open, decided, person, pending }`; `plans[].slices` carry `{ title,
+item, work, verify, gates }`; `settings.diagrams` is false when `reader.diagrams` is. · `GET /diagrams.js`, `GET
+/vendor/mermaid.min.js` (Mermaid 11.4.1, MIT, loaded only by a page with a mermaid block; cached) · `GET /events`
+server-sent `change` after a save (`fs.watch`, debounced). Binds 127.0.0.1; GET only; never writes.
+
+A ` ```mermaid ` block in a doc is drawn in place (`securityLevel: "strict"`), with an enlarge view (wheel zoom, drag
+to pan, Esc); a label naming an item (`@id`) links to it and previews it. The item page's right pane starts with a
+build card: the plan's slices (done, verified), each `code:` path (✓ exists, ✗ gone once the item is started or built,
+○ planned before that), the as-built notes and the questions decided, open, for a person and from the chat.
 
 ### 8.3 anaxi-mcp
 

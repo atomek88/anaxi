@@ -49,3 +49,8 @@ block by every other tool, and ignored by the depth check.
 - [x] D2 · (decide: person) Mermaid is about 3 MB. Vendor it into the plugin, or load it from a CDN? → decided: Tomasz Michalik 2026-11-30: vendor one pinned version under `tools/watch/vendor/`, loaded only on pages with a diagram, so the reader keeps working offline and loads nothing from outside; the plugin grows from about 70 KB to about 3 MB
 - [x] D2 · Untrusted diagram text? → decided: Claude (agent) 2026-11-30: Mermaid with `securityLevel: "strict"`; the reader is local and the docs are the project's own, but strict costs nothing
 - [x] D3 · The contract: the model fields, the fence, the setting → decided: Claude (agent) 2026-11-30: written above
+
+## As built
+- 2026-12-01 · slice 7: the card names the plan, with its file as the hover title, rather than opening the plan file. Why: the reader serves the model, not plan files, and a plan page wasn't chosen; the plan opens in the editor
+- 2026-12-01 · slice 7: before an item is started or built, a missing `code:` path shows as planned (○, grey), not as gone (✗, red). Why: the first browser check showed every planned path of an unstarted item in red
+- 2026-12-01 · slice 7: Mermaid 11.4.1 is 2.5 MB, not about 3 MB; served with a day's cache, since it is pinned

@@ -1,3 +1,4 @@
 .DS_Store
 _anaxi/
 node_modules/
+.playwright-mcp/

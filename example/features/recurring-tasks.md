@@ -53,6 +53,17 @@ ones, whose ids are new, so an edit never meets a `409`. Deleting "all future" w
 
 The series record is in the [appendix](APPENDIX.md#recurring-tasks-series-record-d3).
 
+```mermaid
+sequenceDiagram
+  participant J as Daily job (@recurring)
+  participant A as @task-api
+  participant S as @scheduler
+  J->>A: submit an occurrence (submissionId)
+  A->>S: place it on the calendar
+  S-->>A: placed
+  A-->>J: 201 created
+```
+
 Decision: materialize ahead of time. Rejected: having the planner expand series on the fly (it would couple
 @scheduler to recurrence rules).
 

@@ -135,3 +135,24 @@ li.check { list-style: none; margin-left: -20px; } li.check.open { color: var(--
 .hl { font-size: 11px; border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; color: var(--ink2); }
 .hl.person { border-color: var(--accent); color: var(--accent); } .hl.complex { border-color: var(--trim); color: var(--trim); } .hl.drift { border-color: var(--bad); color: var(--bad); } .hl.plan { border-color: var(--ok); color: var(--ok); }
 .board .folded { margin-top: 18px; color: var(--ink3); }
+/* the build card (@reader-visuals) */
+.bcard { font-size: 12.5px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--fill); }
+.bcard .bc-sum { font-weight: 600; margin-bottom: 4px; }
+.bcard .bc-h { margin: 8px 0 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--ink3); }
+.bcard .bc-s, .bcard .bc-c, .bcard .bc-n { padding: 1px 0; color: var(--ink2); overflow-wrap: anywhere; }
+.bcard .bc-s.ok span:first-child { color: var(--ok); } .bcard .bc-s.wait span:first-child { color: var(--gap); }
+.bcard .bc-c.bad { color: var(--bad); } .bcard .bc-c.plan { color: var(--ink3); } .bcard .bc-c code { font-size: 11px; }
+.bcard .bc-n[data-goto], .bcard .bc-d { cursor: pointer; } .bcard .bc-d { color: var(--ink2); }
+.bcard .t { color: var(--ink3); }
+/* mermaid diagrams in the docs, and their enlarged view */
+.mmd { position: relative; margin: 10px 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; background: var(--bg); }
+.mmd svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.mmd.mmd-err { border-color: var(--bad); }
+.mmd-big { position: absolute; top: 4px; right: 6px; font-size: 15px; color: var(--ink3); z-index: 1; }
+.mmd-big:hover { color: var(--accent); }
+.mmd-link { cursor: pointer; text-decoration: underline; fill: var(--accent) !important; color: var(--accent) !important; }
+.mmd-overlay { position: fixed; inset: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 96%, transparent); display: flex; flex-direction: column; }
+.mmd-overlay .mmd-bar { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; font-size: 12px; color: var(--ink3); border-bottom: 1px solid var(--line); }
+.mmd-overlay .mmd-stage { flex: 1; overflow: hidden; cursor: grab; touch-action: none; padding: 16px; }
+.mmd-overlay .mmd-stage svg { transform-origin: center; max-width: none; }
+.mmd-overlay .mmd-close { font-size: 16px; }
