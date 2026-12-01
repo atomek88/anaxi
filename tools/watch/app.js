@@ -1,5 +1,5 @@
 // anaxi watch · the reader (served by tools/anaxi-watch.mjs). Read-only, no dependencies.
-// Routes: #/ overview · #/topic/<t> · #/item/<key>?at=2 · #/map[?topic=<t>] · #/board (board.js)
+// Routes: #/ overview · #/topic/<t> · #/item/<key>?at=2 · #/map[?topic=<t>] · #/board (board.js) · #/system[?walk=<file>:<line>] (system.js)
 (() => {
   const app = document.getElementById('app');
   let M = null; // the model from /api/model
@@ -387,11 +387,15 @@
     if (parts[0] === 'item') { const it = byKey(parts.slice(1).join('/')); out = it ? itemPage(it, q) : `<p class="err">No item ${esc(parts[1])}. It may have been renamed: <button ${go('#/')}>overview</button></p>`; document.title = it ? `${name(it)} · Anaxi` : 'Anaxi'; }
     else if (parts[0] === 'topic') { out = topicPage(parts[1]); document.title = `${parts[1]} · Anaxi`; }
     else if (parts[0] === 'map') { out = mapPage(q); document.title = 'Map · Anaxi'; }
+    else if (parts[0] === 'system' && window.anaxiSystem) { out = window.anaxiSystem.page(M, sysHelpers, q); document.title = 'System · Anaxi'; }
     else if (parts[0] === 'board' && window.anaxiBoard) { out = window.anaxiBoard(M, { esc, go, itemHash, name, bars, builtTag, crumbs, icon: (it) => ICON[it.status] }); document.title = 'Board · Anaxi'; }
     else { out = overview(); document.title = `${M.root} · Anaxi`; }
     app.innerHTML = out;
+    if (parts[0] === 'system') window.anaxiSystem?.mount(app, M, sysHelpers);
     window.anaxiDiagrams?.draw(app, (id) => { const it = M.items.find((x) => x.id === id); return it && { key: it.key, hash: itemHash(it) }; });
   }
+  const sysHelpers = { esc, go, itemHash, name, topicOf, crumbs, rerender: () => rerender() };
+  window.anaxiModel = () => M;
   async function load() {
     try { const r = await fetch('/api/model', { cache: 'no-store' }); const j = await r.json(); if (j.error) throw new Error(j.error); M = j; render(); }
     catch (e) { app.innerHTML = `<p class="err">Can't read the design: ${esc(e.message)}</p>`; }

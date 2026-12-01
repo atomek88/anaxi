@@ -2,7 +2,7 @@
 plan: "recurring"
 items: ["@task-api", "@scheduler", "@recurring"]
 status: active
-made: fa5f2ec
+made: 702aeb5
 ---
 # Plan: Task API, Scheduler, Recurring tasks
 
@@ -69,3 +69,4 @@ Shared items the others need, first. Nothing new in @stack.
 ## Found on the way
 
 - ↩ design @recurring: a weekly rule needs the owner's timezone, or "Monday" drifts for travellers (proposed on the item)
+- 2026-12-01 · design re-read at 702aeb5: the sequence diagram added to Proposed design shows the same flow; open tasks still fit

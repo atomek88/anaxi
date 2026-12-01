@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, LV, LEVELS, docFiles } from './lib/config.mjs';
 import { evaluate, gate, related, roleOf, codeExists } from './lib/engine.mjs';
 import { questionsOf } from './lib/decisions.mjs';
-import { blocks, outline } from './lib/read.mjs';
+import { blocks, outline, walks } from './lib/read.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -39,7 +39,7 @@ function build() {
       format: 'anaxi/1', root: path.basename(cfg.root), config: cfg.file ? path.relative(cfg.root, cfg.file) : null,
       settings: { profile: cfg.profile, stage: cfg.stage, diagrams: cfg.reader?.diagrams !== false }, stages: model.stages, plans: model.plans.map(({ name, file, status, made, items, done, total, gates, slices }) => ({ name, file, status, made, items, done, total, gates, slices: slices.map(({ title, item, work, verify, gates: g }) => ({ title, item, work, verify, gates: g })) })), levels: LEVELS.map((l) => ({ id: l, ...(cfg.levels[l] || {}) })),
       files: [...new Set([...docFiles(cfg), ...model.all.flatMap((it) => (it.parts || []).map((p) => p.file))])], items: model.items.map(item), inactive: model.inactive.map(item), deleted: [...model.retired].map(([id, r]) => ({ id, ...r })),
-      nudges: model.nudges.map(({ code, severity, item: k, message }) => ({ code, severity, item: k, message })), errors: model.errors,
+      walks: walks(model), nudges: model.nudges.map(({ code, severity, item: k, message }) => ({ code, severity, item: k, message })), errors: model.errors,
       version: state.version + 1 }) };
   } catch (e) { state = { ...state, version: state.version + 1, error: e.message }; }
 }

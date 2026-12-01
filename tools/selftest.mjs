@@ -10,7 +10,7 @@ import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine
 import { decidedReport, openDecisions, answerLine, chatAnswer } from './lib/decisions.mjs';
 import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
 import { transition } from './lib/lifecycle.mjs';
-import { blocks, visible, words, context, outline } from './lib/read.mjs';
+import { blocks, visible, words, context, outline, walkSteps } from './lib/read.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -340,6 +340,15 @@ ok(api.files.includes('features/APPENDIX.md'), 'watch: the file list includes pa
 const apiRec = api.items.find((i) => i.id === '@recurring'), apiTask = api.items.find((i) => i.id === '@task-api');
 ok(apiRec?.decisions && apiRec.decisions.open >= 1 && typeof apiRec.decisions.person === 'number' && typeof apiRec.decisions.pending === 'number' && Array.isArray(apiRec.codeExists) && apiTask?.build?.plan === 'recurring' && Array.isArray(apiRec.asBuilt) && api.settings.diagrams === true, `reader-visuals: /api/model items carry build, asBuilt, codeExists and decisions (${JSON.stringify({ d: apiRec?.decisions, c: apiRec?.codeExists, b: apiTask?.build })})`);
 ok(apiRec.blocks.some((b) => b.kind === 'code' && b.text[0].trim() === '```mermaid' && b.text.some((l) => l.includes('participant A as @task-api'))), 'reader-visuals: a mermaid block is served unchanged, as a code block');
+const ws = walkSteps('sequenceDiagram\n  participant J as Daily job (@recurring)\n  participant A as @task-api\n  J->>A: submit (@stack)\n  A-->>J: 201 created');
+ok(ws?.kind === 'sequence' && ws.steps.length === 2 && JSON.stringify(ws.steps[0].items) === '["@recurring","@task-api","@stack"]' && ws.steps[1].text === '201 created', `system-view: a sequence diagram's messages are steps, each with the items it names (${JSON.stringify(ws)})`);
+const wf = walkSteps('flowchart LR\n  A[@x signs up] --> B{@y checks} -->|ok| C[@z]\n  A -.-> C');
+ok(wf?.kind === 'flowchart' && wf.steps.length === 3 && JSON.stringify(wf.steps.map((x) => x.items)) === '[["@x","@y"],["@y","@z"],["@x","@z"]]' && wf.steps[1].text === 'ok', `system-view: a flowchart's edges are steps, in order, chains split (${JSON.stringify(wf?.steps)})`);
+ok(walkSteps('flowchart LR\n  A --> B') === null && walkSteps('pie\n  "a": 1') === null, 'system-view: a diagram that names no item, or another kind, is not a walk-through');
+const apiWalk = (api.walks || []).find((w) => w.item === '@recurring');
+ok(!(api.walks || []).some((w) => /sketch/i.test(w.title)), 'system-view: a diagram in the canvas is not a walk-through');
+ok(apiWalk && apiWalk.kind === 'sequence' && apiWalk.steps.length === 4 && apiWalk.title === 'Proposed design' && /^features\/recurring-tasks\.md$/.test(apiWalk.file) && apiWalk.steps[0].items.includes('@task-api'), `system-view: /api/model has the walk-throughs (${JSON.stringify(api.walks?.map((w) => [w.file, w.line, w.title, w.steps.length]))})`);
+ok(url && (await fetch(`${url}system.js`).then((r) => r.ok)), 'system-view: the reader serves system.js');
 ok(url && (await fetch(`${url}vendor/mermaid.min.js`).then((r) => r.ok)) && (await fetch(`${url}diagrams.js`).then((r) => r.ok)), 'reader-visuals: the reader serves diagrams.js and the vendored Mermaid');
 const role = (k) => api.items.find((i) => i.key === k).role;
 ok(role('@stack') === 'foundation' && role('@task-api') === 'shared' && role('@recurring') === 'feature', 'watch: roles from the shared folder: foundation (uses nothing), shared, feature');

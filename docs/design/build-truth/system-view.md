@@ -51,3 +51,8 @@ least one item as `@id` in a participant alias, a node label or a message. Its t
 - [x] D2 · Topic zones when an item has several topics? → decided: Claude (agent) 2026-11-30: its first `about:` topic places it; the others show as tags on hover
 - [x] D2 · Past about 40 items? → decided: Claude (agent) 2026-11-30: zones fold to their name and a count, and open on click; not tested beyond 40, like the map
 - [x] D3 · The contract: what a walk-through is, its steps, the model and route → decided: Claude (agent) 2026-11-30: written above
+
+## As built
+- 2026-12-01 · slice 8: a mermaid block in the canvas or the decision log is not a walk-through. Why: the example's sketch showed up as one, and design is never read from a sketch
+- 2026-12-01 · slice 8: the example's walk-through is its recurring-task flow (job → @task-api → @scheduler), not a sign-up. Why: the example has no sign-up items; Anaxi's own flow is the second one, in @engine
+- 2026-12-01 · slice 8: each step redraws the diagram (the page re-renders), then lights the step. Why: simpler than patching the drawn page; at a step every 1.5 s it doesn't show

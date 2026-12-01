@@ -334,6 +334,16 @@ to pan, Esc); a label naming an item (`@id`) links to it and previews it. The it
 build card: the plan's slices (done, verified), each `code:` path (✓ exists, ✗ gone once the item is started or built,
 ○ planned before that), the as-built notes and the questions decided, open, for a person and from the chat.
 
+`walks` (@system-view): `[{ item, file, line, title, kind, source, steps: [{ n, text, items }] }]`, one per ` ```mermaid `
+block outside the canvas and decision log whose diagram is a `sequenceDiagram` (a step per message) or a
+`flowchart`/`graph` (a step per edge, in the order written; `A --> B --> C` is two) and names at least one item
+(`@id` in a participant alias, a node label or the step's text); `title` is the nearest heading above it.
+`#/system` shows the items in zones by their first `about:` topic (folded past 40 items), `uses:` as lines, each
+coloured built / building / ready / designing, with ⚑ and ✎; `#/system?walk=<file>:<line>` plays a walk-through: the
+step's message or edge lights up in the drawn diagram (matched by index), its items in the zones, and a panel shows
+each item's first D1 sentence and build state. ◀ ▶ and the arrow keys step; ▶ and space play every 1.5 s, except
+under `prefers-reduced-motion`.
+
 ### 8.3 anaxi-mcp
 
 MCP over stdio (JSON-RPC 2.0, one message per line): `initialize`, `tools/list`, `tools/call`,

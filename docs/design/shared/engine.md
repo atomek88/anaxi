@@ -11,7 +11,7 @@ parts:
   - "../../../tools/SPEC.md#4-structural-rules (D3)"
   - "../../../tools/SPEC.md#5-json-output (D3)"
   - "../../../tools/SPEC.md#81-reading-an-item (D3)"
-built: yes (2026-10-30)
+built: yes (2026-12-01)
 code: [../../../tools/lib]
 ---
 # The engine
@@ -34,5 +34,17 @@ cached index, which would hand agents stale answers. A claim counts only as far 
 gap, so status, targets and the gate use the lower of the claim and what is shown. The risky part is the
 evidence heuristic: words per level say something was written, not that it answers anything; that stays the
 skill's call. Tested by `tools/selftest.mjs`, including mutation checks on the depth rules.
+
+How one change goes through it, from an edit to the reader (a walk-through in the reader's System page):
+
+```mermaid
+flowchart LR
+  E[an agent edits a file] -->|@code-map: the items it belongs to| H[@hard-gate]
+  H -->|not ready: the edit is refused| E
+  H -->|ready, or built| C[@gate-everywhere at commit]
+  C -->|@shared-hook: do the docs still describe the code| B[@build-state]
+  B -->|a slice is done: verify it, or write what differs| A[@as-built]
+  A -->|plan close: built: yes| R[@reader]
+```
 
 Contracts: [NUDGES.md](../../../NUDGES.md) and [tools/SPEC.md](../../../tools/SPEC.md) §3–§5 and §8.1.

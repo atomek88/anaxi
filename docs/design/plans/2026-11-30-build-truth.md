@@ -151,18 +151,18 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 > files: `tools/watch/system.js`, `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/index.html`, `tools/anaxi-watch.mjs` · design: ../build-truth/system-view.md (D3)
 
-- [ ] Spike first, time-boxed (an hour): light up the n-th message of a drawn Mermaid sequence diagram and the n-th edge of a flowchart from its index; if Mermaid's SVG can't be matched reliably, that's a finding for @system-view, before anything else here
-- [ ] Build against @reader-visuals's contract (D3), not its internals
-- [ ] Build against @build-state's contract (D3), not its internals
-- [ ] Write test: `/api/model` has `walks` for every mermaid sequence or flowchart block that names an item, with steps in order and the `@id`s each names
-- [ ] Write test: a block that names no item is not a walk-through
-- [ ] Walk-through parser on the server `tools/anaxi-watch.mjs` (or a small helper in `tools/lib/read.mjs`); `tools/SPEC.md` §8.2
-- [ ] `#/system` route and nav button `tools/watch/system.js`, `tools/watch/index.html`
-- [ ] The parts view: topic zones, item boxes coloured by build state, ⚑ and as-built marks, `uses:` lines, folding past 40 items `tools/watch/system.js`, `tools/watch/app.css`
-- [ ] Walk-throughs: list, play/pause/step, light the step and its items, the side panel with each item's first D1 sentence and build state; no timer under `prefers-reduced-motion`
-- [ ] Write a sign-up walk-through in the example, and one for Anaxi's own flow (edit → gate → commit → reader) in `docs/design/shared/engine.md`
-- [ ] 🛑 gate e2e: Playwright on the example: `#/system` shows zones and lines; the sign-up walk-through plays step by step and lights its items; `?walk=` opens it
-- [ ] ✓ verify @system-view: the code matches the design, and code: is where the code is
+- [x] Spike first, time-boxed (an hour): light up the n-th message of a drawn Mermaid sequence diagram and the n-th edge of a flowchart from its index; if Mermaid's SVG can't be matched reliably, that's a finding for @system-view, before anything else here
+- [x] Build against @reader-visuals's contract (D3), not its internals
+- [x] Build against @build-state's contract (D3), not its internals
+- [x] Write test: `/api/model` has `walks` for every mermaid sequence or flowchart block that names an item, with steps in order and the `@id`s each names
+- [x] Write test: a block that names no item is not a walk-through
+- [x] Walk-through parser on the server `tools/anaxi-watch.mjs` (or a small helper in `tools/lib/read.mjs`); `tools/SPEC.md` §8.2
+- [x] `#/system` route and nav button `tools/watch/system.js`, `tools/watch/index.html`
+- [x] The parts view: topic zones, item boxes coloured by build state, ⚑ and as-built marks, `uses:` lines, folding past 40 items `tools/watch/system.js`, `tools/watch/app.css`
+- [x] Walk-throughs: list, play/pause/step, light the step and its items, the side panel with each item's first D1 sentence and build state; no timer under `prefers-reduced-motion`
+- [x] Write a sign-up walk-through in the example, and one for Anaxi's own flow (edit → gate → commit → reader) in `docs/design/shared/engine.md`
+- [x] 🛑 gate e2e: Playwright on the example: `#/system` shows zones and lines; the sign-up walk-through plays step by step and lights its items; `?walk=` opens it
+- [x] ✓ verify @system-view: the code matches the design, and code: is where the code is
 
 ## Finish
 
@@ -178,3 +178,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 - 2026-11-30 · design re-read at a1c1b17: @code-roots' N33 message gained 'or to code.ignore'; the open slices still fit
 - ↩ as built @shared-hook: core.hooksPath only when .git/hooks has nothing of the project's own; truth on stderr
 - ↩ as built @reader-visuals: the plan is named, not opened; planned paths grey until started; Mermaid 2.5 MB
+- ↩ as built @system-view: no walk-throughs from the canvas; the example's flow, not a sign-up; a redraw per step

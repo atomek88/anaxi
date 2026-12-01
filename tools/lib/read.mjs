@@ -184,3 +184,61 @@ export function context(model, start, { at, history = false, read } = {}) {
   walk(it);
   return { format: 'anaxi/1', note, item: main, uses, gate: null };
 }
+
+// ------------------------------------------------------------------ walk-throughs (@system-view)
+
+const idsIn = (t = '') => [...String(t).matchAll(/(?<![\w@./`-])@([A-Za-z][\w-]*)/g)].map((m) => `@${m[1]}`);
+const uniq = (a) => [...new Set(a)];
+const ARROW = /\s*((?:-->|-\.->|==>|---|-\.-|===|--x|--o)(?:\|[^|]*\|)?)\s*/;
+
+/**
+ * A mermaid diagram as steps: a sequence diagram's messages, or a flowchart's edges (a chain `A --> B --> C` is two),
+ * in the order written, each { n, text, items: the @ids it names, through participant aliases and node labels }.
+ * { kind: 'sequence' | 'flowchart', steps }, or null for another kind of diagram or one that names no item.
+ */
+export function walkSteps(src) {
+  const lines = String(src).split('\n').map((l) => l.replace(/%%.*$/, '')).filter((l) => l.trim());
+  const head = (lines[0] || '').trim(), steps = [];
+  let kind;
+  if (/^sequenceDiagram\b/.test(head)) {
+    kind = 'sequence';
+    const alias = new Map();
+    for (const l of lines.slice(1)) {
+      const p = l.match(/^\s*(?:participant|actor)\s+(\S+)(?:\s+as\s+(.*))?$/);
+      if (p) { alias.set(p[1], p[2] || p[1]); continue; }
+      const m = l.match(/^\s*([^\s:]+?)\s*(?:<<)?-{1,2}(?:>>|>|x|\))\s*[+-]?\s*([^\s:]+?)\s*:\s*(.*)$/);
+      if (m) steps.push({ n: steps.length + 1, text: m[3].trim(), items: uniq([...idsIn(alias.get(m[1]) || m[1]), ...idsIn(alias.get(m[2]) || m[2]), ...idsIn(m[3])]) });
+    }
+  } else if (/^(flowchart|graph)\b/.test(head)) {
+    kind = 'flowchart';
+    const label = new Map(), id = (s) => (s.trim().match(/^([A-Za-z_]\w*)/) || [])[1];
+    for (const l of lines.slice(1)) for (const m of l.matchAll(/([A-Za-z_]\w*)\s*(?:\[\[|\[\(|\(\(|\[|\(|\{\{|\{|>)([^\]\)\}]*)[\]\)\}]+/g)) label.set(m[1], m[2]);
+    for (const l of lines.slice(1)) {
+      if (/^\s*(subgraph|end|style|classDef|class|click|linkStyle)\b/.test(l)) continue;
+      const parts = l.split(ARROW);
+      for (let i = 1; i + 1 < parts.length; i += 2) {
+        const a = id(parts[i - 1]), b = id(parts[i + 1]);
+        if (!a || !b) continue;
+        const text = ((parts[i].match(/\|([^|]*)\|/) || [])[1] || '').trim();
+        steps.push({ n: steps.length + 1, text, items: uniq([...idsIn(label.get(a) || a), ...idsIn(label.get(b) || b), ...idsIn(text)]) });
+      }
+    }
+  } else return null;
+  return steps.some((s) => s.items.length) ? { kind, steps } : null;
+}
+
+/** Every walk-through in the design: [{ item, file, line, title (the heading above it), kind, source, steps }]. */
+export function walks(model) {
+  const out = [], seen = new Set();
+  for (const it of model.items) {
+    let title = it.title;
+    for (const b of blocks(model, it)) {
+      if (b.kind === 'heading') { title = b.text[0].replace(/^#+\s*/, '').replace(/`[^`]*`/g, '').trim(); continue; }
+      if (b.kind !== 'code' || b.level === 'canvas' || b.level === 'history' || !/^\s*(```|~~~)\s*mermaid\b/.test(b.text[0]) || seen.has(`${b.file}:${b.line}`)) continue; // never from a sketch
+      seen.add(`${b.file}:${b.line}`);
+      const source = b.text.slice(1, -1).join('\n'), w = walkSteps(source);
+      if (w) out.push({ item: it.id || it.title, file: b.file, line: b.line, title, kind: w.kind, source, steps: w.steps });
+    }
+  }
+  return out;
+}
