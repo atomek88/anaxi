@@ -16,6 +16,7 @@ CHECK="${CLAUDE_PLUGIN_ROOT}/tools/anaxi-check.mjs"   # or tools/anaxi/anaxi-che
 node "$CHECK" status                                  # stages, runway, active plans (▤)
 node "$CHECK" plan [--all]                            # plans and their ticks
 node "$CHECK" plan new @a @b --name NAME [--title T] [--dry-run]  # the skeleton, from the design
+node "$CHECK" plan close NAME [--dry-run]               # built: yes on verified items; the plan done
 node "$CHECK" context @a                              # the item's contract and what it uses, for the breakdown
 ```
 
@@ -87,17 +88,24 @@ hooks: they never stop a commit.
 - **What changes the design goes back to the item**, never into it from the plan: add the question to the item as an
   unchecked line with `→ proposed: …`, and note it in the plan under `## Found on the way` as `↩ design @id: …`. A
   person's decision stays theirs (`! anaxi-check decide …`).
-- When every task of an item's slice is ticked and its criteria hold, suggest `built: yes (<day>)` on the item (a
-  person or the building agent writes it). `N30` says so when a plan is finished and an item isn't built.
-- `N31` says an item's design changed since the plan was made (`made:`): re-read the item and adjust the plan's
-  unticked tasks, or cut a new plan.
-- When the plan is done, set `status: done` and leave it: it's history. A plan that won't be finished is
-  `status: dropped`, with one line saying why.
+- **The plan is the build state.** Don't write `built: partly`: status, the reader and the index show each item's
+  slices done and verified from the plan. `code:` stays true as you go: a folder you move moves its `code:` in the
+  same commit (`N25` says when a path is gone).
+- **Verify each slice.** When a slice's work tasks are ticked, run its `✓ verify @id` task: read the item
+  (`context @id`), compare it with the code, then tick it. Where the code differs and you keep it, write one line under
+  `## As built` on the item (`- <day> · <sha> · slice N: what differs. Why: …`) and point at it from `## Found on the
+  way` (`↩ as built @id: …`). If it goes against a person's decision, also add a `(decide: person)` question: keep
+  it as built, or change the code. `N38` says when a done slice isn't verified; `N35` when a gate in it isn't ticked.
+- `N31` says an item's design changed since the plan was made (`made:`): re-read the plan's open tasks against the
+  change, adjust them, then `anaxi-check plan reread <name>`.
+- When every slice is verified and the finish gates pass, run `anaxi-check plan close <name>`: it sets
+  `built: yes (<day>)` on the verified items and `status: done` on the plan, which is then history. A plan that won't be
+  finished is `status: dropped`, with one line saying why.
 
 ## Resume
 
-`/anaxi:plan resume [NAME]`: run `plan`, open the active plan, read `## Found on the way`, check N30 and N31 in
-`nudges --all`, then carry on from the first unticked task.
+`/anaxi:plan resume [NAME]`: run `plan`, open the active plan, read `## Found on the way`, check N30, N31, N35 and N38
+in `nudges --all`, then carry on from the first unticked task (a done slice's verify task first).
 
 ## The file
 

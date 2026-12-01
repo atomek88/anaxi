@@ -6,12 +6,12 @@ import { lv, LV, top, docFiles, itemSettings, factorNames, retiredFile, globRe, 
 import { parseFile, SECTION_NAMES, slug, sectionByName } from './parse.mjs';
 import { questionSet, questionsFor } from './questions.mjs';
 import { blocks } from './read.mjs';
-import { readPlans, itemProgress, planNudges } from './plan.mjs';
+import { readPlans, itemProgress, planNudges, buildOf } from './plan.mjs';
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
 const ORDER = ['N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
-  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N30', 'N31', 'N28', 'N04'];
+  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N28', 'N04'];
 
 /**
  * Read and evaluate a project. `read(rel)` returns a file's text (default: from disk), so the same code can run
@@ -201,7 +201,7 @@ export function evaluate(cfg, { read, files } = {}) {
   const model = { cfg, items: active, inactive, all: items, byId, retired, untagged, errors, warnings, questions: qs, clock: git ? gitClock(cfg) : null };
   model.plans = git ? readPlans(cfg) : []; // build plans (@plan); a historical read has none
   const progress = itemProgress(model.plans);
-  for (const it of items) if (it.id && progress.has(it.id)) it.plan = progress.get(it.id);
+  for (const it of items) if (it.id && progress.has(it.id)) { it.plan = progress.get(it.id); it.build = buildOf(it.plan); }
   model.nudges = nudges(model);
   for (const it of active) it.status = statusOf(it, model);
   for (const it of inactive) it.status = it.lifecycle;
@@ -347,10 +347,11 @@ const reach = (w, min) => {
 
 /** N23–N25: a built item whose design changed after its code, one built ahead of its design, a code path that's gone. */
 function builtNudges(model, it, add) {
-  const root = model.cfg.root, done = it.built === 'yes' || it.built === 'partly';
+  // a started item (a ticked task in its plan, @build-state) has code to check, though built: isn't set until plan close
+  const root = model.cfg.root, built = it.built === 'yes' || it.built === 'partly', done = built || !!it.build?.started;
   const missing = it.codePaths.filter((p) => (isGlob(p) ? !globMatches(root, p) : !fs.existsSync(path.join(root, p))));
   if (missing.length && done) add('N25', 'warn', it, `code: ${missing.join(', ')} ${missing.length > 1 ? "match" : "matches"} nothing: fix the path, or remove it`);
-  if (done && it.targetN != null && it.depthN < it.targetN) add('N24', 'warn', it, `built ${it.built}, but designed only to ${at(it)} of ${LV(it.targetN)}: built ahead of its design. Write the missing levels from the code, or lower the target`);
+  if (built && it.targetN != null && it.depthN < it.targetN) add('N24', 'warn', it, `built ${it.built}, but designed only to ${at(it)} of ${LV(it.targetN)}: built ahead of its design. Write the missing levels from the code, or lower the target`);
   const code = it.codePaths.filter((p) => !missing.includes(p));
   if (!done || !code.length || !model.clock) return;
   // the design side: whole files, but only its own section of a file shared with other items (a part's heading range)
@@ -362,6 +363,7 @@ function builtNudges(model, it, add) {
   // `built: yes (2026-10-30)`: the code was checked against the design that day, so only later design changes count
   if (docT == null || codeT == null || docT <= codeT || (it.builtChecked && day(docT) <= it.builtChecked)) return;
   it.drift = { doc: new Date(docT * 1000).toISOString(), code: new Date(codeT * 1000).toISOString() };
+  if (!built) { add('N23', 'warn', it, `building from plan "${it.build.plan}", but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then verify the slice again, or write what differs under "## As built"`, { drift: it.drift }); return; }
   add('N23', 'warn', it, `built, but its design changed after the code (design ${day(docT)}${docT === model.clock.now ? ', not committed' : ''}, code ${day(codeT)}): check the code still matches, then write the day you checked (built: ${it.built} (${day(model.clock.now)})), or set built: partly`, { drift: it.drift });
 }
 
@@ -495,6 +497,9 @@ export function stageLine(model) {
     ...(s.debt ? [`${s.debt} built ahead of the design`] : []), ...(s.person ? [`⚑ ${s.person} for a person`] : []), ...(s.complex ? [`◆ ${s.complex} complex`] : [])].join(' · ');
 }
 
+/** "▤ 1/2 slices, 0 verified" for an item building from a plan (@build-state), or "". */
+export const buildLine = (it) => (it.build ? `▤ ${it.build.done}/${it.build.slices} slice${it.build.slices > 1 ? 's' : ''}, ${it.build.verified} verified` : '');
+
 /** "▤ 1 plan active: recurring 7 of 12" (@plan), or "" with none. */
 export function planLine(model) {
   const a = (model.plans || []).filter((p) => p.status === 'active');
@@ -624,7 +629,8 @@ export const targetText = (it) => (it.targetN == null ? '—'
 export function builtText(it) {
   const own = { yes: '✓', partly: '◐', no: '·' }[it.built] || '';
   const p = it.builtParts, roll = p ? `${p.yes}/${p.yes + p.partly + p.no}` : '';
-  return [own, roll].filter(Boolean).join(' ');
+  const b = it.build && it.built !== 'yes' ? `▤ ${it.build.done}/${it.build.slices}` : ''; // building, from its plan (@build-state)
+  return [b ? '' : own, roll, b].filter(Boolean).join(' ');
 }
 export const usesBuilt = (items) => items.some((it) => it.built || it.code?.length);
 
@@ -644,7 +650,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤' };
   const nud = model.nudges.filter((n) => n.code !== 'N04' && !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));

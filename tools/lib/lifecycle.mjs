@@ -120,6 +120,7 @@ export function transition(model, cmd, o) {
 const listWithout = (list, id) => { const l = list.filter((x) => x !== id); return l.length ? l : null; };
 
 function fmValue(key, value) {
+  if (key === 'built') return value; // `built: yes (2026-11-30)`, as people write it
   if (Array.isArray(value)) return `[${value.map((v) => `"${v}"`).join(', ')}]`;
   return `"${value}"`;
 }

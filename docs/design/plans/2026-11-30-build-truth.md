@@ -34,21 +34,21 @@ depend on them.
 
 > files: `tools/lib/plan.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `skills/plan/SKILL.md`, `skills/plan/PLAN.md` · design: ../build-truth/build-state.md (D3)
 
-- [ ] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
-- [ ] Write test: a fixture plan, one item over two slices: ticking slice 1's work tasks gives `build: { slices: 2, done: 1, verified: 0, started: true }` and status `▤ 1/2 slices, 0 verified`
-- [ ] Write test: a started item whose `code:` folder is deleted raises N25 (today only `built:` items do)
-- [ ] Write test: a done slice with an unticked `✓ verify` raises N38; ticking it clears N38; an unticked `🛑` gate in a done slice raises N35
-- [ ] Write test: `plan close` writes `built: yes (<day>)` on verified items, leaves the others with why, sets `status: done`; `--dry-run` writes nothing
-- [ ] Count started items as built for N25 and N23 only `tools/lib/engine.mjs` (`builtNudges()`, ~line 349); leave `gateFor`/`isBuilt` alone
-- [ ] Parse verify tasks and work tasks per slice `tools/lib/plan.mjs` (`parsePlan()`, lines 17-50): `verify`, `work: { done, total }`
-- [ ] Derive per-item build state `tools/lib/plan.mjs` (beside `itemProgress()`), attach as `it.build` in `tools/lib/engine.mjs:203`
-- [ ] N38, N35 and N30's new advice `tools/lib/plan.mjs` (`planNudges()`, lines 79-95); codes in `ORDER` and icons `tools/lib/engine.mjs:13,647`
-- [ ] `plan close` `tools/anaxi-check.mjs` (`case 'plan'`, ~line 427), writing through a helper in `tools/lib/plan.mjs`
-- [ ] `plan new` ends each item's slice with `- [ ] ✓ verify @id: …` `tools/lib/plan.mjs` (`skeleton()`); same line in `skills/plan/PLAN.md`
-- [ ] Status, `plan --json` and INDEX.md show `▤ n/m slices, k verified` `tools/anaxi-check.mjs`, `tools/lib/engine.mjs`
-- [ ] Plan skill §5 and Resume: verify per slice, as-built notes, `code:` follows moves, `plan close`, `plan reread`; drop "suggest built: yes" `skills/plan/SKILL.md:82-100`
-- [ ] Update the contract docs: `tools/SPEC.md` (plan JSON), `NUDGES.md` (N35, N38, N30)
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
+- [x] Write test: a fixture plan, one item over two slices: ticking slice 1's work tasks gives `build: { slices: 2, done: 1, verified: 0, started: true }` and status `▤ 1/2 slices, 0 verified`
+- [x] Write test: a started item whose `code:` folder is deleted raises N25 (today only `built:` items do)
+- [x] Write test: a done slice with an unticked `✓ verify` raises N38; ticking it clears N38; an unticked `🛑` gate in a done slice raises N35
+- [x] Write test: `plan close` writes `built: yes (<day>)` on verified items, leaves the others with why, sets `status: done`; `--dry-run` writes nothing
+- [x] Count started items as built for N25 and N23 only `tools/lib/engine.mjs` (`builtNudges()`, ~line 349); leave `gateFor`/`isBuilt` alone
+- [x] Parse verify tasks and work tasks per slice `tools/lib/plan.mjs` (`parsePlan()`, lines 17-50): `verify`, `work: { done, total }`
+- [x] Derive per-item build state `tools/lib/plan.mjs` (beside `itemProgress()`), attach as `it.build` in `tools/lib/engine.mjs:203`
+- [x] N38, N35 and N30's new advice `tools/lib/plan.mjs` (`planNudges()`, lines 79-95); codes in `ORDER` and icons `tools/lib/engine.mjs:13,647`
+- [x] `plan close` `tools/anaxi-check.mjs` (`case 'plan'`, ~line 427), writing through a helper in `tools/lib/plan.mjs`
+- [x] `plan new` ends each item's slice with `- [ ] ✓ verify @id: …` `tools/lib/plan.mjs` (`skeleton()`); same line in `skills/plan/PLAN.md`
+- [x] Status, `plan --json` and INDEX.md show `▤ n/m slices, k verified` `tools/anaxi-check.mjs`, `tools/lib/engine.mjs`
+- [x] Plan skill §5 and Resume: verify per slice, as-built notes, `code:` follows moves, `plan close`, `plan reread`; drop "suggest built: yes" `skills/plan/SKILL.md:82-100`
+- [x] Update the contract docs: `tools/SPEC.md` (plan JSON), `NUDGES.md` (N35, N38, N30)
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
 
 ## Slice 2 · @build-state Build state from the plan: drift and reminders · ③
 

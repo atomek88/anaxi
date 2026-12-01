@@ -31,6 +31,7 @@ Critical path: @a → @b → @d · parallel lanes: 2
   - [ ] <subtask, only where the task has real steps>
 - [ ] Modify `src/a/routes.ts:40-80`: <what changes>
 - [ ] 🛑 gate unit: `npm test -- a`
+- [ ] ✓ verify @a: the code matches the design, and code: is where the code is
 
 ## Slice 2 · @b <Title> · ③
 
@@ -41,13 +42,14 @@ Critical path: @a → @b → @d · parallel lanes: 2
 - [ ] Write test: <criterion>
 - [ ] Implement <action> `src/b/…`
 - [ ] 🛑 gate verify: <the behaviour to confirm by hand or by the agent>
+- [ ] ✓ verify @b: the code matches the design, and code: is where the code is
 
 ## Finish
 
 - [ ] 🛑 gate e2e: <the flow, for real: `npx playwright test <spec>`, or a simulator/device run>
 - [ ] 🛑 gate deploy: <staging or a flag; what to watch> (needs `STAGING_URL`)
-- [ ] @a: every criterion holds → set built: yes
-- [ ] @b: every criterion holds → set built: yes
+
+Then `anaxi-check plan close <name>` sets built: yes on every verified item.
 
 ## Risks
 

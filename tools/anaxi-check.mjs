@@ -27,11 +27,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { loadConfig, globRe, LV, lv, top as topLevel, METHOD_DIR } from './lib/config.mjs';
-import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, builtText, usesBuilt, fileReport, gateFor, itemsForFile, stageLine, planLine } from './lib/engine.mjs';
+import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, builtText, usesBuilt, fileReport, gateFor, itemsForFile, stageLine, planLine, buildLine } from './lib/engine.mjs';
 import { openDecisions, decidedReport, decide, gitName } from './lib/decisions.mjs';
-import { transition } from './lib/lifecycle.mjs';
+import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
-import { skeleton, planDir } from './lib/plan.mjs';
+import { skeleton, planDir, closeReport } from './lib/plan.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -67,12 +67,12 @@ const itemJson = (it) => ({
   skip: it.skip, sections: it.sections, lifecycle: it.lifecycle,
   supersededBy: it.supersededBy, supersedes: it.supersedes, retired: it.retired, successor: it.successor?.key || null,
   ...(it.built ? { built: it.built } : {}), ...(it.builtChecked ? { builtChecked: it.builtChecked } : {}), ...(it.code?.length ? { code: it.codePaths } : {}), ...(it.builtParts ? { builtParts: it.builtParts } : {}), ...(it.drift ? { drift: it.drift } : {}),
-  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}),
+  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}), ...(it.build ? { build: it.build } : {}),
 });
 // "D1 (D4?)": the text shows D1 of a claimed D4 (N05)
 const depthText = (it) => (!it.depth ? '—' : it.depthN < it.claimedN ? `${it.depthN < 0 ? '—' : LV(it.depthN)} (${it.depth}?)` : it.depth);
 const planJson = (p) => ({ name: p.name, file: p.file, status: p.status, made: p.made, items: p.items,
-  slices: p.slices.map((s) => ({ title: s.title, item: s.item, done: s.done, total: s.total, gates: s.gates })), done: p.done, total: p.total, gates: p.gates });
+  slices: p.slices.map((s) => ({ title: s.title, item: s.item, done: s.done, total: s.total, gates: s.gates, work: s.work, verify: s.verify })), done: p.done, total: p.total, gates: p.gates });
 const header = () => `${cfg.profile} profile · stage: ${cfg.stage} · ${model.items.length} items · ${cfg.file ? path.relative(process.cwd(), cfg.file) || 'anaxi.json' : 'no anaxi.json (defaults)'}`;
 
 // Human output: colour on a terminal (off with NO_COLOR or when piped), wrapped to the window.
@@ -165,7 +165,7 @@ switch (cmd) {
     console.log(`\n   ${pad('Item', 34)} ${pad('Depth', 8)} ${pad('Target', 12)} ${B ? `${pad('Built', 6)} ` : ''}${pad('Open', 5)} Uses`);
     for (const it of items) {
       const title = `${it.parent ? '↳ ' : ''}${it.id ? it.id + ' ' : ''}${it.title}`;
-      console.log(`${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ▤ ${it.plan.done}/${it.plan.total}` : ''}`);
+      console.log(`${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ${buildLine(it)}` : ''}`);
     }
     if (items.some((it) => it.depthN < it.claimedN)) console.log(dim('\nD1 (D4?): the text shows D1 of the D4 it claims; levels count only up to the first one with nothing written (N05)'));
     if (items.some((it) => it.unmarked && it.depthN < it.claimedN)) console.log(dim('— (D3?): no text in it is marked with a level, so nothing counts yet (N05)'));
@@ -440,6 +440,19 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       console.log(`created ${path.relative(process.cwd(), file)} (${items.length} item${items.length > 1 ? 's' : ''}${sk.made ? `, design at ${sk.made}` : ''})`);
       if (waiting.length) console.log(yellow(`not ready yet: ${waiting.map(name).join(', ')} (marked ⏳ in the plan; the gate still holds their code)`));
       console.log(dim('\nNext: break each slice into tasks from the item\'s contract (/anaxi:plan does it), then tick tasks in the same commit as their code.'));
+      break;
+    }
+    if (positional[0] === 'close') { // @build-state: built: yes on every verified item, and the plan done
+      const p = model.plans.find((x) => x.name === positional[1]);
+      if (!p) die(`no plan "${positional[1] || ''}" (anaxi-check plan --all lists them)`, 1);
+      const day = new Date().toLocaleDateString('sv'), dry = flag('dry-run');
+      for (const r of closeReport(model, p)) {
+        if (r.close && !dry) setField(cfg, r.it, 'built', `yes (${day})`);
+        console.log(r.close ? `${green('✓')} ${r.id}: built: yes (${day})` : `${dim('·')} ${r.id}: left as it is, ${r.why}`);
+      }
+      const abs = path.join(cfg.root, p.file), text = fs.readFileSync(abs, 'utf8');
+      if (!dry) fs.writeFileSync(abs, /^status:.*$/m.test(text) ? text.replace(/^status:.*$/m, 'status: done') : text.replace(/^---\n/, '---\nstatus: done\n'));
+      console.log(`${dry ? dim('(dry run) ') : ''}plan "${p.name}": status: done${dry ? '' : '. Regenerate the index: anaxi-check index'}`);
       break;
     }
     const list = model.plans.filter((p) => flag('all') || p.status === 'active');

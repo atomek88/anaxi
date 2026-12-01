@@ -466,6 +466,38 @@ ok(evaluate(loadConfig(pl)).nudges.some((n) => n.code === 'N31' && n.item === '@
 fs.writeFileSync(path.join(pl, 'plans', pf), ptext.replace('status: active', 'status: dropped'));
 ok(!evaluate(loadConfig(pl)).nudges.some((n) => n.code === 'N30' || n.code === 'N31') && !evaluate(loadConfig(pl)).byId.get('@x').plan, 'plan: a dropped plan says nothing');
 fs.rmSync(pl, { recursive: true });
+// build state from the plan (@build-state): derived, a verify task per slice, N38, N35, N25 while building, plan close
+const bs = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const bg = (args) => execFileSync('git', args, { cwd: bs, env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+const bcli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', bs], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+fs.writeFileSync(path.join(bs, 'anaxi.json'), '{}');
+fs.writeFileSync(path.join(bs, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n`);
+fs.mkdirSync(path.join(bs, 'src', 'x'), { recursive: true }); fs.writeFileSync(path.join(bs, 'src', 'x', 'a.ts'), 'x\n');
+bg(['init', '-q']); bg(['add', '-A']); bg(['commit', '-qm', 'a']);
+const bsha = bg(['rev-parse', '--short', 'HEAD']).trim();
+const bplan = path.join(bs, 'plans', '2026-01-01-bp.md');
+const bp = (ticks) => { let n = 0; fs.writeFileSync(bplan, `---\nplan: "bp"\nitems: ["@x"]\nstatus: active\nmade: ${bsha}\n---\n# Plan: X\n## Slice 1 · @x One\n- [ ] a\n- [ ] b\n- [ ] 🛑 gate unit: \`t\`\n- [ ] ✓ verify @x: the code matches the design\n## Slice 2 · @x Two\n- [ ] c\n- [ ] ✓ verify @x: the code matches the design\n## Finish\n- [ ] 🛑 gate e2e: \`e\`\n`.replace(/- \[ \] (.*)/g, (m, t) => (ticks.includes(n++) ? `- [x] ${t}` : m))); };
+fs.mkdirSync(path.dirname(bplan)); bp([0, 1]);
+const bm1 = evaluate(loadConfig(bs)), bx = bm1.byId.get('@x');
+ok(JSON.stringify(bx.build) === JSON.stringify({ plan: 'bp', slices: 2, done: 1, verified: 0, started: true }), `build-state: derived from the plan's ticks (${JSON.stringify(bx.build)})`);
+ok(/▤ 1\/2 slices, 0 verified/.test(bcli('status').out), 'build-state: status shows slices and verified');
+ok(bm1.nudges.some((n) => n.code === 'N38' && n.item === '@x' && /slice 1/.test(n.message)) && bm1.nudges.some((n) => n.code === 'N35' && /gate unit/.test(n.message)), 'build-state: a done slice not verified is N38; its unticked gate is N35');
+fs.rmSync(path.join(bs, 'src', 'x'), { recursive: true });
+ok(evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N25' && n.item === '@x'), 'build-state: a started item whose code is gone is N25, before built: is set');
+fs.mkdirSync(path.join(bs, 'src', 'x')); fs.writeFileSync(path.join(bs, 'src', 'x', 'a.ts'), 'x\n');
+bp([0, 1, 2, 3]);
+ok(!evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N38' || n.code === 'N35'), 'build-state: ticking the gate and verify clears N35 and N38');
+const bdry = bcli('plan', 'close', 'bp', '--dry-run');
+ok(bdry.code === 0 && /@x.*not verified/.test(bdry.out) && /built: no/.test(fs.readFileSync(path.join(bs, 'x.md'), 'utf8')), `build-state: plan close --dry-run says why an item is left, and writes nothing (${bdry.out.trim()})`);
+bp([0, 1, 2, 3, 4, 5]);
+ok(evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N35' && /e2e/.test(n.message)), 'build-state: the Finish gate is N35 once every slice is done');
+const bclose = bcli('plan', 'close', 'bp');
+const bxdoc = fs.readFileSync(path.join(bs, 'x.md'), 'utf8');
+ok(bclose.code === 0 && /^built: "?yes \(\d{4}-\d\d-\d\d\)"?$/m.test(bxdoc) && /^status: done$/m.test(fs.readFileSync(bplan, 'utf8')) && evaluate(loadConfig(bs)).byId.get('@x').built === 'yes', `build-state: plan close writes built: yes and status: done (${bclose.out.trim()})`);
+ok(bcli('plan', 'close', 'nope').code === 1, 'build-state: plan close on an unknown plan exits 1');
+const bsk = skeleton(ex, [ex.byId.get('@recurring')], { gate: (it) => gate(ex, it) }).text;
+ok(/- \[ \] 🛑 gate[^\n]*\n- \[ \] ✓ verify @recurring: /.test(bsk), 'build-state: plan new ends each slice with a verify task, after its gate');
+fs.rmSync(bs, { recursive: true });
 // unblocks lists each item once, even through a uses: cycle
 const cy = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
 fs.writeFileSync(path.join(cy, 'anaxi.json'), '{}');

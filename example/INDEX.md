@@ -9,12 +9,12 @@
 | | Item | Depth | Target | Built | Uses | Used by | Open |
 |---|---|---|---|---|---|---|---|
 | ⏸️ | [Multiple calendars](features/multi-calendar.md#multiple-calendars) `@multi-calendar` | D3 | D4 (now D1) | — | [@scheduler](shared/scheduler.md#scheduler) | — | 0 |
-| ⛔ | [Recurring tasks](features/recurring-tasks.md) `@recurring` · parts: [Recurring tasks: series record](features/APPENDIX.md#recurring-tasks-series-record-d3) | D2 | D3 | · | [@task-api](shared/task-api.md#task-api), [@scheduler](shared/scheduler.md#scheduler), [@stack](shared/stack.md#stack) | — | 2 |
+| ⛔ | [Recurring tasks](features/recurring-tasks.md) `@recurring` · parts: [Recurring tasks: series record](features/APPENDIX.md#recurring-tasks-series-record-d3) | D2 | D3 | ▤ 0/1 | [@task-api](shared/task-api.md#task-api), [@scheduler](shared/scheduler.md#scheduler), [@stack](shared/stack.md#stack) | — | 2 |
 | ✂️ | [Settings screen](features/settings-screen.md#settings-screen) `@settings` | D1 (claims D4) | D1 | — | — | — | 0 |
-| ⬇️ | [Scheduler](shared/scheduler.md#scheduler) `@scheduler` | D2 | D3 | — | [@task-api](shared/task-api.md#task-api) | @multi-calendar, @recurring | 1 |
+| ⬇️ | [Scheduler](shared/scheduler.md#scheduler) `@scheduler` | D2 | D3 | ▤ 0/1 | [@task-api](shared/task-api.md#task-api) | @multi-calendar, @recurring | 1 |
 | 🎯 | [Stack](shared/stack.md#stack) `@stack` | D2 | D2 | — | — | @recurring, @task-api | 0 |
 | 🎯 | ↳ [Upgrade policy](shared/stack.md#upgrade-policy-d2-) | D2 | D2 | — | — | — | 0 |
-| 🎯 | [Task API](shared/task-api.md#task-api) `@task-api` | D3 | D3 | — | [@stack](shared/stack.md#stack) | @recurring, @scheduler | 0 |
+| 🎯 | [Task API](shared/task-api.md#task-api) `@task-api` | D3 | D3 | ▤ 0/1 | [@stack](shared/stack.md#stack) | @recurring, @scheduler | 0 |
 
 ## Nudges
 

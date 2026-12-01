@@ -62,7 +62,8 @@ progress store (git and the plan file already hold it).
 
 **Contract.**
 *Plan syntax (adds to @plan's).* A task whose text starts with `✓ verify` is a verify task. Its item is the slice's
-item.
+item. A slice without one (plans made before 0.13) counts as verified once it's done. `plan new` no longer writes a
+`built: yes` task per item in `## Finish`; it points at `plan close`.
 
 *Commands.*
 - `anaxi-check plan close <name> [--dry-run]`: for each item of the plan whose slices are all verified, sets
