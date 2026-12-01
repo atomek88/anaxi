@@ -2,7 +2,7 @@
 plan: "build-truth"
 items: ["@build-state", "@code-roots", "@chat-answers", "@as-built", "@shared-hook", "@reader-visuals", "@system-view"]
 status: active
-made: bac216f
+made: 31e3605
 ---
 # Plan: Docs that stay true during the build (0.13)
 
@@ -174,3 +174,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 - ↩ plan @plan: `plan new` titled this plan with all seven item titles, and found no criteria for five items whose "Done when" is followed by a comma or colon; fixed in Slice 0 (built code, small)
 - ↩ as built @build-state: N31 tells bookkeeping by its lines (`code:`/`built:`/`made:`, `## As built`, `- YYYY-MM-DD · …` notes), not by the section's line range; to write under the item's `## As built` once Slice 5 parses it
+- 2026-11-30 · design re-read at 31e3605: @build-state's design changed while building it (N25 for started items, JSON and N38 wording); the open slices still fit
