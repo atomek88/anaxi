@@ -1,8 +1,10 @@
 #!/bin/sh
 # Anaxi pre-commit hook. On commits that touch markdown: check the docs and regenerate INDEX.md. On every commit: the
-# gate for staged code files (@gate-everywhere), silent unless a file is held. By default it only warns
-# ("gate": { "commit": "warn" } in anaxi.json); "block" stops the commit, "off" skips it.
-# Install: anaxi-init (or /anaxi:init) does it; by hand, cp <anaxi>/tools/hooks/pre-commit .git/hooks/
+# gate for staged code files (@gate-everywhere), silent unless a file is held, and whether the docs still describe the
+# staged code (@shared-hook: a missing code: path, a file no item owns, a slice not verified). By default both only
+# warn: "gate": { "commit": "block" } and "gate": { "truth": "block" } in anaxi.json stop the commit; "commit": "off"
+# skips the gate.
+# Install: anaxi-init (or /anaxi:init) writes it to tools/hooks/ and sets core.hooksPath, so every clone shares it.
 # Finds Anaxi at, first match wins: $ANAXI_HOME, a vendored tools/anaxi, the Claude Code plugin (~/.anaxi/home).
 md=0; git diff --cached --name-only | grep -q '\.md$' && md=1
 code=0; git diff --cached --name-only | grep -qv '\.md$' && code=1
@@ -17,4 +19,5 @@ if [ -z "$home" ] || [ ! -x "$home/tools/anaxi-ci.sh" ]; then
 fi
 if [ "$md" = 1 ]; then "$home/tools/anaxi-ci.sh" --fix --dir "$root" || exit $?; fi
 if [ "$code" = 1 ]; then node "$home/tools/anaxi-check.mjs" gate-files --staged --dir "$root" || exit $?; fi
+node "$home/tools/anaxi-check.mjs" truth --staged --dir "$root" >&2 || exit $?
 exit 0

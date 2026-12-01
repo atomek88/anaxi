@@ -610,6 +610,42 @@ ok(JSON.stringify(ab1.asBuilt[0]) === JSON.stringify({ day: '2026-11-30', sha: '
 ok(/2 as built/.test(abcli('status').out) && JSON.parse(abcli('status', '--json').out).items[0].asBuilt.length === 2, 'as-built: status and JSON show the notes');
 ok(/as built: 2026-11-30 · slice 1: tokens in the Keychain/.test(abcli('plan', 'close', 'ap', '--dry-run').out), 'as-built: plan close --dry-run lists the item\'s notes');
 fs.rmSync(ab, { recursive: true });
+// a pre-commit hook every clone shares (@shared-hook): anaxi-check truth, init writes the hook into the project
+const sh = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const shenv = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t', ANAXI_HOME: path.join(HERE, '..') };
+const shg = (args, dir = sh) => execFileSync('git', args, { cwd: dir, env: shenv, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const shcli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', sh], { cwd: sh, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+shg(['init', '-q', '-b', 'main']);
+const shinit = execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), sh, '--no-vendor', '--no-skill', '--docs', '.'], { encoding: 'utf8', env: shenv });
+const shhook = path.join(sh, 'tools', 'hooks', 'pre-commit');
+ok(fs.existsSync(shhook) && shg(['config', 'core.hooksPath']).trim() === 'tools/hooks' && /git config core\.hooksPath tools\/hooks/.test(shinit), `shared-hook: init writes tools/hooks/pre-commit, sets core.hooksPath, and prints the line for other clones (${shinit.split('\n').find((l) => /hook/i.test(l))?.trim()})`);
+fs.writeFileSync(path.join(sh, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: yes\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n`);
+fs.mkdirSync(path.join(sh, 'src', 'x'), { recursive: true }); fs.writeFileSync(path.join(sh, 'src', 'x', 'a.ts'), 'x\n');
+fs.writeFileSync(path.join(sh, 'anaxi.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(sh, 'anaxi.json'), 'utf8')), code: { roots: ['src/'] } }));
+shg(['add', '-A']); shg(['commit', '-qm', 'a']);
+ok(shcli('truth').code === 0 && shcli('truth').out.trim() === '', 'shared-hook: truth says nothing when the docs describe the code');
+fs.writeFileSync(path.join(sh, 'src', 'y.ts'), 'y\n');
+fs.writeFileSync(path.join(sh, 'x.md'), fs.readFileSync(path.join(sh, 'x.md'), 'utf8').replace('code: [src/x/]', 'code: [src/x/, src/gone/]'));
+const sht = shcli('truth');
+ok(sht.code === 0 && /N25/.test(sht.out) && /N33/.test(sht.out), `shared-hook: truth reports a missing code path (N25) and an unowned file (N33), and warns by default (${sht.out.trim().replace(/\n/g, ' | ')})`);
+shg(['add', 'src/y.ts']);
+const shs = shcli('truth', '--staged');
+ok(/N33/.test(shs.out) && !/N25/.test(shs.out), `shared-hook: --staged keeps to what is staged (${shs.out.trim()})`);
+shg(['add', '-A']);
+let shwent = true; try { shg(['commit', '-qm', 'warned']); } catch { shwent = false; }
+ok(shwent, 'shared-hook: the hook warns, and the commit goes through');
+fs.writeFileSync(path.join(sh, 'anaxi.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(sh, 'anaxi.json'), 'utf8')), gate: { truth: 'block' } }));
+ok(shcli('truth').code === 1, 'shared-hook: gate.truth "block" makes truth exit 1');
+fs.writeFileSync(path.join(sh, 'src', 'z.ts'), 'z\n'); shg(['add', '-A']);
+let shblocked = false; try { shg(['commit', '-qm', 'blocked']); } catch { shblocked = true; }
+ok(shblocked, 'shared-hook: with gate.truth "block", the shared hook refuses the commit');
+const sh2 = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+shg(['init', '-q', '-b', 'main'], sh2); fs.mkdirSync(path.join(sh2, '.hooks')); fs.writeFileSync(path.join(sh2, '.hooks', 'pre-commit'), '#!/bin/sh\necho mine\n'); shg(['config', 'core.hooksPath', '.hooks'], sh2);
+execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), sh2, '--no-vendor', '--no-skill', '--docs', '.'], { encoding: 'utf8', env: shenv });
+execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), sh2, '--no-vendor', '--no-skill', '--docs', '.'], { encoding: 'utf8', env: shenv });
+const sh2h = fs.readFileSync(path.join(sh2, '.hooks', 'pre-commit'), 'utf8');
+ok(/^#!\/bin\/sh\necho mine\n/.test(sh2h) && (sh2h.match(/# >>> anaxi/g) || []).length === 1 && shg(['config', 'core.hooksPath'], sh2).trim() === '.hooks', 'shared-hook: a project\'s own hook keeps its lines, and gets one marked Anaxi block, even when init runs twice');
+fs.rmSync(sh, { recursive: true }); fs.rmSync(sh2, { recursive: true });
 
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

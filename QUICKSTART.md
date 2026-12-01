@@ -29,8 +29,10 @@ claude plugin install anaxi@anaxi
 
 In the project, `/anaxi:init` (or `/anaxi:init --profile service --stage shaping`) sets up one design folder,
 `docs/design/`: `anaxi.json`, `anaxi-questions.md` (leave it nearly empty for now), `shared/stack.md`, and a
-pre-commit hook that keeps `docs/design/INDEX.md` fresh. Nothing outside that folder changes; the tools find it from
-the repo root. Nothing is copied into the project: the plugin brings the skill, the
+pre-commit hook in `tools/hooks/` that keeps `docs/design/INDEX.md` fresh and says when the docs stop describing the
+code. The hook is versioned and shared through `core.hooksPath`: each other clone runs `git config core.hooksPath
+tools/hooks` once (init prints it). Nothing else outside the design folder changes; the tools find it from the repo
+root. Nothing is copied into the project: the plugin brings the skill, the
 checker and the commands (`/anaxi:status`, `/anaxi:assess`, `/anaxi:gate`). Updating: [TOOLING.md §5](TOOLING.md#5-installing).
 
 **Without Claude Code** (other agents, or CI): one script copies the method into the project.
@@ -94,6 +96,19 @@ Replaced later? Don't delete or rewrite history: `anaxi-check supersede @old --b
 | review | the reviewer checks the claimed depth against the "done when" above |
 
 Tickets, estimates and "done" stay in your tracker.
+
+**In CI** (optional, for teams that want the same check on every push): fetch full history, so drift is real, and
+run the checks with a vendored copy (`tools/anaxi/`) or `ANAXI_HOME`:
+
+```yaml
+docs:
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+      with: { fetch-depth: 0 }
+    - run: tools/anaxi/tools/anaxi-ci.sh
+    - run: node tools/anaxi/tools/anaxi-check.mjs truth   # exits 1 only with "gate": { "truth": "block" }
+```
 
 **To read the design:** `/anaxi:watch` (or `node tools/anaxi/tools/anaxi-watch.mjs`) opens a local reader: an
 overview, a page per item with D0–D4 buttons for how deep to read, and a map. **Agents** call `anaxi_context` (MCP)

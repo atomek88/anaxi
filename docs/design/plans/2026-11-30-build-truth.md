@@ -118,18 +118,18 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 > files: `tools/anaxi-init.sh`, `tools/hooks/pre-commit`, `tools/anaxi-check.mjs`, `tools/lib/config.mjs`, `QUICKSTART.md` · design: ../build-truth/shared-hook.md (D3)
 
-- [ ] Build against @code-roots's contract (D3), not its internals
-- [ ] Build against @build-state's contract (D3), not its internals
-- [ ] Write test: `anaxi-check truth` reports N25, N33 and N38; exit 0 by default, 1 with `gate.truth: "block"`; `--staged` keeps to staged items
-- [ ] Write test: `anaxi-init` in a fresh repo writes `tools/hooks/pre-commit`, sets `core.hooksPath`, and prints the line for other clones
-- [ ] Write test: with an existing hooks path and pre-commit, init appends a marked block and keeps the rest
-- [ ] Write test: a commit of a broken `code:` path is warned about, and refused with `gate.truth: "block"` (the existing commit tests, extended)
-- [ ] `truth` command `tools/anaxi-check.mjs`; `gate.truth` default `tools/lib/config.mjs`
-- [ ] The hook runs `truth --staged` `tools/hooks/pre-commit`
-- [ ] Init writes and shares the hook `tools/anaxi-init.sh`
-- [ ] QUICKSTART: the shared hook, and a CI example with full history `QUICKSTART.md`
-- [ ] 🛑 gate unit: `node tools/selftest.mjs`
-- [ ] ✓ verify @shared-hook: the code matches the design, and code: is where the code is
+- [x] Build against @code-roots's contract (D3), not its internals
+- [x] Build against @build-state's contract (D3), not its internals
+- [x] Write test: `anaxi-check truth` reports N25, N33 and N38; exit 0 by default, 1 with `gate.truth: "block"`; `--staged` keeps to staged items
+- [x] Write test: `anaxi-init` in a fresh repo writes `tools/hooks/pre-commit`, sets `core.hooksPath`, and prints the line for other clones
+- [x] Write test: with an existing hooks path and pre-commit, init appends a marked block and keeps the rest
+- [x] Write test: a commit of a broken `code:` path is warned about, and refused with `gate.truth: "block"` (the existing commit tests, extended)
+- [x] `truth` command `tools/anaxi-check.mjs`; `gate.truth` default `tools/lib/config.mjs`
+- [x] The hook runs `truth --staged` `tools/hooks/pre-commit`
+- [x] Init writes and shares the hook `tools/anaxi-init.sh`
+- [x] QUICKSTART: the shared hook, and a CI example with full history `QUICKSTART.md`
+- [x] 🛑 gate unit: `node tools/selftest.mjs`
+- [x] ✓ verify @shared-hook: the code matches the design, and code: is where the code is
 
 ## Slice 7 · @reader-visuals The reader: a build card, and diagrams in the docs · ②
 
@@ -176,3 +176,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 - ↩ as built @build-state: N31 told bookkeeping by its lines at first; Slice 5 made it read the `## As built` section from each version of the file, as designed, so no note was needed. One note written instead: N23's advice for started items
 - 2026-11-30 · design re-read at 31e3605: @build-state's design changed while building it (N25 for started items, JSON and N38 wording); the open slices still fit
 - 2026-11-30 · design re-read at a1c1b17: @code-roots' N33 message gained 'or to code.ignore'; the open slices still fit
+- ↩ as built @shared-hook: core.hooksPath only when .git/hooks has nothing of the project's own; truth on stderr

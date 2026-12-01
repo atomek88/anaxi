@@ -40,3 +40,7 @@ docs are staged). Exit 0, or 1 with `gate.truth: "block"` and a nudge.
 - [x] D2 · Block by default? → decided: Claude (agent) 2026-11-30: no; warn by default (rule: call out, don't block); `gate.truth: "block"` is opt-in per project
 - [x] D2 · A project that already has its own hooks folder? → decided: Claude (agent) 2026-11-30: append a marked Anaxi block to its pre-commit, never replace the file
 - [x] D3 · The contract: `truth`, init output, config, the CI example → decided: Claude (agent) 2026-11-30: written above
+
+## As built
+- 2026-12-01 · slice 6: `anaxi-init` sets `core.hooksPath` only when `.git/hooks` holds nothing of the project's own (or only an Anaxi hook); otherwise the marked block goes into `.git/hooks/pre-commit`, and init says how to share it. Why: `core.hooksPath` switches off every hook in `.git/hooks`, so setting it there would silently drop the project's own hooks
+- 2026-12-01 · slice 6: the hook prints `truth`'s output to stderr, with a line saying the docs no longer describe the code. Why: git shows a hook's stderr; the contract didn't say where it goes

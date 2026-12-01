@@ -99,9 +99,33 @@ if [ "$SKILL" = 1 ]; then
 fi
 if [ "$HOOK" = 1 ]; then
   if git rev-parse --git-dir >/dev/null 2>&1; then
-    hook="$(git rev-parse --git-path hooks)/pre-commit"
-    if [ -e "$hook" ]; then say "kept     $hook (you have one: add a line calling $RUN/tools/anaxi-ci.sh --fix)"
-    else mkdir -p "$(dirname "$hook")"; cp "$METHOD/tools/hooks/pre-commit" "$hook"; chmod +x "$hook"; say "created  $hook (keeps $DOCS/INDEX.md fresh)"; fi
+    # the hook lives in the project (versioned, shared by every clone and worktree) through core.hooksPath (@shared-hook);
+    # Anaxi's lines are one marked block, so a project's own hook keeps the rest
+    hp="$(git config core.hooksPath || true)"; share=0
+    local_hooks="$(git rev-parse --git-path hooks)"
+    others="$(ls "$local_hooks" 2>/dev/null | grep -v '\.sample$' | grep -v '^pre-commit$' || true)"
+    anaxis="$( [ ! -e "$local_hooks/pre-commit" ] || grep -qs 'Anaxi pre-commit hook' "$local_hooks/pre-commit" && echo 1 || true)"
+    if [ -z "$hp" ] && [ -z "$others" ] && [ -n "$anaxis" ]; then # nothing of the project's own in .git/hooks
+      hp="tools/hooks"; share=1
+    elif [ -z "$hp" ]; then hp="$local_hooks" # its own hooks are there: core.hooksPath would switch them off
+    fi
+    hook="$hp/pre-commit"
+    block="$(printf '# >>> anaxi (written by anaxi-init; keep it last so it runs)\n(\n'; sed '1d' "$METHOD/tools/hooks/pre-commit"; printf ') || exit $?\n# <<< anaxi')"
+    mkdir -p "$hp"
+    if [ ! -e "$hook" ] || { grep -q 'Anaxi pre-commit hook' "$hook" && ! grep -q '^# >>> anaxi' "$hook"; }; then
+      printf '#!/bin/sh\n%s\n' "$block" >"$hook"; chmod +x "$hook"; say "created  $hook"
+    elif grep -q '^# >>> anaxi' "$hook"; then
+      BLK="$block" awk 'BEGIN { p = 1 } /^# >>> anaxi/ { print ENVIRON["BLK"]; p = 0; next } /^# <<< anaxi/ { p = 1; next } p' "$hook" >"$hook.anaxi" && cat "$hook.anaxi" >"$hook" && rm "$hook.anaxi"
+      say "updated  $hook (the Anaxi block)"
+    else printf '\n%s\n' "$block" >>"$hook"; say "added    the Anaxi block to $hook"
+    fi
+    if [ "$share" = 1 ]; then
+      git config core.hooksPath "$hp"
+      say "shared   $hp (core.hooksPath). Other clones: git config core.hooksPath $hp"
+    elif [ "$hp" = "$local_hooks" ]; then
+      say "note     your own hooks are in $local_hooks, so the hook stays there, unshared. To share it: move them to tools/hooks, commit, and git config core.hooksPath tools/hooks"
+    else say "shared   $hp (core.hooksPath). Other clones: git config core.hooksPath $hp"
+    fi
   else say "skipped  pre-commit hook (not a git repo; run git init, then anaxi-init again)"; fi
 fi
 

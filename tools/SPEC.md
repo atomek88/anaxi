@@ -34,6 +34,7 @@ node anaxi-check.mjs archive   @id [--why W]                                  # 
 node anaxi-check.mjs restore   @id                                            # removes the marks (both sides) and moves back to archived-from
 node anaxi-check.mjs delete    @id [--force]                                  # archived and committed only; appends a row to <archive>/RETIRED.md
 node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   # the gate for files: exit 1 when held (--staged: per gate.commit)
+node anaxi-check.mjs truth     [--staged] [--json]                             # do the docs still describe the code: N25, N33, N38 (@shared-hook); exit 1 only with gate.truth block
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
 node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)
@@ -62,6 +63,11 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   items and reasons, and `note:` lines for shared code an unready item plans. `--staged` takes the staged files, reads
   the docs from the index, counts a staged new file as new, skips branches matching `gate.spikeBranches` (default
   `spike/*`), and follows `gate.commit`: `warn` (default) prints and exits 0, `block` exits 1, `off` says nothing.
+- `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
+  verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
+  `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. The pre-commit hook runs `truth --staged`
+  on every commit; `anaxi-init` writes the hook to `tools/hooks/` as a marked block and sets `core.hooksPath`, unless
+  `.git/hooks` holds the project's own hooks (which `core.hooksPath` would switch off): then the block goes there.
   Explicit files exit 1 when any is held. No `anaxi.json`: exit 0, silent.
 - `decide` rewrites one question line, `- [ ]` → `- [x]` and `→ proposed: …` → `→ decided: <name> <today>: <answer>`;
   the name is `--as`, else `git config user.name`. Questions are numbered from 1 in the order the item writes them,
