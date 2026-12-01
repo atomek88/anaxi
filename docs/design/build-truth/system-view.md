@@ -5,7 +5,7 @@ risk: 1·0·2·1
 about: [ui, visibility]
 uses: ["@reader", "@reader-visuals", "@engine", "@build-state"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/watch/system.js, ../../../tools/watch/app.js, ../../../tools/watch/app.css, ../../../tools/watch/index.html, ../../../tools/anaxi-watch.mjs]
 ---
 # The system view: how the parts work together

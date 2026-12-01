@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [decisions]
 uses: ["@decided"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/before-edit.mjs]
 ---
 # Answers given in the chat

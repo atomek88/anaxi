@@ -5,7 +5,7 @@ risk: 2·1·1·1
 about: [progress, living-docs, agents]
 uses: ["@plan", "@built", "@engine", "@stages"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/lib/plan.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/after-edit.mjs, ../../../hooks/stop.mjs, ../../../hooks/hooks.json, ../../../skills/plan/SKILL.md, ../../../skills/plan/PLAN.md]
 ---
 # Build state from the plan

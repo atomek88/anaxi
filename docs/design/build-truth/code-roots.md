@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [agents, engine, living-docs]
 uses: ["@code-map", "@engine", "@hard-gate"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/lib/engine.mjs, ../../../tools/lib/config.mjs, ../../../hooks/after-edit.mjs, ../../../hooks/before-bash.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/anaxi-mcp.mjs]
 ---
 # Code roots: every source file has an owner

@@ -3,6 +3,43 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
+## 0.13 · 2026-12-01
+
+From the Carpe Diem build (28 items, 7 plans, built by agents in two days): every built item still said `built: no`,
+8 `code:` paths pointed at moved folders, and 20 answers given in the chat waited to be recorded. Anaxi checked the
+design before the build and the plan during it, but not the design after. Nothing new blocks unless a project asks.
+
+- plugin · **Build state from the plan** (@build-state): an item's slices done and verified are derived from its plan
+  and shown in status, INDEX.md, the reader and JSON; `plan new` ends each slice with a `✓ verify @id` task; N38 (a done
+  slice not verified), N35 (a gate left unticked where the work is done); the after-edit hook says "verify @id" once
+  when a slice's last task is ticked; `anaxi-check plan close` writes `built: yes` on verified items; `built: partly`
+  is never suggested · `built:` was never set during a build, so nothing checked the code against the design
+- checker · N25 and N23 check an item as soon as its plan has started (N25: a path that existed when the plan was made
+  and is gone) · a moved folder went unnoticed because only `built:` items were checked
+- checker · N31 ignores bookkeeping commits (`code:`, `built:`, `made:` lines, as-built notes), warns while work is
+  open, and says how to clear it: `anaxi-check plan reread <name>` · it fired on every plan and was ignored
+- plugin · **As built** (@as-built): an `## As built` section on an item records where the build left the design, read
+  as history (no depth, no drift); a note against a person's decision adds a question for them · the design could only
+  be rewritten silently or left untrue
+- plugin · **Code roots** (@code-roots): `code.roots` in `anaxi.json`; N33 for files no item owns; the edit hook says
+  "belongs to no item" with nearby items; a `git mv`/`mv` of a mapped path names the items whose `code:` must follow ·
+  a moved folder switched off its own reminder
+- plugin · **Answers given in the chat** (@chat-answers): an agent writes `→ answered in chat: name day: "words"`;
+  `anaxi-check decisions --pending`, and `decide --pending --accept` records all of them as the person; N37 counts
+  them; `decide --accept` keeps the words once, with their day · one command per answer, and a zsh loop that wrote
+  nothing
+- plugin · **A shared pre-commit hook** (@shared-hook): `anaxi-init` writes it to `tools/hooks/` as a marked block and
+  sets `core.hooksPath` (never over a project's own `.git/hooks`); `anaxi-check truth` (N25, N33, N38), warning unless
+  `gate.truth` is `block`; a CI example in QUICKSTART · the hook lived in `.git/hooks`, unversioned and unshared
+- plugin · opt-in Stop hook (`hooks.stop`): one line for the person about a slice that is done but not verified; it
+  never makes the agent continue
+- reader · **A build card** on each item and **mermaid diagrams** drawn in the docs, with an enlarge view and `@id`
+  labels that link (@reader-visuals; Mermaid 11.4.1 vendored under `tools/watch/vendor/`, MIT, loaded only where used)
+- reader · **The System page** (@system-view): items in topic zones with `uses:` lines and their build state, and
+  walk-throughs, mermaid flows that name items, played step by step
+- checker · `plan new` reads "Done when," and "Done when:" criteria and titles a plan over 3+ items by the first and a
+  count (`--title`); `anaxi-check file` compares real paths (`/var` vs `/private/var`)
+
 ## 0.12 · 2026-11-12
 
 - plugin · **Build plans** (@plan): `/anaxi:plan`, a self-contained skill with its own method and template

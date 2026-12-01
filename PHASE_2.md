@@ -46,7 +46,7 @@ the source of truth. Phase 1's record and the smaller follow-ups are in [ROADMAP
 | [@cross-repo](docs/design/phase-2/cross-repo.md) | uses across repos, and a portfolio | later |
 | [@hub](docs/design/phase-2/hub.md) | the loop from building back to design, and the ideas it holds | later |
 
-## Next: docs that stay true during the build (0.13)
+## Built (0.13, 2026-12-01): docs that stay true during the build
 
 From the Carpe Diem build (2026-11-23): 28 items, 7 plans, built by agents in two days, and at the end every built item
 still said `built: no`, 8 `code:` paths pointed at moved folders, and 20 answers given in the chat waited to be

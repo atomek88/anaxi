@@ -6,7 +6,7 @@ target: D3 (it adds fields to /api/model, a versioned contract)
 about: [ui]
 uses: ["@reader", "@build-state", "@as-built", "@decided"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/watch/app.js, ../../../tools/watch/app.css, ../../../tools/watch/diagrams.js, ../../../tools/watch/vendor/, ../../../tools/anaxi-watch.mjs]
 ---
 # The reader: a build card, and diagrams in the docs

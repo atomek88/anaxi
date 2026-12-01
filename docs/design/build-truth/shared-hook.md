@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [enforcement, cli]
 uses: ["@gate-everywhere", "@init", "@code-roots", "@build-state"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/anaxi-init.sh, ../../../tools/hooks/pre-commit, ../../../tools/anaxi-check.mjs, ../../../tools/lib/config.mjs, ../../../QUICKSTART.md]
 ---
 # A pre-commit hook every clone shares

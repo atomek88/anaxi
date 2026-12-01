@@ -1,7 +1,7 @@
 ---
 plan: "build-truth"
 items: ["@build-state", "@code-roots", "@chat-answers", "@as-built", "@shared-hook", "@reader-visuals", "@system-view"]
-status: active
+status: done
 made: a1c1b17
 ---
 # Plan: Docs that stay true during the build (0.13)
@@ -166,9 +166,9 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 ## Finish
 
-- [ ] 🛑 gate verify: on a copy of Carpe Diem (not the real repo), with `code.roots` set from `tools/docs-check.mjs`: N33 matches its E2, a done slice gives N38, `decisions --pending` lists its 17 chat answers, and the reader shows the build card and the system view
-- [ ] `anaxi-check plan close build-truth` writes `built: yes (<day>)` on every verified item (the first use of the command it ships)
-- [ ] `CHANGELOG.md` 0.13, `PHASE_2.md` "Built (0.13)", `ROADMAP.md`; the release with `tools/release.sh`
+- [x] 🛑 gate verify: on a copy of Carpe Diem (not the real repo), with `code.roots` set from `tools/docs-check.mjs`: N33 matches its E2, a done slice gives N38, `decisions --pending` lists its 17 chat answers, and the reader shows the build card and the system view
+- [x] `anaxi-check plan close build-truth` writes `built: yes (<day>)` on every verified item (the first use of the command it ships)
+- [x] `CHANGELOG.md` 0.13, `PHASE_2.md` "Built (0.13)", `ROADMAP.md`; the release with `tools/release.sh`
 
 ## Found on the way
 
@@ -179,3 +179,4 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 - ↩ as built @shared-hook: core.hooksPath only when .git/hooks has nothing of the project's own; truth on stderr
 - ↩ as built @reader-visuals: the plan is named, not opened; planned paths grey until started; Mermaid 2.5 MB
 - ↩ as built @system-view: no walk-throughs from the canvas; the example's flow, not a sign-up; a redraw per step
+- 2026-12-01 · finish gate on a copy of Carpe Diem: N33 matched docs-check E2 (and found `ios/App/project.yml`, which E2 skips, being Swift-only); a moved feature folder gave N25 + N33, as E1 + E2; a verify task on a done slice gave N38; `plan close --dry-run` closed the verified items; 0 answers wait in the real tree (the copy, at its last commit, has 18: the 17 recorded ones aren't committed yet); the reader drew the build card and the System page. `status` takes 5.2 s on Carpe (0.12: 4.9 s), mostly git
