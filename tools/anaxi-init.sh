@@ -43,7 +43,8 @@ put() { # put FILE (content on stdin): write only if missing
   if [ -e "$1" ]; then say "kept     $1 (already there)"; cat >/dev/null; else mkdir -p "$(dirname "$1")"; cat >"$1"; say "created  $1"; fi
 }
 
-echo "Anaxi → $TARGET  (profile: $PROFILE, stage: $STAGE, docs: $DOCS/)"
+if [ -e anaxi.json ] || [ -e "$DOCS/anaxi.json" ]; then echo "Anaxi → $TARGET  (existing project)"
+else echo "Anaxi → $TARGET  (profile: $PROFILE, stage: $STAGE, docs: $DOCS/)"; fi
 
 # 1. the method
 if [ "$VENDOR" = 1 ]; then
@@ -61,8 +62,11 @@ else
 fi
 
 # 2. settings, questions, the stack, a place for features
-# the settings live in the docs folder, so everything Anaxi adds is in one place (found from the repo root)
-if [ -e anaxi.json ] && [ "$DOCS" != "." ]; then say "kept     anaxi.json (already at the root; it stays the project's settings)"
+# the settings live in the docs folder, so everything Anaxi adds is in one place (found from the repo root).
+# A project that has settings already keeps its docs as they are: init only adds the hook and suggests code roots
+EXISTING=0
+for f in anaxi.json "$DOCS/anaxi.json"; do [ -e "$f" ] && EXISTING=1; done
+if [ "$EXISTING" = 1 ]; then say "kept     your docs and settings (existing project)"
 else PIN="$(node -e "const v=require('$METHOD/.claude-plugin/plugin.json').version.split('.');console.log('>='+v[0]+'.'+v[1])" 2>/dev/null || echo '>=0.0')"
 put "$DOCS/anaxi.json" <<EOF
 {
@@ -76,7 +80,6 @@ put "$DOCS/anaxi.json" <<EOF
   "archive": "archive"
 }
 EOF
-fi
 put "$DOCS/anaxi-questions.md" <"$METHOD/templates/anaxi-questions.md"
 put "$DOCS/shared/stack.md" <<'EOF'
 # Shared: project stack
@@ -93,6 +96,7 @@ put "$DOCS/shared/stack.md" <<'EOF'
 | | | | |
 EOF
 mkdir -p "$DOCS/features"
+fi
 
 # 3. agent skill and hook
 if [ "$SKILL" = 1 ]; then
@@ -103,19 +107,23 @@ if [ "$HOOK" = 1 ]; then
   if git rev-parse --git-dir >/dev/null 2>&1; then
     # the hook lives in the project (versioned, shared by every clone and worktree) through core.hooksPath (@shared-hook);
     # Anaxi's lines are one marked block, so a project's own hook keeps the rest
-    hp="$(git config core.hooksPath || true)"; share=0
+    hp="$(git config core.hooksPath || true)"; share=0; unshared=0
     local_hooks="$(git rev-parse --git-path hooks)"
     others="$(ls "$local_hooks" 2>/dev/null | grep -v '\.sample$' | grep -v '^pre-commit$' || true)"
     anaxis="$( [ ! -e "$local_hooks/pre-commit" ] || grep -qs 'Anaxi pre-commit hook' "$local_hooks/pre-commit" && echo 1 || true)"
     if [ -z "$hp" ] && [ -z "$others" ] && [ -n "$anaxis" ]; then # nothing of the project's own in .git/hooks
       hp="tools/hooks"; share=1
-    elif [ -z "$hp" ]; then hp="$local_hooks" # its own hooks are there: core.hooksPath would switch them off
+    elif [ -z "$hp" ]; then hp="$local_hooks"; unshared=1 # its own hooks are there: core.hooksPath would switch them off
     fi
     hook="$hp/pre-commit"
     block="$(printf '# >>> anaxi (written by anaxi-init; keep it last so it runs)\n(\n'; sed '1d' "$METHOD/tools/hooks/pre-commit"; printf ') || exit $?\n# <<< anaxi')"
     mkdir -p "$hp"
-    if [ ! -e "$hook" ] || { grep -q 'Anaxi pre-commit hook' "$hook" && ! grep -q '^# >>> anaxi' "$hook"; }; then
+    if [ ! -e "$hook" ]; then
       printf '#!/bin/sh\n%s\n' "$block" >"$hook"; chmod +x "$hook"; say "created  $hook"
+    elif grep -q 'anaxi-check\|anaxi-ci' "$hook" && ! grep -q '^# >>> anaxi' "$hook"; then
+      # Anaxi's lines without the markers: maybe edited by hand, so never rewritten (@init-existing)
+      if grep -q 'truth --staged' "$hook"; then say "kept     $hook (it runs Anaxi's checks)"
+      else say "kept     $hook (it runs Anaxi's checks, but not truth --staged: add that line from $METHOD/tools/hooks/pre-commit)"; fi
     elif grep -q '^# >>> anaxi' "$hook"; then
       BLK="$block" awk 'BEGIN { p = 1 } /^# >>> anaxi/ { print ENVIRON["BLK"]; p = 0; next } /^# <<< anaxi/ { p = 1; next } p' "$hook" >"$hook.anaxi" && cat "$hook.anaxi" >"$hook" && rm "$hook.anaxi"
       say "updated  $hook (the Anaxi block)"
@@ -124,7 +132,7 @@ if [ "$HOOK" = 1 ]; then
     if [ "$share" = 1 ]; then
       git config core.hooksPath "$hp"
       say "shared   $hp (core.hooksPath). Other clones: git config core.hooksPath $hp"
-    elif [ "$hp" = "$local_hooks" ]; then
+    elif [ "$unshared" = 1 ]; then
       say "note     your own hooks are in $local_hooks, so the hook stays there, unshared. To share it: move them to tools/hooks, commit, and git config core.hooksPath tools/hooks"
     else say "shared   $hp (core.hooksPath). Other clones: git config core.hooksPath $hp"
     fi
@@ -132,9 +140,15 @@ if [ "$HOOK" = 1 ]; then
 fi
 
 # 4. first index and status
-node "$RUN/tools/anaxi-check.mjs" index --dir . >/dev/null && say "indexed  $DOCS/INDEX.md"
+node "$RUN/tools/anaxi-check.mjs" index --dir . >/dev/null && say "indexed  the design index"
 echo
 node "$RUN/tools/anaxi-check.mjs" status --dir .
+ROOTS="$(node "$RUN/tools/anaxi-check.mjs" roots --if-unset --dir . || true)"
+[ -n "$ROOTS" ] && printf '\nCode roots (the folders every source file of which should belong to an item):\n  %s\n' "$(echo "$ROOTS" | sed '2,$s/^/  /')"
+if [ "$EXISTING" = 1 ]; then
+  printf '\nNext: check this machine and project with: node %s/tools/anaxi-check.mjs doctor\n' "$RUN"
+  exit 0
+fi
 if [ "$PLUGIN" = 1 ]; then cat <<EOF
 
 Next (in Claude Code):

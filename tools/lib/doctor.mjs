@@ -61,6 +61,7 @@ export function doctor(cfg, model) {
     const hook = path.resolve(git, dir, 'pre-commit'), text = fs.existsSync(hook) ? fs.readFileSync(hook, 'utf8') : '';
     let exec = true; try { fs.accessSync(hook, fs.constants.X_OK); } catch { exec = false; }
     if (!/anaxi-(check|ci)/.test(text)) add('hook', 'warn', `no Anaxi pre-commit hook (${path.relative(git, hook)})`, 'anaxi-init.sh . --plugin (or /anaxi:init)');
+    else if (!/truth/.test(text)) add('hook', 'warn', `${path.relative(git, hook)} doesn't check the docs against the code`, 'add Anaxi\'s truth --staged line (anaxi-init.sh . --plugin says how)');
     else if (!exec) add('hook', 'warn', `${path.relative(git, hook)} isn't executable`, `chmod +x ${path.relative(git, hook)}`);
     else if (!copies(root).length) add('hook', 'warn', `${path.relative(git, hook)} can't find Anaxi on this machine, so it skips itself`, 'start Claude Code once with the plugin, or set ANAXI_HOME');
     else add('hook', 'ok', path.relative(git, hook));

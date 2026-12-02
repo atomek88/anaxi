@@ -36,6 +36,7 @@ node anaxi-check.mjs delete    @id [--force]                                  # 
 node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   # the gate for files: exit 1 when held (--staged: per gate.commit)
 node anaxi-check.mjs truth     [--staged] [--json]                             # do the docs still describe the code: N25, N33, N38 (@shared-hook); exit 1 only with gate.truth block
 node anaxi-check.mjs doctor    [--json]                                        # is Anaxi set up right here: node, copies and versions, the pin, settings, hook, code roots, speed, disk (@doctor); exit 1 when something is broken
+node anaxi-check.mjs roots     [--write] [--if-unset] [--json]                 # suggest code.roots and code.ignore from git's files; --write adds them to anaxi.json when it has none (@init-existing)
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
 node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)
@@ -69,6 +70,11 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   the pre-commit hook (`!` missing, not executable, or unable to find Anaxi); `code.roots` (`!` unset, or N33's count);
   how long reading the project takes (`!` over 5 s); and the disk (`!` on a network share). Each `!` and ✗ carries
   its fix after `→`. Read-only.
+- `roots` (@init-existing) suggests `code.roots` from the code files git knows (by extension), leaving out dot-folders,
+  `tools/anaxi`, and folders that aren't the project's own source (`docs`, `archive`, `examples`, `explore`,
+  `vendor`, `build`, …); test folders go to `code.ignore`. From each top folder with code it goes down while a folder
+  has no code of its own and one child with code. Code right at the top gives `.`. `--write` adds `code` to
+  `anaxi.json` only when it has no roots; `--if-unset` prints nothing when they're set.
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. The pre-commit hook runs `truth --staged`

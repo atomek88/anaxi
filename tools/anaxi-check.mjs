@@ -34,6 +34,7 @@ import { context, outline } from './lib/read.mjs';
 import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan.mjs';
 import { VERSION } from './lib/version.mjs';
 import { doctor } from './lib/doctor.mjs';
+import { suggestRoots } from './lib/roots.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -291,6 +292,23 @@ switch (cmd) {
     }
     fs.writeFileSync(file, text);
     console.log(`wrote ${path.relative(process.cwd(), file)} (${model.items.length} items, ${model.nudges.filter((n) => n.code !== 'N04').length} nudges)`);
+    break;
+  }
+
+  case 'roots': { // @init-existing: suggest code.roots from git's files; --write puts them in anaxi.json if it has none
+    const set = cfg.code?.roots?.length, sug = set ? null : suggestRoots(cfg);
+    if (flag('json')) { json({ format: 'anaxi/1', set: set ? cfg.code.roots : null, ...(sug || {}) }); break; }
+    if (set) { if (!flag('if-unset')) console.log(`code.roots is set: ${cfg.code.roots.join(', ')}; nothing suggested`); break; }
+    if (!sug.roots.length) { console.log('no code found to suggest roots from (code.roots lists the folders your source is in)'); break; }
+    const code = { roots: sug.roots, ...(sug.ignore.length ? { ignore: sug.ignore } : {}) };
+    console.log(`code.roots: ${JSON.stringify(sug.roots)} (${sug.roots.map((r) => sug.counts[r]).join(', ')} files)${sug.ignore.length ? ` · code.ignore: ${JSON.stringify(sug.ignore)}` : ''}`);
+    if (flag('write')) {
+      if (!cfg.file) die('no anaxi.json to write to (anaxi-init.sh makes one)', 1);
+      const j = JSON.parse(fs.readFileSync(cfg.file, 'utf8'));
+      j.code = { ...(j.code || {}), ...code };
+      fs.writeFileSync(cfg.file, `${JSON.stringify(j, null, 2)}\n`);
+      console.log(`wrote them to ${path.relative(process.cwd(), cfg.file) || 'anaxi.json'}; anaxi-check truth now lists files no item owns`);
+    } else console.log(dim(`anaxi-check roots --write puts them in anaxi.json: "code": ${JSON.stringify(code)}`));
     break;
   }
 

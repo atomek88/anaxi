@@ -706,5 +706,28 @@ const doc2 = docrun(), doc2j = JSON.parse(docrun('--json').out);
 ok(doc2.code === 0 && doc2j.checks.every((c) => c.level === 'ok') && doc2j.checks.length === 8, `doctor: everything set up is all ✓, exit 0 (${doc2.out})`);
 fs.rmSync(doc0, { recursive: true });
 
+// init on an existing project, and code roots suggested (@init-existing)
+const ie = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const ieenv = { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+execFileSync('git', ['init', '-q'], { cwd: ie });
+fs.writeFileSync(path.join(ie, 'anaxi.json'), '{ "docs": ["specs/**/*.md"] }');
+fs.mkdirSync(path.join(ie, 'specs')); fs.writeFileSync(path.join(ie, 'specs', 'a.md'), `---\nanaxi: "@a"\ndepth: D0\n---\n# A\n**Why.** ${ten}\n`);
+for (const f of ['src/a.ts', 'src/lib/b.ts', 'src/__tests__/a.test.ts', 'app/main.swift', 'docs/old.js', 'README.md']) { fs.mkdirSync(path.join(ie, path.dirname(f)), { recursive: true }); fs.writeFileSync(path.join(ie, f), 'x\n'); }
+const ieout = execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), ie, '--plugin'], { encoding: 'utf8', env: ieenv });
+ok(!fs.existsSync(path.join(ie, 'docs', 'design')) && /existing project/.test(ieout) && /anaxi-check/.test(fs.readFileSync(path.join(ie, 'tools', 'hooks', 'pre-commit'), 'utf8')), `init-existing: an existing project gets the hook and no docs/design (${ieout.split('\n').slice(0, 5).join(' | ')})`);
+ok(/code\.roots: \["app","src"\]/.test(ieout) && /"\*\*\/__tests__\/\*\*"/.test(ieout), 'init-existing: init prints the roots it suggests');
+const iecli = (...a) => execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', ie], { encoding: 'utf8' });
+const ier = JSON.parse(iecli('roots', '--json'));
+ok(JSON.stringify(ier.roots) === '["app","src"]' && JSON.stringify(ier.ignore) === '["**/__tests__/**"]' && ier.counts.src === 2, `init-existing: roots skips docs/ and tests, and stops where a folder has code (${JSON.stringify(ier)})`);
+iecli('roots', '--write');
+const iej = JSON.parse(fs.readFileSync(path.join(ie, 'anaxi.json'), 'utf8'));
+ok(JSON.stringify(iej.code) === '{"roots":["app","src"],"ignore":["**/__tests__/**"]}' && iej.docs[0] === 'specs/**/*.md', 'init-existing: roots --write adds code to anaxi.json and keeps the rest');
+fs.writeFileSync(path.join(ie, 'anaxi.json'), JSON.stringify({ ...iej, code: { roots: ['src'] } }));
+ok(/code\.roots is set: src/.test(iecli('roots')) && iecli('roots', '--if-unset') === '' && JSON.parse(iecli('roots', '--write', '--json')).set[0] === 'src' && JSON.parse(fs.readFileSync(path.join(ie, 'anaxi.json'), 'utf8')).code.roots.length === 1, 'init-existing: roots never replaces roots already set');
+fs.writeFileSync(path.join(ie, 'tools', 'hooks', 'pre-commit'), '#!/bin/sh\n# Anaxi pre-commit hook\nnode mine.mjs\nnode "$home/tools/anaxi-check.mjs" gate-files --staged\n');
+const iehook = execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), ie, '--plugin'], { encoding: 'utf8', env: ieenv });
+ok(/node mine\.mjs/.test(fs.readFileSync(path.join(ie, 'tools', 'hooks', 'pre-commit'), 'utf8')) && /kept .*not truth --staged/.test(iehook), 'init-existing: a hook with Anaxi\'s lines but no markers is never rewritten, and init says what it lacks');
+fs.rmSync(ie, { recursive: true });
+
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);
