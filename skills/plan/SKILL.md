@@ -100,7 +100,8 @@ hooks: they never stop a commit.
 - `N31` says an item's design changed since the plan was made (`made:`): re-read the plan's open tasks against the
   change, adjust them, then `anaxi-check plan reread <name>`.
 - When every slice is verified and the finish gates pass, run `anaxi-check plan close <name>`: it sets
-  `built: yes (<day>)` on the verified items and `status: done` on the plan, which is then history. A plan that won't be
+  `built: yes (<day>)` on the items whose slices are verified with their gates ticked, and `status: done` on the plan
+  once every item is closed and every finish gate is ticked; the plan is then history. An open gate keeps it open. A plan that won't be
   finished is `status: dropped`, with one line saying why.
 
 ## Resume

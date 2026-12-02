@@ -3,6 +3,12 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
+## 0.13.1 · 2026-12-01
+
+- plugin · `plan close` leaves an item whose slice gates aren't ticked, and keeps the plan active while an item is
+  left or a Finish gate isn't ticked (it said `status: done` whatever it closed) · on Carpe Diem it would have closed a
+  plan whose device gates hadn't run
+
 ## 0.13 · 2026-12-01
 
 From the Carpe Diem build (28 items, 7 plans, built by agents in two days): every built item still said `built: no`,

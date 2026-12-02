@@ -31,7 +31,7 @@ import { evaluate, gate, dependents, icon, targetText, renderIndex, lifeText, bu
 import { openDecisions, decidedReport, decide, gitName, pendingAnswers } from './lib/decisions.mjs';
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
-import { skeleton, planDir, closeReport, rereadText } from './lib/plan.mjs';
+import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -471,11 +471,13 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       if (!p) die(`no plan "${positional[1] || ''}" (anaxi-check plan --all lists them)`, 1);
       const day = new Date().toLocaleDateString('sv'), dry = flag('dry-run');
       let since = ''; try { since = execFileSync('git', ['log', '-1', '--format=%cs', p.made], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch {}
-      for (const r of closeReport(model, p)) {
+      const report = closeReport(model, p), open = planOpen(p, report);
+      for (const r of report) {
         if (r.close && !dry) setField(cfg, r.it, 'built', `yes (${day})`);
         console.log(r.close ? `${green('✓')} ${r.id}: built: yes (${day})` : `${dim('·')} ${r.id}: left as it is, ${r.why}`);
         for (const n of (r.it?.asBuilt || []).filter((x) => !x.day || x.day >= since)) { const at = [n.day, n.where].filter(Boolean).join(' · '); console.log(dim(`    as built: ${at ? `${at}: ` : ''}${n.text}`)); }
       }
+      if (open) { console.log(`plan "${p.name}": stays ${p.status}, ${open}`); break; }
       const abs = path.join(cfg.root, p.file), text = fs.readFileSync(abs, 'utf8');
       if (!dry) fs.writeFileSync(abs, /^status:.*$/m.test(text) ? text.replace(/^status:.*$/m, 'status: done') : text.replace(/^---\n/, '---\nstatus: done\n'));
       console.log(`${dry ? dim('(dry run) ') : ''}plan "${p.name}": status: done${dry ? '' : '. Regenerate the index: anaxi-check index'}`);

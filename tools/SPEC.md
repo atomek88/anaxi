@@ -41,7 +41,7 @@ node anaxi-check.mjs decisions --pending [--json]                             # 
 node anaxi-check.mjs decide    --pending (--accept | --dry-run) [--as NAME]     # record every one, as answered in the chat: exit 2 without --accept or no name
 node anaxi-check.mjs plan      [--all] [--json]                               # build plans (@plan) and their ticks
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
-node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item, the plan status: done (@build-state): exit 1 unknown plan
+node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item with its gates ticked; the plan done when all are (@build-state): exit 1 unknown plan
 node anaxi-check.mjs plan reread NAME [--note "…"]                         # made: moves to HEAD, a dated line under Found on the way: exit 1 unknown plan · 2 no git
 ```
 
@@ -91,8 +91,10 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   without a verify task, from before 0.13, is verified once done). `status` adds `▤ N plan(s) active: name done of
   total` under the stage line and `▤ d/n slices, v verified` on each item in one; INDEX.md's Built column shows
   `▤ d/n` for an item building from a plan, and the plan line with links.
-- `plan close NAME` (@build-state) sets `built: yes (<today>)` on each item of the plan whose slices are all verified,
-  says why for the others, and sets the plan's `status: done`; `--dry-run` writes nothing.
+- `plan close NAME` (@build-state) sets `built: yes (<today>)` on each item of the plan whose slices are all verified
+  and whose slice gates are all ticked, and says why for the others. It sets the plan's `status: done` only when every
+  item is then `built: yes` and every Finish gate is ticked; otherwise it says what keeps the plan open. `--dry-run`
+  writes nothing.
 
 ## 1.1 `anaxi-ci.sh`
 

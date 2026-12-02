@@ -21,8 +21,9 @@ so nobody writes it.
 slices are done, how many are verified, and whether its `code:` paths exist. Status, the board, the reader, MCP and
 INDEX.md show it. Every slice ends with a verify task: the agent compares the code with the design, then ticks it, or
 writes an as-built note where they differ (@as-built). When the last work task of a slice is ticked, the agent is told
-once to verify. `plan close` writes `built: yes (<day>)` into each item whose slices are all verified, so the design doc
-reads true without the plan. Nothing here blocks.
+once to verify. `plan close` writes `built: yes (<day>)` into each item whose slices are all verified with their gates
+ticked, so the design doc reads true without the plan; the plan is done only when every item is and its Finish gates
+are ticked. Nothing here blocks.
 
 Without a plan, `built:` is written by hand, as now. `built: partly` is still read (older docs) but never suggested.
 

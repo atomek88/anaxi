@@ -173,14 +173,24 @@ export function rereadText(text, sha, day, note) {
   return L.join('\n');
 }
 
-/** What `plan close` would do (@build-state): per item of the plan, close it (every slice verified) or why not. */
+/** What `plan close` would do (@build-state): per item of the plan, close it (every slice verified, every slice gate
+ *  ticked) or why not. */
 export function closeReport(model, p) {
   return [...new Set([...p.items, ...p.slices.map((s) => s.item).filter(Boolean)])].map((id) => {
     const it = model.byId.get(id), mine = p.slices.filter((s) => s.item === id);
     const why = !it ? 'not an item' : it.built === 'yes' ? 'already built: yes' : !mine.length ? 'no slice'
-      : !mine.every(sliceVerified) ? `not verified (${mine.filter(sliceVerified).length}/${mine.length} slices)` : null;
+      : !mine.every(sliceVerified) ? `not verified (${mine.filter(sliceVerified).length}/${mine.length} slices)`
+      : mine.some((s) => s.openGates.length) ? `gate not ticked: ${mine.flatMap((s) => s.openGates).join('; ')}` : null;
     return { id, it, close: !why, why };
   });
+}
+
+/** Why a plan can't be set done yet, or null: an item left open, or a Finish gate not ticked. */
+export function planOpen(p, report) {
+  const left = report.filter((r) => r.it && !r.close && r.why !== 'already built: yes');
+  if (left.length) return `${left.map((r) => r.id).join(', ')} not closed`;
+  if (p.finish?.openGates.length) return `finish gate not ticked: ${p.finish.openGates.join('; ')}`;
+  return null;
 }
 
 // ------------------------------------------------------------------ the skeleton (anaxi-check plan new)
