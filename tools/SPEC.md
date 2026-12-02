@@ -35,6 +35,7 @@ node anaxi-check.mjs restore   @id                                            # 
 node anaxi-check.mjs delete    @id [--force]                                  # archived and committed only; appends a row to <archive>/RETIRED.md
 node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   # the gate for files: exit 1 when held (--staged: per gate.commit)
 node anaxi-check.mjs truth     [--staged] [--json]                             # do the docs still describe the code: N25, N33, N38 (@shared-hook); exit 1 only with gate.truth block
+node anaxi-check.mjs doctor    [--json]                                        # is Anaxi set up right here: node, copies and versions, the pin, settings, hook, code roots, speed, disk (@doctor); exit 1 when something is broken
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
 node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)
@@ -63,6 +64,11 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   items and reasons, and `note:` lines for shared code an unready item plans. `--staged` takes the staged files, reads
   the docs from the index, counts a staged new file as new, skips branches matching `gate.spikeBranches` (default
   `spike/*`), and follows `gate.commit`: `warn` (default) prints and exits 0, `block` exits 1, `off` says nothing.
+- `doctor` (@doctor) checks, in order: node (✗ below 18); the running copy and every other one the hook or CI could find
+  (`$ANAXI_HOME`, `tools/anaxi`, `~/.anaxi/home`), `!` when versions differ; the pin (✗ unmet, `!` none); settings;
+  the pre-commit hook (`!` missing, not executable, or unable to find Anaxi); `code.roots` (`!` unset, or N33's count);
+  how long reading the project takes (`!` over 5 s); and the disk (`!` on a network share). Each `!` and ✗ carries
+  its fix after `→`. Read-only.
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. The pre-commit hook runs `truth --staged`

@@ -32,7 +32,8 @@ import { openDecisions, decidedReport, decide, gitName, pendingAnswers } from '.
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
 import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan.mjs';
-import { VERSION, versionAt, satisfies, pinFor, HOME as ANAXI_HOME_DIR } from './lib/version.mjs';
+import { VERSION } from './lib/version.mjs';
+import { doctor } from './lib/doctor.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -290,6 +291,19 @@ switch (cmd) {
     }
     fs.writeFileSync(file, text);
     console.log(`wrote ${path.relative(process.cwd(), file)} (${model.items.length} items, ${model.nudges.filter((n) => n.code !== 'N04').length} nudges)`);
+    break;
+  }
+
+  case 'doctor': { // @doctor: is Anaxi set up right here? Read-only; exit 1 when something is broken
+    const checks = doctor(cfg, model);
+    if (flag('json')) json({ format: 'anaxi/1', checks });
+    else {
+      const mark = { ok: green('✓'), warn: yellow('!'), fail: red('✗') };
+      for (const c of checks) console.log(`${mark[c.level]} ${pad(c.check, 11)} ${c.text}${c.fix ? dim(` → ${c.fix}`) : ''}`);
+      const n = (l) => checks.filter((c) => c.level === l).length;
+      console.log(`\ndoctor: ${n('ok')} ok, ${n('warn')} to fix, ${n('fail')} broken`);
+    }
+    process.exitCode = checks.some((c) => c.level === 'fail') ? 1 : 0;
     break;
   }
 

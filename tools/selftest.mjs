@@ -690,5 +690,21 @@ execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), vi, '--no-vendor', '--no
 ok(JSON.parse(fs.readFileSync(path.join(vi, 'docs', 'design', 'anaxi.json'), 'utf8')).anaxi === `>=${VERSION.split('.').slice(0, 2).join('.')}`, 'version-pin: init writes >=major.minor of the copy that set it up');
 fs.rmSync(vp, { recursive: true });
 
+// doctor (@doctor): ! for no hook and no roots, ✗ and exit 1 for an unmet pin, all ✓ once set up
+const doc0 = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const docenv = { ...process.env, ANAXI_HOME: path.join(HERE, '..'), GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' };
+const docrun = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'doctor', ...a, '--dir', doc0], { encoding: 'utf8', env: docenv, stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+execFileSync('git', ['init', '-q'], { cwd: doc0 });
+fs.writeFileSync(path.join(doc0, 'anaxi.json'), '{ "anaxi": ">=99.0" }');
+fs.writeFileSync(path.join(doc0, 'a.md'), `---\nanaxi: "@a"\ndepth: D0\nrisk: 0·0·0·0\ncode: [src/]\n---\n# A\n**Why.** ${ten}\n`);
+fs.mkdirSync(path.join(doc0, 'src')); fs.writeFileSync(path.join(doc0, 'src', 'a.ts'), 'a\n');
+const doc1 = docrun();
+ok(doc1.code === 1 && /✗ pin/.test(doc1.out) && /! hook .*→ anaxi-init/.test(doc1.out) && /! code roots .*→ anaxi-check roots/.test(doc1.out), `doctor: an unmet pin is ✗ and exit 1; no hook and no roots are ! with their fix (${doc1.out})`);
+fs.writeFileSync(path.join(doc0, 'anaxi.json'), JSON.stringify({ anaxi: '>=0.1', code: { roots: ['src'] } }));
+execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), doc0, '--no-vendor', '--no-skill', '--docs', '.'], { encoding: 'utf8', env: docenv });
+const doc2 = docrun(), doc2j = JSON.parse(docrun('--json').out);
+ok(doc2.code === 0 && doc2j.checks.every((c) => c.level === 'ok') && doc2j.checks.length === 8, `doctor: everything set up is all ✓, exit 0 (${doc2.out})`);
+fs.rmSync(doc0, { recursive: true });
+
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

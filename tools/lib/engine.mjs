@@ -374,10 +374,12 @@ function builtNudges(model, it, add) {
   const code = it.codePaths.filter((p) => !missing.includes(p));
   if (!done || !code.length || !model.clock) return;
   // the design side: whole files, but only its own section of a file shared with other items (a part's heading range)
+  const codeT = model.clock(code.map((p) => (isGlob(p) ? `:(glob)${p}` : p)));
+  // a section changed no later than its file: when the file is older than the code, the slow line-range log isn't needed
   const sectionOf = (file, line) => (model.clock.range ? sectionRange(root, file, line) : null);
-  const docTs = [it.declared !== 'front-matter' && it.anchor && sectionOf(it.file, it.line) ? model.clock.range(it.file, ...sectionOf(it.file, it.line)) : model.clock([it.file]),
-    ...(it.parts || []).map((p) => (p.anchor && sectionOf(p.file, p.line) ? model.clock.range(p.file, ...sectionOf(p.file, p.line)) : model.clock([p.file])))];
-  const docKnown = docTs.filter((t) => t != null), docT = docKnown.length ? Math.max(...docKnown) : null, codeT = model.clock(code.map((p) => (isGlob(p) ? `:(glob)${p}` : p)));
+  const docOf = (file, line, own) => { const ft = model.clock([file]), r = own && sectionOf(file, line); return r && ft != null && codeT != null && ft > codeT ? model.clock.range(file, ...r) : ft; };
+  const docTs = [docOf(it.file, it.line, it.declared !== 'front-matter' && it.anchor), ...(it.parts || []).map((p) => docOf(p.file, p.line, p.anchor))];
+  const docKnown = docTs.filter((t) => t != null), docT = docKnown.length ? Math.max(...docKnown) : null;
   const day = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }; // local, as people write dates
   // `built: yes (2026-10-30)`: the code was checked against the design that day, so only later design changes count
   if (docT == null || codeT == null || docT <= codeT || (it.builtChecked && day(docT) <= it.builtChecked)) return;
@@ -493,11 +495,38 @@ function gitClock(cfg) {
   const run = (args) => execFileSync('git', args, { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   try { run(['rev-parse', '--git-dir']); } catch { return null; }
   const now = Math.floor(Date.now() / 1000), cache = new Map();
+  // one `git status` and one `git log` walk for the whole project, read once: a call per item took 10 s on 30 items
+  const prefix = run(['rev-parse', '--show-prefix']).trim(), toRepo = (p) => path.posix.normalize(path.posix.join(prefix, p));
+  let dirty, history;
+  const changed = () => {
+    if (!dirty) {
+      dirty = new Map();
+      const f = run(['status', '--porcelain=v1', '-z', '--untracked-files=all']).split('\0');
+      for (let i = 0; i < f.length; i++) if (f[i]) { dirty.set(f[i].slice(3), f[i].slice(0, 2)); if (/^[RC]/.test(f[i])) dirty.set(f[++i], 'R '); }
+    }
+    return dirty;
+  };
+  const DEPTH = 3000;
+  const commits = () => (history ||= run(['log', '-n', String(DEPTH), '--format=%x01%ct', '--name-only', '--no-renames', '--cc'])
+    .split('\x01').filter(Boolean).map((c) => { const [t, ...fs] = c.split('\n'); return { t: Number(t), files: fs.filter(Boolean) }; }));
+  const matcher = (p) => { // git's pathspecs: plain (a file, a folder, or * across folders) or :(glob) (* within one, ** across)
+    const glob = p.startsWith(':(glob)'), r = toRepo(glob ? p.slice(7) : p);
+    if (/[*?[]/.test(r)) {
+      const re = new RegExp(`^${r.replace(/[.+^${}()|\\]/g, '\\$&').replace(/\*\*\/?|\*/g, (m) => (glob && m === '*' ? '[^/]*' : '.*')).replace(/\?/g, '[^/]')}$`);
+      return (f) => re.test(f);
+    }
+    const d = r === '.' ? '' : `${r.replace(/\/$/, '')}/`;
+    return (f) => f === r || f.startsWith(d);
+  };
   const clock = (paths) => {
     const k = paths.join('\0');
     if (!cache.has(k)) {
-      try { cache.set(k, run(['status', '--porcelain', '--', ...paths]).trim() ? now : Number(run(['log', '-1', '--format=%ct', '--', ...paths]).trim()) || null); }
-      catch { cache.set(k, null); }
+      try {
+        const ms = paths.map(matcher), hit = (f) => ms.some((m) => m(f));
+        let t = [...changed().keys()].some(hit) ? now : commits().find((c) => c.files.some(hit))?.t ?? null;
+        if (t == null && commits().length >= DEPTH) t = Number(run(['log', '-1', '--format=%ct', '--', ...paths]).trim()) || null; // older than the walk
+        cache.set(k, t);
+      } catch { cache.set(k, null); }
     }
     return cache.get(k);
   };
@@ -507,10 +536,10 @@ function gitClock(cfg) {
     const k = `${file}\0${start}\0${end}`;
     if (!cache.has(k)) {
       try {
-        const st = run(['status', '--porcelain', '--', file]);
+        const st = changed().get(toRepo(file)) || '';
         let t = null;
-        if (/^\?\?/.test(st)) t = now;
-        else if (st.trim()) {
+        if (st === '??') t = now;
+        else if (st) {
           for (const h of run(['diff', '-U0', 'HEAD', '--', file]).matchAll(/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/gm)) {
             const a = Number(h[1]), b = a + Math.max(Number(h[2] ?? 1), 1) - 1;
             if (a <= end && b >= start) { t = now; break; }
