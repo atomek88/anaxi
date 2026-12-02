@@ -54,7 +54,7 @@
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ▤ **Doctor: is Anaxi set up right on this machine?** its design changed in 1 commit since plan "portable" was made (86b1038): re-read the plan's open tasks against it, then anaxi-check plan reread portable
 - ▤ **Init on a project that already has docs, and code roots suggested** its design changed in 2 commits since plan "portable" was made (86b1038): re-read the plan's open tasks against it, then anaxi-check plan reread portable
-- ▤ **Installing Anaxi on every machine** its design changed in 1 commit since plan "portable" was made (86b1038): re-read the plan's open tasks against it, then anaxi-check plan reread portable
+- ▤ **Installing Anaxi on every machine** its design changed in 2 commits since plan "portable" was made (86b1038): re-read the plan's open tasks against it, then anaxi-check plan reread portable
 - ▤ **Version pin: a project says which Anaxi it needs** every slice of plan "portable" is done, but its finish gate "🛑 gate release: `bash tools/release.sh 0.14.0` checks pass (selftest, example CI, plugin validation)" isn't ticked: run it, and tick it when it passes
 - ▤ **Version pin: a project says which Anaxi it needs** its design changed in 1 commit since plan "portable" was made (86b1038): re-read the plan's open tasks against it, then anaxi-check plan reread portable
 

@@ -3,11 +3,31 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
-## 0.13.1 · 2026-12-01
+## 0.14 · 2026-12-01
 
+Anaxi on many projects and machines (a laptop, a Mac mini, repos kept on a NAS), and what Carpe Diem's 0.13 migration
+found. Nothing new blocks.
+
+- plugin · `anaxi-check doctor` and `/anaxi:doctor` (@doctor): Node, every copy of Anaxi the hook or CI could use and
+  its version, the project's pin, settings, the hook, code roots, speed and the disk, each `!` or ✗ with its fix;
+  exit 1 when broken · each of these failed silently on a new machine, and finding which took longer than fixing it
+- settings · `"anaxi": ">=0.14"` in `anaxi.json` (@version-pin): an older copy is N39, said first by status, check
+  and nudges; it warns and never blocks; init writes the pin · an old copy misreads newer marks without saying so
+- plugin · `/anaxi:init` on a project that already has `anaxi.json` keeps its docs and only installs the hook; a
+  hook with Anaxi's lines but no markers is never rewritten (@init-existing) · on Carpe Diem init would have added
+  `docs/design/` and overwritten a hand-edited hook, dropping the project's own check
+- checker · `anaxi-check roots [--write]` suggests `code.roots` and `code.ignore` from git's files; init prints the
+  suggestion and the agent writes it when the person agrees (@init-existing) · roots were the one setting left to
+  write by hand
+- checker · the git clock reads git once per project (one `git status`, one `git log` walk) instead of per item, and
+  skips the line-range log where a file is older than the code · Carpe Diem's status took 14 s, past the hooks' 10 s;
+  now 3.5 s, with the same nudges
 - plugin · `plan close` leaves an item whose slice gates aren't ticked, and keeps the plan active while an item is
-  left or a Finish gate isn't ticked (it said `status: done` whatever it closed) · on Carpe Diem it would have closed a
-  plan whose device gates hadn't run
+  left or a Finish gate isn't ticked (it said `status: done` whatever it closed) · on Carpe Diem it would have closed
+  a plan whose device gates hadn't run
+- docs · QUICKSTART "Every machine": a released plugin everywhere but the machine Anaxi is developed on, working
+  copies on local disk with the NAS as the git remote, CI pinned to a tag, then `/anaxi:doctor` (@install)
+- checker · project-level nudges print under "The project", not "Untagged headings"
 
 ## 0.13 · 2026-12-01
 
