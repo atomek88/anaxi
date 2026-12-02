@@ -197,7 +197,8 @@ Then, in any project, `/anaxi:init [--profile P] [--stage S] [--docs DIR]`. The 
 | `/anaxi:assess <file or @id>` | checker nudges plus the skill's read of the content: what's missing, or "enough" |
 | `/anaxi:gate @id` | ready to build or not, and why |
 | `/anaxi:plan [@id …]` | a build plan for ready items, beside the design: the order, slices, test-first tasks and gate breakpoints, ticked as the code lands (`anaxi-check plan new` writes the skeleton). Claude also uses it on its own when asked to plan or break down work |
-| `/anaxi:init` | `anaxi-init.sh --plugin`: settings, questions, `@stack`, the git hook; nothing vendored |
+| `/anaxi:init` | `anaxi-init.sh --plugin`: settings, questions, `@stack`, the git hook, the code roots (asked); on a project with `anaxi.json`, only the hook and the roots; nothing vendored |
+| `/anaxi:doctor` | is Anaxi set up right here: Node, the copy and its version, the project's pin, the hook, code roots, speed, disk; each with its fix |
 | `/anaxi:watch` | the reader (§4.3), in the background; prints its URL |
 | MCP server `anaxi` | `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_uses`, `anaxi_related`, `anaxi_for_file`, `anaxi_index` for any agent in the session |
 | hook: session start | in a project with `anaxi.json`, gives Claude the status table. Off: `"hooks": {"sessionStart": false}` |
@@ -218,6 +219,8 @@ commit. CI has no plugin: set `ANAXI_HOME` to a checkout of this repo, or vendor
 | **releasing** | `tools/release.sh 0.9.0 [--push]`: needs a CHANGELOG entry; runs the self-test, the example's CI and plugin validation, sets the version, commits and tags `anaxi--v0.9.0` |
 
 Project docs never need migrating: the plugin only reads them, and new marks and settings are always optional.
+On several machines: [QUICKSTART.md, Every machine](QUICKSTART.md#1-set-up-once); `anaxi-check doctor` says what's
+missing on each.
 
 ### 5.2 Vendored, without the plugin
 

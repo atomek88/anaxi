@@ -37,7 +37,9 @@ profile (`PROFILES.md §1`). Item fields (`profile:`, `target:`, `skip:`, `focus
 
 If they're installed (`node <method>/tools/anaxi-check.mjs`; see `tools/SPEC.md`), use them for everything
 structural: finding items, targets and caps, gaps, blocked items, `later:` triggers, checklists,
-the question set, the index. Do the semantic checks yourself (N05, N07, N08, N12, N16, N17).
+the question set, the index. Do the semantic checks yourself (N05, N07, N08, N12, N16, N17). When something about the
+setup looks wrong (the hook skips itself, an old version, N39, slow hooks), run `anaxi-check doctor` first: it says
+what's wrong on this machine and the fix for each.
 
 **Without the scripts**, find the items by hand. Items can be declared four ways (`FORMAT.md §1`), so search for
 all of them:

@@ -35,6 +35,23 @@ tools/hooks` once (init prints it). Nothing else outside the design folder chang
 root. Nothing is copied into the project: the plugin brings the skill, the
 checker and the commands (`/anaxi:status`, `/anaxi:assess`, `/anaxi:gate`). Updating: [TOOLING.md §5](TOOLING.md#5-installing).
 
+A project that already has Anaxi docs (an `anaxi.json` anywhere) keeps them: `/anaxi:init` only installs the hook,
+never rewrites one you edited, and suggests `code.roots` from the code it finds, which it writes when you agree.
+
+**Every machine.** On each computer you work on (a laptop, a Mac mini, …):
+1. Install the plugin with the two commands above. It's a released copy that changes only when you update it:
+   `claude plugin marketplace update anaxi && claude plugin update anaxi@anaxi`, then restart Claude Code. Link your
+   working copy of Anaxi instead ([TOOLING.md §5.1](TOOLING.md#51-the-claude-code-plugin-recommended)) only on the
+   machine where you change Anaxi itself; anywhere else, every unfinished edit would go live in every project.
+2. Keep each project's working copy on that machine's own disk. A NAS is a good git remote (`git remote add nas
+   /Volumes/nas/git/project.git`, or `ssh://nas/…`), not a folder to work in: git over a network share is slow, and
+   the hooks give up after 10 seconds.
+3. In a project, run `/anaxi:doctor` (or `anaxi-check doctor` from a shell). It
+   checks Node, which copy of Anaxi runs and its version, the version the project asks for (`"anaxi": ">=0.14"` in
+   `anaxi.json`, which init writes), the hook, the code roots, the speed and the disk, and gives the fix for each.
+4. CI has no plugin: check out `atomek88/anaxi` at the tag `anaxi--vX.Y.Z` and set `ANAXI_HOME` to it, or vendor a
+   copy (below). Pinning a tag means CI changes only when you move it.
+
 **Without Claude Code** (other agents, or CI): one script copies the method into the project.
 
 ```bash
