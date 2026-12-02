@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [cli, portability, living-docs]
 uses: ["@init", "@code-roots", "@shared-hook", "@version-pin"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/anaxi-init.sh, ../../../tools/lib/roots.mjs, ../../../tools/anaxi-check.mjs, ../../../skills/init/SKILL.md]
 ---
 # Init on a project that already has docs, and code roots suggested

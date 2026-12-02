@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [cli, portability]
 uses: ["@check", "@version-pin", "@code-roots", "@shared-hook"]
 focus: now
-built: no
+built: yes (2026-12-01)
 code: [../../../tools/lib/doctor.mjs, ../../../tools/anaxi-check.mjs]
 ---
 # Doctor: is Anaxi set up right on this machine?
