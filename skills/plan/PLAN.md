@@ -49,7 +49,7 @@ Critical path: @a → @b → @d · parallel lanes: 2
 - [ ] 🛑 gate e2e: <the flow, for real: `npx playwright test <spec>`, or a simulator/device run>
 - [ ] 🛑 gate deploy: <staging or a flag; what to watch> (needs `STAGING_URL`)
 
-Then `anaxi-check plan close <name>` sets built: yes on every verified item.
+Then `anaxi-check plan close <name>` sets built: yes on every verified item whose gates are ticked.
 
 ## Risks
 

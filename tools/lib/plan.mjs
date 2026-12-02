@@ -294,7 +294,7 @@ export function skeleton(model, items, { name, title, gate, date = today() } = {
   L.push('', '## Finish', '');
   for (const [k, v] of finish) L.push(`- [ ] 🛑 gate ${k}: \`${v}\``);
   if (!finish.length) L.push('- [ ] 🛑 gate: <the end-to-end check: e2e in a browser, a device run, a staging deploy>');
-  L.push('', `Then \`anaxi-check plan close ${name}\` sets built: yes on every verified item.`);
+  L.push('', `Then \`anaxi-check plan close ${name}\` sets built: yes on every verified item whose gates are ticked.`);
   L.push('', '## Found on the way', '', '<!-- ↩ design @id: what changes the design (proposed on the item\'s own unchecked line) -->', '');
   return { name, made, rel: path.posix.join(planDir(cfg), `${date}-${name}.md`), text: L.join('\n') };
 }

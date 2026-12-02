@@ -63,8 +63,10 @@ fi
 # 2. settings, questions, the stack, a place for features
 # the settings live in the docs folder, so everything Anaxi adds is in one place (found from the repo root)
 if [ -e anaxi.json ] && [ "$DOCS" != "." ]; then say "kept     anaxi.json (already at the root; it stays the project's settings)"
-else put "$DOCS/anaxi.json" <<EOF
+else PIN="$(node -e "const v=require('$METHOD/.claude-plugin/plugin.json').version.split('.');console.log('>='+v[0]+'.'+v[1])" 2>/dev/null || echo '>=0.0')"
+put "$DOCS/anaxi.json" <<EOF
 {
+  "anaxi": "$PIN",
   "profile": "$PROFILE",
   "stage": "$STAGE",
   "docs": ["**/*.md"],

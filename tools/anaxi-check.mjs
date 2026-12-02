@@ -32,6 +32,7 @@ import { openDecisions, decidedReport, decide, gitName, pendingAnswers } from '.
 import { transition, setField } from './lib/lifecycle.mjs';
 import { context, outline } from './lib/read.mjs';
 import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan.mjs';
+import { VERSION, versionAt, satisfies, pinFor, HOME as ANAXI_HOME_DIR } from './lib/version.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
@@ -124,7 +125,7 @@ function printNudges(list) {
     if (it) {
       console.log(`\n${icon(it.status)}  ${bold(name(it))}  ${it.title}`);
       console.log(dim(`    ${it.file}:${it.line} · depth ${depthText(it)} · target ${targetText(it)}${it.risk ? ` · risk ${it.risk.join('·')}` : ''}${it.parts ? ` · parts in ${[...new Set(it.parts.map((p) => p.file))].join(', ')}` : ''}`));
-    } else console.log(`\n${bold('Untagged headings')}`);
+    } else console.log(`\n${bold(g.list.every((n) => n.code === 'N13') ? 'Untagged headings' : 'The project')}`);
     for (const n of g.list) {
       const word = n.code === 'N02' && n.severity === 'info' ? (n.uses ? 'waits on' : 'waited on') : LABEL[n.code] || n.code;
       const label = (SEV[n.severity] || dim)(pad(word, 11));
@@ -159,6 +160,7 @@ switch (cmd) {
       break;
     }
     console.log(header());
+    for (const n of model.nudges.filter((x) => x.code === 'N39')) console.log(yellow(`⚠️ ${n.message} (N39)`)); // @version-pin
     console.log(stageLine(model));
     if (planLine(model)) console.log(planLine(model));
     const B = usesBuilt(model.all);
@@ -292,11 +294,12 @@ switch (cmd) {
   }
 
   case 'check': {
-    if (flag('json')) { json({ format: 'anaxi/1', errors: model.errors, warnings: model.warnings, unmapped: unmapped(model) }); process.exitCode = model.errors.length ? 2 : 0; break; }
+    if (flag('json')) { json({ format: 'anaxi/1', version: VERSION, errors: model.errors, warnings: model.warnings, unmapped: unmapped(model), pin: model.nudges.find((n) => n.code === 'N39') || null }); process.exitCode = model.errors.length ? 2 : 0; break; }
     for (const e of model.errors) console.log(`error   ${e}`);
-    for (const w of model.warnings) console.log(`warning ${w}`);
+    const old = model.nudges.filter((n) => n.code === 'N39'); // @version-pin
+    for (const w of [...old.map((n) => `${n.message} (N39)`), ...model.warnings]) console.log(`warning ${w}`);
     for (const it of model.items) if (it.depth && lv(it.depth) < 0) console.log(`error   ${it.file}:${it.line}: bad depth`);
-    if (!model.errors.length && !model.warnings.length) console.log(`ok · ${header()}`);
+    if (!model.errors.length && !model.warnings.length && !old.length) console.log(`ok · ${header()}`);
     process.exitCode = model.errors.length ? 2 : 0;
     break;
   }

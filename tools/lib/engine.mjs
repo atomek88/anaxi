@@ -7,11 +7,12 @@ import { parseFile, SECTION_NAMES, slug, sectionByName } from './parse.mjs';
 import { questionSet, questionsFor } from './questions.mjs';
 import { blocks } from './read.mjs';
 import { readPlans, itemProgress, planNudges, buildOf, bookkeeping, bookkeepingCommit } from './plan.mjs';
+import { VERSION, satisfies } from './version.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
-const ORDER = ['N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
+const ORDER = ['N39', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
   'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N04'];
 
 /**
@@ -304,6 +305,11 @@ function nudges(model) {
   planNudges(model, add);
   const chat = items.reduce((n, it) => n + it.checklist.filter((q) => !q.checked && chatAnswer(q.answer)).length, 0); // @chat-answers
   if (chat) add('N37', 'info', null, `${chat} answer${chat > 1 ? 's' : ''} given in the chat wait${chat > 1 ? '' : 's'} to be recorded: run anaxi-check decide --pending --accept (the agent does), then commit`);
+  if (cfg.anaxi != null) { // @version-pin
+    const ok = satisfies(VERSION, cfg.anaxi);
+    if (!ok) add('N39', 'warn', null, ok === null ? `anaxi.json's "anaxi": "${cfg.anaxi}" isn't a version range Anaxi reads: use ">=X.Y" or an exact "X.Y.Z"`
+      : `this project expects Anaxi ${cfg.anaxi}, and this is ${VERSION}: update it (/plugin marketplace update anaxi, then restart Claude Code; or replace tools/anaxi)`, { range: cfg.anaxi, version: VERSION });
+  }
   const un = unmapped(model); // @code-roots
   if (un.length) add('N33', cfg.code?.unmapped === 'block' ? 'block' : 'warn', null, `${un.length} file${un.length > 1 ? 's' : ''} under the code roots belong${un.length > 1 ? '' : 's'} to no item: ${un.slice(0, 3).join(', ')}${un.length > 3 ? ' …' : ''}; add them to the code: of the item they implement, or to code.ignore`, { files: un });
   const words = cfg.nudges.untaggedWords ?? 80;
@@ -312,7 +318,9 @@ function nudges(model) {
     if (u.words > words && !archived(u.file)) add('N13', 'info', null, `"${u.heading}" (${u.file}:${u.line}) has ${u.words} words and no tag`, { file: u.file, line: u.line, title: u.heading });
   }
   const pos = new Map([...items, ...model.inactive].map((it, i) => [it.key, i]));
-  return out.sort((a, b) => (pos.get(a.item) ?? 1e9) - (pos.get(b.item) ?? 1e9) || ORDER.indexOf(a.code) - ORDER.indexOf(b.code));
+  // project-level nudges sort last, but an old copy (N39) is said first
+  const rank = (n) => (n.code === 'N39' ? -1 : pos.get(n.item) ?? 1e9);
+  return out.sort((a, b) => rank(a) - rank(b) || ORDER.indexOf(a.code) - ORDER.indexOf(b.code));
 }
 
 const name = (it) => it.id || `"${it.title}"`;
@@ -715,7 +723,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
   const nud = model.nudges.filter((n) => n.code !== 'N04' && !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));

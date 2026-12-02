@@ -10,6 +10,7 @@ import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine
 import { decidedReport, openDecisions, answerLine, chatAnswer } from './lib/decisions.mjs';
 import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
 import { transition } from './lib/lifecycle.mjs';
+import { VERSION, satisfies } from './lib/version.mjs';
 import { blocks, visible, words, context, outline, walkSteps } from './lib/read.mjs';
 import { spawn, execFileSync } from 'node:child_process';
 
@@ -672,6 +673,22 @@ execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), sh2, '--no-vendor', '--n
 const sh2h = fs.readFileSync(path.join(sh2, '.hooks', 'pre-commit'), 'utf8');
 ok(/^#!\/bin\/sh\necho mine\n/.test(sh2h) && (sh2h.match(/# >>> anaxi/g) || []).length === 1 && shg(['config', 'core.hooksPath'], sh2).trim() === '.hooks', 'shared-hook: a project\'s own hook keeps its lines, and gets one marked Anaxi block, even when init runs twice');
 fs.rmSync(sh, { recursive: true }); fs.rmSync(sh2, { recursive: true });
+
+// version pin (@version-pin): N39 when the running copy doesn't meet anaxi.json's range; init writes the pin
+ok(satisfies('0.14.2', '>=0.14') && !satisfies('0.13.9', '>=0.14') && satisfies('0.14.0', '0.14.0') && !satisfies('0.14.1', '0.14') && satisfies('1.0.0', '>=0.14.3') && satisfies('1.0.0', 'x') === null, 'version-pin: >=X.Y[.Z] and exact X.Y.Z; anything else is unreadable');
+const vp = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const vcli = (...a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', vp], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `${e.stdout}${e.stderr}`; } };
+fs.writeFileSync(path.join(vp, 'a.md'), `---\nanaxi: "@a"\ndepth: D0\nrisk: 0·0·0·0\n---\n# A\n**Why.** ${ten}\n`);
+fs.writeFileSync(path.join(vp, 'anaxi.json'), '{ "anaxi": ">=99.0" }');
+const vm = evaluate(loadConfig(vp)), v39 = vm.nudges.find((n) => n.code === 'N39');
+ok(v39 && vm.nudges[0] === v39 && v39.message.includes('>=99.0') && v39.message.includes(VERSION) && /marketplace update/.test(v39.message), `version-pin: an unmet pin is N39, first, naming both versions and how to update (${v39?.message})`);
+ok(/warning this project expects Anaxi >=99\.0/.test(vcli('check')) && /N39/.test(vcli('nudges')) && /⚠️ this project expects/.test(vcli('status')), 'version-pin: check, nudges and status all say it');
+fs.writeFileSync(path.join(vp, 'anaxi.json'), '{ "anaxi": ">=0.1" }');
+ok(!evaluate(loadConfig(vp)).nudges.some((n) => n.code === 'N39'), 'version-pin: a met pin says nothing');
+const vi = path.join(vp, 'new');
+execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), vi, '--no-vendor', '--no-skill', '--no-hook'], { encoding: 'utf8' });
+ok(JSON.parse(fs.readFileSync(path.join(vi, 'docs', 'design', 'anaxi.json'), 'utf8')).anaxi === `>=${VERSION.split('.').slice(0, 2).join('.')}`, 'version-pin: init writes >=major.minor of the copy that set it up');
+fs.rmSync(vp, { recursive: true });
 
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);
