@@ -142,6 +142,28 @@ Next: answer D3.contracts and D3.failure; leave RRULEs in later:.
    hand.
 7. When the effective target is reached with nothing open, say **enough** (N04) and stop.
 
+### 5.0 Draft first, ask once (@infer, @decision-round)
+
+Don't ask a person question by question, and don't ask what the project already says.
+1. `anaxi-check infer @id` gives the item's open questions, the project's decisions (`"project"`, default `@stack`)
+   and the evidence: its code, tests, the README. Read what you need of it.
+2. Write a proposal on **every** open question: `→ proposed: <answer> (from <path or @id>)`. Where a project
+   decision answers it, say so: `per @stack: <answer>`. Anyone's questions (D2+) you may answer outright instead.
+   Leave a question without a proposal only when nothing points to an answer, and say why.
+3. Show the person **one scenario**: a short paragraph of how the item behaves that carries the proposals ("When X
+   happens it does Y; if Z fails it does W"), plus a numbered line for any proposal that doesn't fit in it. Ask for
+   yes, or corrections.
+4. On their reply: change any proposal they corrected, then record it in one command, with their words verbatim:
+   `anaxi-check heard @id all --said "<their words>" --record` (or a selection: `1,3-5`, `all,-3`). Write the
+   confirmed scenario into the item, under the level it answers, with `(confirmed by <name> <day>)`. Tell them
+   what you recorded.
+5. **Across items, use a round**: `anaxi-check round` puts every proposal on one sheet, numbered, the project's
+   choices first. Show it as printed; settle the project entries first when others lean on them. Record the reply
+   with `anaxi-check heard --round "<numbers>" --said "<their words>" --record`; an answer they changed ("3:
+   Postgres") is your edit to that proposal first.
+
+The line it keeps: a proposal is never an answer. A why or a what is ticked only from the person's words.
+
 ### 5.1 Read before building
 
 To answer a question about an item, start with `anaxi_outline` (or `anaxi-check outline @id`): every section with
@@ -202,6 +224,16 @@ design), write the missing levels from what the code actually does, and say whic
   and retired items left out unless asked for history. Assemble it
   yourself (`anaxi-render` isn't built yet) and say so.
 - Prefer pointing people (and yourself) at the docs and the index over generating a copy.
+
+### 7.1 Upkeep (@reverify)
+
+After a change, and before saying a task is done, run `anaxi-check upkeep --write`. It regenerates a stale index and
+records answers given in the chat, then lists the rest in two: **for the agent** (unmapped files, `code:` paths that
+moved, code built ahead of its design, a design changed after the code, a slice to verify, a plan to close,
+references to fix, D2+ questions with no proposal) and **for the person** (decisions). Do the agent's list without
+asking; it's routine. A fix that changes behaviour or decides something isn't routine: it goes to the person as a
+proposal. Bring the person's list as one round (5.0), not a question at a time. To map a project's code into items,
+`/anaxi:adopt`.
 
 ### 8. Improve the questions
 

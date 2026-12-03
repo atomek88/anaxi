@@ -2,7 +2,7 @@
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const CODE = new Set('ts tsx mts cts js jsx mjs cjs py go rs swift kt kts java scala rb php cs fs c cc cpp cxx h hh hpp m mm dart vue svelte astro ex exs erl clj lua r jl zig sql sh bash zsh ps1 tf proto graphql'.split(' '));
+export const CODE = new Set('ts tsx mts cts js jsx mjs cjs py go rs swift kt kts java scala rb php cs fs c cc cpp cxx h hh hpp m mm dart vue svelte astro ex exs erl clj lua r jl zig sql sh bash zsh ps1 tf proto graphql'.split(' '));
 const TEST = /^(tests?|__tests__|specs?|e2e|.+Tests|.+_test)$/;
 const SKIP = /^(node_modules|vendor|third_party|Pods|Carthage|build|dist|out|target|archive|docs?|documentation|examples?|explore|prototypes?|samples?)$/; // not the project's own source
 const glob = (t) => (/.+Tests$/.test(t) ? '**/*Tests/**' : /.+_test$/.test(t) ? '**/*_test/**' : `**/${t}/**`);

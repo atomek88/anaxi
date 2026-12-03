@@ -729,5 +729,51 @@ const iehook = execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), ie, '--pl
 ok(/node mine\.mjs/.test(fs.readFileSync(path.join(ie, 'tools', 'hooks', 'pre-commit'), 'utf8')) && /kept .*not truth --staged/.test(iehook), 'init-existing: a hook with Anaxi\'s lines but no markers is never rewritten, and init says what it lacks');
 fs.rmSync(ie, { recursive: true });
 
+// 0.15: draft first (@infer), decision rounds (@decision-round), upkeep (@reverify), coverage (@adopt)
+const sm = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
+const smenv = { ...process.env, GIT_AUTHOR_NAME: 'Tess', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 'Tess', GIT_COMMITTER_EMAIL: 't@t' };
+execFileSync('git', ['init', '-q'], { cwd: sm }); execFileSync('git', ['config', 'user.name', 'Tess'], { cwd: sm });
+const smw = (f, t) => { fs.mkdirSync(path.join(sm, path.dirname(f)), { recursive: true }); fs.writeFileSync(path.join(sm, f), t); };
+smw('anaxi.json', JSON.stringify({ code: { roots: ['src'], ignore: ['**/tests/**'] } }));
+smw('shared/stack.md', `---\nanaxi: "@stack"\ndepth: D1\nrisk: 0·0·0·0\n---\n# Stack\n**Why.** ${ten}\n**What.** TypeScript on Node, SQLite for storage. ${ten}\n- [x] D1 · (decide: person) Which store? → decided: Tess 2026-12-01: SQLite\n`);
+const smx = `---\nanaxi: "@x"\ndepth: D0\nrisk: 1·1·1·1\ncode: [../src/x.ts]\n---\n# X\n**Why.** ${ten}\n## Questions\n- [ ] D1 · (decide: person) Who is it for? → proposed: solo users (from README.md)\n- [ ] D2 · Which database? → proposed: per @stack: SQLite\n- [ ] D2 · Retry policy?\n`;
+smw('docs/x.md', smx);
+smw('docs/z.md', `---\nanaxi: "@z"\ndepth: D0\nrisk: 1·1·1·1\n---\n# Z\n**Why.** ${ten}\n- [ ] D1 · (decide: person) Should the screen show a badge? → proposed: yes\n- [ ] D2 · Log format? → proposed: JSON lines\n`);
+smw('src/x.ts', '// The x module: does the x thing for everyone.\nexport const x = 1;\n');
+smw('src/y/y.ts', 'export const y = 1;\n'); smw('src/tests/x.test.ts', 'x\n'); smw('README.md', '# R\n');
+execFileSync('git', ['add', '-A'], { cwd: sm }); execFileSync('git', ['commit', '-qm', 'i'], { cwd: sm, env: smenv });
+const smcli = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', sm], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+const smi = JSON.parse(smcli('infer', '@x', '--json').out);
+ok(smi.open.length === 3 && smi.open[0].decideBy === 'person' && smi.project[0]?.id === '@stack' && smi.project[0].answers[0].answer === 'SQLite' && smi.evidence.code[0]?.path === 'src/x.ts' && /x module/.test(smi.evidence.code[0].about) && smi.evidence.readme === 'README.md', `infer: open questions, project decisions and evidence (${JSON.stringify(smi).slice(0, 300)})`);
+ok(smcli('heard', '@x', 'all').code === 2 && smcli('heard', '@x', '3', '--said', 'ok').code === 2, 'infer: heard needs the words, and refuses a question with no proposal');
+const smd = smcli('heard', '@x', 'all', '--said', 'yes to both', '--dry-run');
+ok(smd.code === 0 && /answered in chat: Tess/.test(smd.out) && fs.readFileSync(path.join(sm, 'docs/x.md'), 'utf8') === smx, 'infer: heard --dry-run shows the lines and writes nothing');
+// the round: project first, numbered, kept in the git folder; answered after the lines moved
+const smr = JSON.parse(smcli('round', '--json').out);
+ok(smr.entries.length === 4 && smr.entries[0].theme === 'project' && smr.entries[0].item === '@x' && smr.entries[0].q === 2 && smr.unproposed.length === 1 && fs.existsSync(path.join(sm, '.git', 'anaxi-round.json')), `round: four entries, the project's first, one with no proposal (${smr.entries.map((e) => `${e.n}:${e.theme}:${e.item}#${e.q}`).join(' ')})`);
+const two = smr.entries[1];
+smw('docs/z.md', fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8').replace('# Z\n', '# Z\n\nA line that moves the questions down.\n'));
+const smh = smcli('heard', '--round', 'all,-2', '--said', 'accept all except 2', '--record');
+const smxt = fs.readFileSync(path.join(sm, 'docs/x.md'), 'utf8') + fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8');
+ok(smh.code === 0 && (smxt.match(/\(in chat\): [^;]+; said: "accept all except 2"/g) || []).length === 3 && smxt.includes(`- [ ] ${two.level} · ${two.decideBy === 'person' ? '(decide: person) ' : ''}${two.text}`), `round: heard --round all,-2 records all but entry 2, after a line moved (${smh.out.split('\n').slice(-2).join(' ')})`);
+const smbb = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: sm, tool_name: 'Bash', tool_input: { command: 'node tools/anaxi-check.mjs heard --round all --said "yes" --record' } }) });
+ok(!/"deny"/.test(smbb), 'infer: the hook lets the agent record the person\'s reply with heard');
+// upkeep: a stale index and a chat answer fixed; an unmapped file for the agent; the open decision for the person
+smw('INDEX.md', 'old\n');
+const smz = fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8').replace(/(\[ \] [^\n]*?→ proposed: [^\n]*)/, '$1 → answered in chat: Tess 2026-12-02: "yes"');
+smw('docs/z.md', smz);
+const smu0 = JSON.parse(smcli('upkeep', '--json').out);
+ok(smu0.fixed.some((f) => f.code === 'N37' && !f.done) && smu0.fixed.some((f) => f.code === 'index' && !f.done) && smu0.agent.some((a) => a.code === 'N33') && smu0.agent.some((a) => a.code === 'infer') && fs.readFileSync(path.join(sm, 'INDEX.md'), 'utf8') === 'old\n', `upkeep: without --write it lists and changes nothing (${JSON.stringify(smu0).slice(0, 400)})`);
+const smu = JSON.parse(smcli('upkeep', '--write', '--json').out);
+ok(smu.fixed.find((f) => f.code === 'N37')?.done && fs.readFileSync(path.join(sm, 'INDEX.md'), 'utf8') !== 'old\n' && !/answered in chat/.test(fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8')) && smcli('index', '--check').code === 0, `upkeep --write records the chat answer and regenerates the index (${JSON.stringify(smu.fixed)})`);
+ok(/^upkeep: \d+ routine for the agent · \d+ for the person/m.test(smcli('status', '--upkeep').out), 'upkeep: status --upkeep gives the hook its line');
+// coverage
+const smc = JSON.parse(smcli('coverage', '--json').out);
+ok(smc.total === 2 && smc.covered === 1 && smc.folders.length === 1 && smc.folders[0].folder === 'src/y' && smc.folders[0].nearest[0] === '@x' && !smc.suggested, `coverage: covered/total, the uncovered folder, tests ignored (${JSON.stringify(smc)})`);
+ok(smcli('coverage', '--since', 'nope').code === 2 && JSON.parse(smcli('coverage', '--since', 'HEAD', '--json').out).total === 0, 'coverage: --since keeps only files added since a commit');
+smw('docs/x.md', fs.readFileSync(path.join(sm, 'docs/x.md'), 'utf8').replace('code: [../src/x.ts]', 'code: [../src/x.ts]\nsource: code'));
+ok(JSON.parse(smcli('status', '--json').out).items.find((i) => i.id === '@x').source === 'code', 'adopt: source: code is read and shown');
+fs.rmSync(sm, { recursive: true });
+
 console.log(fails ? `${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

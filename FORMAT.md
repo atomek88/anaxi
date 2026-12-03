@@ -75,6 +75,8 @@ was last checked against the design,
 `built: yes (2026-10-30)`; when the design changes after both the code and that day, the checker warns (N23).
 Tasks, estimates and who's doing them stay in your tracker. The checkboxes in an item's question list (§5) mean
 "answered", never "built".
+An item drafted from existing code, rather than designed first, carries `source: code` (@adopt): its why and what
+are proposals until a person answers them. It changes no nudge.
 
 ```markdown
 ---

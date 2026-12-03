@@ -20,7 +20,7 @@ export const SECTION_NAMES = {
 };
 
 export const KNOWN_FIELDS = new Set(['anaxi', 'depth', 'risk', 'target', 'about', 'uses', 'open', 'skip', 'caveats',
-  'later', 'focus', 'profile', 'part-of', 'parts', 'built', 'code', 'superseded-by', 'supersedes', 'retired', 'archived-from']);
+  'later', 'focus', 'profile', 'part-of', 'parts', 'built', 'code', 'superseded-by', 'supersedes', 'retired', 'archived-from', 'source']);
 
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -111,6 +111,7 @@ export function normalizeFields(raw, errs, where) {
         else f.focus = val;
         break;
       case 'profile': f.profile = val; break;
+      case 'source': f.source = String(val).trim(); break; // `source: code`: drafted from the code (@adopt)
       case 'part-of': f.partOf = String(val).replace(/^@?/, '@'); break;
       case 'parts': // detail kept elsewhere, listed from the item's side: `path#anchor (D3)` or `[text](path#anchor) (D3)`
         f.partRefs = asList(val).map((x) => {
@@ -280,7 +281,7 @@ export function parseFile(text, file, names = SECTION_NAMES) {
         const joined = parts.filter(Boolean).join(' · ');
         // a tag line declares an item (depth: or part-of:), or adds fields to a heading that's already one by its badge
         const badged = /`@[A-Za-z][\w-]*`|`D\d[^`]*`/.test(htext);
-        if (/(^|\s)(depth|part-of):/.test(joined) || (badged && /(^|\s)(built|code|uses|risk|about|caveats|later|focus):/.test(joined))) { raw = parseFieldString(joined); declared = 'tag'; consumed = k - 1; }
+        if (/(^|\s)(depth|part-of):/.test(joined) || (badged && /(^|\s)(built|code|uses|risk|about|caveats|later|focus|source):/.test(joined))) { raw = parseFieldString(joined); declared = 'tag'; consumed = k - 1; }
         else if (stack.length && /(^|\s)(superseded-by|retired):/.test(joined)) sectionNote = { text: joined, end: k - 1 };
       } else if (/^<!--\s*anaxi:/.test(lines[j]?.trim() || '')) {
         let k = j, s = '';

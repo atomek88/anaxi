@@ -8,5 +8,16 @@
     "README.md"
   ],
   "shared": "shared",
-  "index": "INDEX.md"
+  "index": "INDEX.md",
+  "code": {
+    "roots": [
+      "../../tools",
+      "../../hooks"
+    ],
+    "ignore": [
+      "../../tools/selftest.mjs",
+      "../../tools/SPEC.md",
+      "../../tools/watch/vendor/**"
+    ]
+  }
 }

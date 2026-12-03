@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // anaxi-check: structural checks for Anaxi-marked docs. Zero dependencies, Node 18+. Spec: tools/SPEC.md.
 //
-//   anaxi-check status    [--focus now|next|later] [--about T] [--json]
+//   anaxi-check status    [--focus now|next|later] [--about T] [--upkeep] [--json]
 //   anaxi-check nudges    [@id | --all] [--diff BASE] [--json]     exit 1 when any nudge blocks
 //   anaxi-check gate      @id                                      exit 0 ready · 1 not ready
 //   anaxi-check questions @id [--level Dn]  |  --repeated  |  --skips
@@ -21,6 +21,11 @@
 //   anaxi-check decide    @id N "answer" | --accept [--as NAME]     record a person's answer (the person runs it)
 //   anaxi-check plan      [--all] [--json]                          build plans and their progress (@plan)
 //   anaxi-check plan new  @a [@b …] [--name NAME] [--dry-run]       write a plan's skeleton from the design
+//   anaxi-check infer     @id [--json]                              what to draft an item's answers from (@infer)
+//   anaxi-check round     [--theme T] [--all] [--json]              every proposal on one numbered sheet (@decision-round)
+//   anaxi-check heard     (@id SEL | --round SEL) --said "words" [--record] [--dry-run]   the person's reply, onto the questions
+//   anaxi-check upkeep    [--write] [--json]                        routine fixes, the agent's list, the person's (@reverify)
+//   anaxi-check coverage  [--since REF] [--json]                    code no item covers, by folder (@adopt)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -35,12 +40,17 @@ import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan
 import { VERSION } from './lib/version.mjs';
 import { doctor } from './lib/doctor.mjs';
 import { suggestRoots } from './lib/roots.mjs';
+import { infer, heard, selection } from './lib/infer.mjs';
+import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
+import { upkeep, upkeepLine } from './lib/upkeep.mjs';
+import { coverage } from './lib/coverage.mjs';
+import { questionsOf } from './lib/decisions.mjs';
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] && !argv[0].startsWith('--') ? argv.shift() : 'status';
 const flag = (n) => argv.includes(`--${n}`);
 const opt = (n) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : undefined; };
-const positional = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--') && !['--json', '--all', '--check', '--path', '--repeated', '--skips', '--small', '--force', '--dry-run', '--history', '--staged', '--accept', '--who', '--open'].includes(argv[i - 1])));
+const positional = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--') && !['--json', '--all', '--check', '--path', '--repeated', '--skips', '--small', '--force', '--dry-run', '--history', '--staged', '--accept', '--who', '--open', '--record', '--write', '--pending', '--if-unset', '--upkeep'].includes(argv[i - 1])));
 
 function die(msg, code = 2) { console.error(`anaxi-check: ${msg}`); process.exit(code); }
 
@@ -70,7 +80,7 @@ const itemJson = (it) => ({
   skip: it.skip, sections: it.sections, lifecycle: it.lifecycle,
   supersededBy: it.supersededBy, supersedes: it.supersedes, retired: it.retired, successor: it.successor?.key || null,
   ...(it.built ? { built: it.built } : {}), ...(it.builtChecked ? { builtChecked: it.builtChecked } : {}), ...(it.code?.length ? { code: it.codePaths } : {}), ...(it.builtParts ? { builtParts: it.builtParts } : {}), ...(it.drift ? { drift: it.drift } : {}),
-  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}), ...(it.build ? { build: it.build } : {}), ...(it.asBuilt?.length ? { asBuilt: it.asBuilt } : {}),
+  ...(it.stage ? { stage: it.stage, highlights: it.highlights } : {}), ...(it.plan ? { plan: { name: it.plan.name, done: it.plan.done, total: it.plan.total } } : {}), ...(it.build ? { build: it.build } : {}), ...(it.asBuilt?.length ? { asBuilt: it.asBuilt } : {}), ...(it.source ? { source: it.source } : {}),
 });
 // "D1 (D4?)": the text shows D1 of a claimed D4 (N05)
 const depthText = (it) => (!it.depth ? '—' : it.depthN < it.claimedN ? `${it.depthN < 0 ? '—' : LV(it.depthN)} (${it.depth}?)` : it.depth);
@@ -165,6 +175,11 @@ switch (cmd) {
     for (const n of model.nudges.filter((x) => x.code === 'N39')) console.log(yellow(`⚠️ ${n.message} (N39)`)); // @version-pin
     console.log(stageLine(model));
     if (planLine(model)) console.log(planLine(model));
+    if (flag('upkeep')) { // the session-start hook, near the top so it isn't cut (@decision-round, @reverify): what's ready to settle, and the routine work
+      const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
+      if (ready) console.log(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);
+      const l = upkeepLine(u); if (l) console.log(l);
+    }
     const B = usesBuilt(model.all);
     console.log(`\n   ${pad('Item', 34)} ${pad('Depth', 8)} ${pad('Target', 12)} ${B ? `${pad('Built', 6)} ` : ''}${pad('Open', 5)} Uses`);
     for (const it of items) {
@@ -560,6 +575,102 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
     break;
   }
 
+  case 'infer': { // @infer: the bundle an agent drafts an item's proposals from
+    const it = find(positional[0]), b = infer(model, it);
+    if (flag('json')) { json(b); break; }
+    console.log(`${bold(name(it))} ${it.title} · ${b.item.file} · depth ${b.item.depth || '—'} of ${b.item.target || targetText(it)}${b.item.source ? ` · source: ${b.item.source}` : ''}`);
+    console.log(`\n${bold(`Open questions (${b.open.length})`)}`);
+    if (!b.open.length) console.log('  none');
+    for (const q of b.open) console.log(`  ${pad(`#${q.n}`, 4)} ${pad(q.level || '·', 3)} ${q.decideBy === 'person' ? '⚑ person' : '· anyone'}  ${q.text}${q.proposal ? `\n${' '.repeat(10)}${dim(`→ proposed: ${q.proposal}`)}` : ''}${q.chat ? `\n${' '.repeat(10)}${dim(`answered in chat: ${q.chat.quote}`)}` : ''}`);
+    console.log(`\n${bold('Project decisions')} ${dim(`("project" in anaxi.json: ${(cfg.project || []).join(', ') || 'none'})`)}`);
+    if (!b.project.length) console.log('  none yet');
+    for (const p of b.project) {
+      console.log(`  ${p.id} ${p.title} · ${p.file}`);
+      for (const a of p.answers) console.log(dim(`    #${a.n} ${a.text} → ${a.answer}`));
+      console.log(wrap(dim(p.text), 4));
+    }
+    console.log(`\n${bold('Evidence')}`);
+    for (const f of b.evidence.code) console.log(`  ${pad(f.path, 44)} ${pad(`${f.lines}`, 5)} ${dim(f.about || '')}`);
+    if (b.evidence.more) console.log(dim(`  … ${b.evidence.more} more files in its code:`));
+    if (!b.evidence.code.length) console.log(dim('  no code yet (code: lists none that git knows)'));
+    if (b.evidence.tests.length) console.log(`  tests: ${b.evidence.tests.join(', ')}`);
+    if (b.evidence.readme) console.log(`  readme: ${b.evidence.readme}`);
+    console.log(cyan(`\n→ Next: write each answer as → proposed: <answer> (from <path or @id>) on its question, answering from the project decisions as "per @stack: …";
+  show the person one scenario that carries them; record their reply: anaxi-check heard ${name(it)} all --said "<their words>" --record`));
+    break;
+  }
+
+  case 'round': { // @decision-round: one numbered sheet, the project's choices first
+    const th = opt('theme');
+    if (th && !THEMES.includes(th)) die(`--theme: one of ${THEMES.join(', ')}`);
+    const r = round(model, { all: flag('all'), theme: th });
+    const file = saveRound(cfg, r);
+    if (flag('json')) { json({ format: 'anaxi/1', saved: file ? path.relative(cfg.root, file) : null, ...r }); break; }
+    if (!r.entries.length) console.log(r.unproposed.length ? 'Nothing ready to settle: no open question has a proposal yet.' : 'Nothing open.');
+    let last = null;
+    for (const e of r.entries) {
+      if (e.theme !== last) { console.log(`\n${bold(e.theme[0].toUpperCase() + e.theme.slice(1))}`); last = e.theme; }
+      console.log(`${pad(`${e.n}.`, 4)} ${e.decideBy === 'person' ? '⚑' : '·'} ${e.item} #${e.q} ${dim(e.level || '')} ${e.text}\n${wrap(`→ ${e.proposal}`, 7)}${e.unblocks.length ? `\n       ${dim(`unblocks ${e.unblocks.join(', ')}`)}` : ''}`);
+    }
+    if (r.unproposed.length) {
+      console.log(`\n${bold('Needs a proposal first')} ${dim('(the agent drafts these: anaxi-check infer @id)')}`);
+      const by = new Map(); for (const q of r.unproposed) by.set(q.item, [...(by.get(q.item) || []), q]);
+      for (const [item, qs] of by) console.log(`  ${item}: ${qs.map((q) => `#${q.q}${q.decideBy === 'person' ? '⚑' : ''}`).join(' ')}`);
+    }
+    if (r.pending) console.log(dim(`\n${r.pending} answered in the chat, waiting to be recorded: anaxi-check upkeep --write`));
+    const proj = r.entries.filter((e) => e.theme === 'project');
+    if (r.entries.length) console.log(cyan(`\n→ Reply: "accept all", or "all except 3 and 7; 3: <your answer>".${proj.length && proj.length < r.entries.length ? ` Settle 1–${proj.length} first: the others lean on them.` : ''}
+  The agent records it: anaxi-check heard --round "<numbers>" --said "<your words>" --record`));
+    if (!file && r.entries.length) console.log(yellow('not a git repo: the numbering isn\'t kept, so heard --round can\'t be used; use heard @id SEL'));
+    break;
+  }
+
+  case 'heard': { // @infer, @decision-round: the person's one reply, written onto each question it settles
+    try {
+      let targets;
+      if (opt('round') != null) {
+        const r = loadRound(model), pick = selection(opt('round'), r.numbers);
+        const gone = pick.filter((n) => !r.targets.has(n));
+        if (gone.length) console.log(yellow(`skipped ${gone.join(', ')}: answered or gone since the round was shown`));
+        targets = pick.filter((n) => r.targets.has(n)).map((n) => r.targets.get(n));
+      } else {
+        const it = find(positional[0]);
+        const have = questionsOf(model, it).filter((q) => !q.checked && !q.chat && q.proposal).map((q) => q.n);
+        if (!positional[1]) die('heard needs which questions: all, 1,3-5 or all,-3');
+        const explicit = /^\d/.test(positional[1]) ? questionsOf(model, it).filter((q) => !q.checked).map((q) => q.n) : have;
+        targets = selection(positional[1], explicit).map((n) => ({ it, n }));
+      }
+      if (!targets.length) { console.log('Nothing selected to record.'); break; }
+      const out = heard(model, targets, { said: opt('said'), who: gitName(cfg.root), record: flag('record'), dryRun: flag('dry-run') });
+      for (const r of out) console.log(`${r.file}:${r.line} (${r.item} #${r.n})\n- ${r.before.trim()}\n+ ${r.after.trim()}\n`);
+      console.log(flag('dry-run') ? dim(`(dry run) ${out.length} to write`) : `${out.length} ${flag('record') ? 'recorded' : 'noted (record them: anaxi-check decide --pending --accept)'}. ${dim('Regenerate the index: anaxi-check index (upkeep --write does it)')}`);
+    } catch (e) { die(e.message, e.code ?? 2); }
+    break;
+  }
+
+  case 'upkeep': { // @reverify: what the tool fixes, what the agent does without asking, what waits on the person
+    const u = upkeep(model, { write: flag('write') });
+    if (flag('json')) { json(u); break; }
+    const line = (x) => `  ${pad(x.code, 6)} ${x.item ? `${x.item} ` : ''}${x.text}`;
+    console.log(bold(`Fixed${flag('write') ? '' : ' (with --write)'}`)); console.log(u.fixed.length ? u.fixed.map(line).join('\n') : dim('  nothing to fix'));
+    console.log(bold('\nFor the agent, without asking')); console.log(u.agent.length ? u.agent.map((x) => wrap(line(x).trim(), 9, 2)).join('\n') : dim('  nothing'));
+    console.log(bold('\nFor the person')); console.log(u.person.length ? u.person.map(line).join('\n') : dim('  nothing waits on a person'));
+    break;
+  }
+
+  case 'coverage': { // @adopt: the code no item covers
+    let c;
+    try { c = coverage(model, { since: opt('since') }); } catch (e) { die(e.message, e.code ?? 2); }
+    if (flag('json')) { json(c); break; }
+    if (!c.roots.length) { console.log('No code found (no code.roots, and none to suggest).'); break; }
+    console.log(`roots: ${c.roots.join(', ')}${c.suggested ? dim(' (suggested: code.roots isn\'t set; anaxi-check roots --write keeps them)') : ''}`);
+    console.log(`covered: ${c.covered} of ${c.total} code files${c.total ? ` (${Math.round((100 * c.covered) / c.total)}%)` : ''}${opt('since') ? ` added since ${opt('since')}` : ''}`);
+    for (const g of c.folders) console.log(`  ${pad(g.folder, 34)} ${pad(`${g.files.length} files`, 9)} ${pad(`${g.lines} lines`, 12)} ${g.nearest.length ? `near ${g.nearest.join(', ')}` : dim('new item?')}`);
+    if (c.stale.length) { console.log('\ncode: that matches nothing'); for (const s of c.stale) console.log(`  ${s.item}: ${s.message}`); }
+    if (c.folders.length) console.log(cyan('\n→ Next: /anaxi:adopt maps them in: files to an existing item\'s code:, or a new item drafted from the code (source: code).'));
+    break;
+  }
+
   default:
-    die(`unknown command "${cmd}". Commands: status, nudges, gate, questions, uses, index, check, new, context, file, outline, gate-files, decisions, decide, plan, truth, supersede, retire, archive, restore, delete`);
+    die(`unknown command "${cmd}". Commands: status, nudges, gate, questions, uses, index, check, new, context, file, outline, gate-files, decisions, decide, plan, truth, roots, doctor, infer, round, heard, upkeep, coverage, supersede, retire, archive, restore, delete`);
 }

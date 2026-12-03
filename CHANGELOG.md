@@ -3,6 +3,25 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
+## 0.15 · 2026-12-02
+
+Fewer questions, decisions where they matter. Most answers are already in the code, the stack or the chat; the agent
+drafts them, and the person answers once.
+
+- plugin · `anaxi-check infer @id` (@infer): an item's open questions, the project's decisions and the evidence (its
+  code, tests, README) in one bundle; the skill drafts a proposal on every question and shows the person one scenario
+  · Anaxi asked question by question, from a blank line, things the project already said
+- checker · `anaxi-check round` (@decision-round): every proposal on one numbered sheet, the project's choices
+  first, then stack, scope, experience; `heard --round "all,-3" --said "…" --record` records the person's one reply,
+  with their words, even after the docs moved · twenty decisions took twenty replies
+- settings · `"project"` (default `["@stack"]`): the decision items every item inherits from (`per @stack: …`)
+- checker · `anaxi-check upkeep [--write]` (@reverify): regenerates a stale index and records chat answers, lists the
+  routine work the agent does without asking and what waits on the person; the session-start hook and the opt-in
+  Stop hook say it in one line · Anaxi saw every change but only reported it
+- plugin · `/anaxi:adopt` and `anaxi-check coverage` (@adopt): the code no item covers, by folder, with the nearest
+  item; the skill maps files to items, drafts new ones from the code (`source: code`) and ends with one round
+- format · `source: code` on an item drafted from the code
+
 ## 0.14 · 2026-12-01
 
 Anaxi on many projects and machines (a laptop, a Mac mini, repos kept on a NAS), and what Carpe Diem's 0.13 migration

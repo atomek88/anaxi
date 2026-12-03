@@ -10,7 +10,7 @@ quiet(async () => {
   const { cwd = process.cwd() } = await input();
   const cfg = await project(cwd);
   if (!cfg || cfg.hooks?.sessionStart === false) return;
-  const out = execFileSync('node', [path.join(PLUGIN_ROOT, 'tools/anaxi-check.mjs'), 'status', '--dir', cwd],
+  const out = execFileSync('node', [path.join(PLUGIN_ROOT, 'tools/anaxi-check.mjs'), 'status', '--upkeep', '--dir', cwd],
     { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd();
   const lines = out.split('\n');
   const shown = lines.length > 40 ? [...lines.slice(0, 40), `… ${lines.length - 40} more lines: run /anaxi:status`] : lines;

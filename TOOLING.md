@@ -198,10 +198,11 @@ Then, in any project, `/anaxi:init [--profile P] [--stage S] [--docs DIR]`. The 
 | `/anaxi:gate @id` | ready to build or not, and why |
 | `/anaxi:plan [@id …]` | a build plan for ready items, beside the design: the order, slices, test-first tasks and gate breakpoints, ticked as the code lands (`anaxi-check plan new` writes the skeleton). Claude also uses it on its own when asked to plan or break down work |
 | `/anaxi:init` | `anaxi-init.sh --plugin`: settings, questions, `@stack`, the git hook, the code roots (asked); on a project with `anaxi.json`, only the hook and the roots; nothing vendored |
+| `/anaxi:adopt [folder]` | map a project's code into items: `coverage`, files onto existing items' `code:`, new items drafted from the code (`source: code`) with the decisions as proposals, then one decision round |
 | `/anaxi:doctor` | is Anaxi set up right here: Node, the copy and its version, the project's pin, the hook, code roots, speed, disk; each with its fix |
 | `/anaxi:watch` | the reader (§4.3), in the background; prints its URL |
 | MCP server `anaxi` | `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_uses`, `anaxi_related`, `anaxi_for_file`, `anaxi_index` for any agent in the session |
-| hook: session start | in a project with `anaxi.json`, gives Claude the status table. Off: `"hooks": {"sessionStart": false}` |
+| hook: session start | in a project with `anaxi.json`, gives Claude the status table, with `⚑ round:` (decisions ready to settle in one reply) and the `upkeep:` line. Off: `"hooks": {"sessionStart": false}` |
 | hook: the hard gate | on by default (`"hooks": {"gate": false}` to turn off): an edit to the planned `code:` of an item that isn't built and isn't ready is refused before it runs, with what's missing. Built items, design docs, unmapped files, and shared code a built item also maps are never blocked |
 | hook: editing code | on by default (`"hooks": {"codeMap": false}` to turn off): the first time Claude edits a file that items list in `code:`, it's told which items, their depth and built state, and where their design and contract are. Never blocks |
 | hook: after an edit | opt-in, `"hooks": {"afterEdit": true}`: after Claude edits a markdown doc, it sees that file's nudges. Never blocks |

@@ -49,7 +49,9 @@ export const DEFAULTS = {
   gate: { commit: 'warn', spikeBranches: ['spike/*'] },
   // who decides a question by default, per level (@decided); a question's own `(decide: …)` wins; unlisted: anyone
   decideBy: { D0: 'person', D1: 'person' },
-  decisions: { agentTrailers: [] }, // extra regexes for agent Co-Authored-By trailers
+  decisions: { agentTrailers: [] },
+  // the project's decision items (@infer): their answers are inherited, proposed as `per @stack: …`, and settled first
+  project: ['@stack'], // extra regexes for agent Co-Authored-By trailers
   // build plans (@plan): the work, beside the design; gates name the checks breakpoints run ({ "unit": "npm test" })
   plan: { dir: 'plans', gates: {} },
 };
