@@ -3,7 +3,7 @@ anaxi: "@setup-machine"
 depth: D1
 risk: 1·1·1·1
 about: [portability, cli]
-uses: ["@install", "@doctor", "@init-existing"]
+uses: ["@install", "@doctor", "@init-existing", "@core"]
 focus: now
 built: no
 code: [../../../tools/setup-machine.sh]

@@ -65,7 +65,8 @@ optional, and the tools treat each one exactly like the word next to it:
 
 **What's built: one mark, nothing finer.** 🎯 means the design is deep enough for its risk, not that it's
 built. Whether it's built is `built: no | yes`, on the item or on any sub-item, so the sections of a doc
-can be checked off one by one, and the host shows the roll-up (`2/3`). `code:` says where it's built: files, folders or
+can be checked off one by one. There's no in-between: work in progress shows in the build plan, and `built: partly`
+(read in older docs) is a nudge to split the item (N40), and the host shows the roll-up (`2/3`). `code:` says where it's built: files, folders or
 globs (`../../src/messaging/**`), relative to the item's file, like a link. Together they are the **code map**: a file
 can be in several items' `code:` (cross-cutting code gets its own item, like @auth or @logging, listing what it
 spans), and the tools read it backwards, so an agent editing a file is told which designs it belongs to. Nothing is

@@ -46,6 +46,22 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 - [ ] **The pilot on a real project** ([PILOT.md](PILOT.md)): `/anaxi:init`, design one or two features through it,
   and watch whether the gate holds, gaps surface onto items, and the docs stay current while it's built.
 
+## Next · 0.16: any agent, any machine (designing, 2026-12-02)
+
+0.15 made upkeep happen without asking, but only inside Claude Code sessions. 0.16 separates Anaxi from the agent:
+
+- [ ] **The core** (@core): Anaxi installs on its own (`npm i -g anaxi`, `npx anaxi`), and the Claude Code plugin
+  becomes one layer over it, from the same files and version.
+- [ ] **Adapters** (@adapters): the skill, the MCP server, the session brief and the hard gate in Codex and OpenCode,
+  from one copy of the rules (`tools/lib/guard.mjs`); the pre-commit hook guards any agent without one.
+- [ ] **One command per machine** (@setup-machine): installs the core and the plugin, checks every project, and pulls
+  with `--pull`.
+- [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
+  that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
+  (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a
+  branch to approve, a commit, or auto (mechanical committed, model-written for approval). It needs the core first,
+  and @drift-both's diffs for re-verify, so it is built last and can slip to 0.17 without holding the rest.
+
 The pilot decides the rest of [PHASE_2.md](PHASE_2.md). Projects set up before 0.13 keep their old pre-commit hook in
 `.git/hooks`; run `anaxi-init` again (it never overwrites docs) to get the shared one in `tools/hooks/`.
 
@@ -228,7 +244,7 @@ It found three bugs on its first run, all fixed and self-tested: lead-ins quoted
 
 - [x] **One design folder.** `anaxi.json` lives in the design folder and is found from the repo root; parts are listed
   from the item's side, so specs and code carry no marks; `/anaxi:init` writes `docs/design/`.
-- [x] **What's built.** `built: no | partly | yes (date)` on items and sub-items, `code:` paths, the roll-up, and drift
+- [x] **What's built.** `built: no | yes (date)` (`partly` is a nudge to split, N40) on items and sub-items, `code:` paths, the roll-up, and drift
   from git (N23), built ahead of its design (N24), a missing code path (N25).
 - [x] **Outline with anchors** (`anaxi_outline`, `outline`, the reader's Outline).
 - [ ] **A summary line per item in `INDEX.md` and `anaxi_status`**: the first Why/What sentence, so many questions are

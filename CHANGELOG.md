@@ -3,6 +3,12 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
+## Unreleased
+
+- 2026-12-02 · format · `built:` is `no` or `yes`; `partly` is read in older docs and raises **N40** (warn): split the item, the built part `yes`, the rest `no` · `partly` never said which part, and hid an unbuilt half (@reverify) behind a built one
+- 2026-12-02 · stages · "building" comes from an active plan with a ticked task, not from `partly` · as @build-state decided
+- 2026-12-02 · design · @upkeep split from @reverify; 0.16 designed: @core, @adapters, @overseer (experimental, off by default)
+
 ## 0.15 · 2026-12-02
 
 Fewer questions, decisions where they matter. Most answers are already in the code, the stack or the chat; the agent

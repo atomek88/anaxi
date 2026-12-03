@@ -156,6 +156,7 @@ g(['init', '-q']); g(['add', '-A']); g(['commit', '-qm', 'one'], '2026-10-01T10:
 let bm = evaluate(loadConfig(bt)); const bcodes = (id) => bm.nudges.filter((n) => n.item === id).map((n) => n.code);
 ok(bm.byId.get('@b').built === 'yes' && !bcodes('@b').includes('N23'), 'built: design and code committed together is no drift');
 ok(bcodes('@c').includes('N24') && bcodes('@c').includes('N25'), 'built: built ahead of its design (N24), a code path that is gone (N25)');
+ok(bcodes('@c').includes('N40') && !bcodes('@b').includes('N40'), 'built: partly is a nudge to split the item (N40)');
 ok(String(Object.values(bm.byId.get('@c').builtParts)) === '1,0,1' && builtText(bm.byId.get('@c')) === '◐ 1/2', `built: a host rolls up its marked sub-items (${builtText(bm.byId.get('@c'))})`);
 fs.writeFileSync(path.join(bt, 'docs', 'design', 'b.md'), bdoc('\n\nA new rule.'));
 bm = evaluate(loadConfig(bt));
