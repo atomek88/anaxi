@@ -64,7 +64,7 @@ optional, and the tools treat each one exactly like the word next to it:
 | 🎨 | `canvas` | unbound exploration, not committed (§6) |
 
 **What's built: one mark, nothing finer.** 🎯 means the design is deep enough for its risk, not that it's
-built. Whether it's built is `built: no | partly | yes`, on the item or on any sub-item, so the sections of a doc
+built. Whether it's built is `built: no | yes`, on the item or on any sub-item, so the sections of a doc
 can be checked off one by one, and the host shows the roll-up (`2/3`). `code:` says where it's built: files, folders or
 globs (`../../src/messaging/**`), relative to the item's file, like a link. Together they are the **code map**: a file
 can be in several items' `code:` (cross-cutting code gets its own item, like @auth or @logging, listing what it
@@ -82,7 +82,7 @@ are proposals until a person answers them. It changes no nudge.
 ---
 anaxi: "@recurring"
 depth: D3
-built: partly (2026-10-30)
+built: no
 code: [../../src/recurring/, ../../src/jobs/materialize.ts]
 ---
 

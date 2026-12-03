@@ -356,8 +356,8 @@ ok(role('@stack') === 'foundation' && role('@task-api') === 'shared' && role('@r
 watch.kill();
 
 // phase 2 (docs/design/phase-2): stages, the gate at commit, who decides, drift per part
-ok(ex.byId.get('@recurring').stage === 'designing' && ex.byId.get('@task-api').stage === 'ready' && ex.byId.get('@multi-calendar').stage === 'parked'
-  && /4 ready/.test(stageLine(ex)) && /runway 4/.test(stageLine(ex)), `stages: derived from the marks (${stageLine(ex)})`);
+ok(ex.byId.get('@recurring').stage === 'designing' && ex.byId.get('@task-api').stage === 'building' && ex.byId.get('@multi-calendar').stage === 'parked'
+  && /3 ready · 1 building/.test(stageLine(ex)) && /runway 3/.test(stageLine(ex)), `stages: derived from the marks (${stageLine(ex)})`);
 ok(fs.readFileSync(path.join(HERE, '..', 'example', 'INDEX.md'), 'utf8').includes(`**${stageLine(ex)}**`), 'stages: INDEX.md leads with the stage line');
 const rw = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-')); fs.writeFileSync(path.join(rw, 'anaxi.json'), '{}');
 fs.writeFileSync(path.join(rw, 'a.md'), `---\nanaxi: "@a"\ndepth: D1\nrisk: 2·1·1·1\n---\n# A\n**Why.** ${ten}\n\n**What.** ${ten}\n`);

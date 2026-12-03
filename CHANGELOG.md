@@ -15,7 +15,7 @@ drafts them, and the person answers once.
   first, then stack, scope, experience; `heard --round "all,-3" --said "…" --record` records the person's one reply,
   with their words, even after the docs moved · twenty decisions took twenty replies
 - settings · `"project"` (default `["@stack"]`): the decision items every item inherits from (`per @stack: …`)
-- checker · `anaxi-check upkeep [--write]` (@reverify): regenerates a stale index and records chat answers, lists the
+- checker · `anaxi-check upkeep [--write]` (@upkeep, split from @reverify): regenerates a stale index and records chat answers, lists the
   routine work the agent does without asking and what waits on the person; the session-start hook and the opt-in
   Stop hook say it in one line · Anaxi saw every change but only reported it
 - plugin · `/anaxi:adopt` and `anaxi-check coverage` (@adopt): the code no item covers, by folder, with the nearest

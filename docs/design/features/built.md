@@ -28,7 +28,7 @@ checkboxes keep meaning "answered". Chosen over checkboxes on D4 tasks, which wo
 over a status per level, which is more marks to keep true. Drift comes from git: the last commit (or an uncommitted
 edit) to the item's doc and its parts, against the last one to its `code:` paths. Without git, or without `code:`,
 there is no drift check, only the mark. The risky part is false alarms: a typo fix in the doc warns; the fix is to
-commit the code check with it, or set `built: partly` until it is.
+commit the code check with it.
 
 **Contract.** Fields: `built: no | partly | yes`, optionally with the day the code was last checked against the
 design (`built: yes (2026-10-30)`), so backfilling marks on an existing project doesn't flag everything; `code: path, path` (front matter: a YAML list), relative to the

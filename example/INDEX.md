@@ -1,6 +1,6 @@
 # Design index · mobile profile · stage: pre-build
 
-**2 designing · 4 ready · 1 parked · runway 4 · ◆ 1 complex**
+**2 designing · 3 ready · 1 building · 1 parked · runway 3 · ◆ 1 complex**
 
 ▤ 1 plan active: recurring 6 of 26 · [recurring](plans/2026-11-12-recurring.md)
 

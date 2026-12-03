@@ -572,7 +572,7 @@ function sectionRange(root, file, line) {
 export function stageOf(model, it) {
   if (it.lifecycle && it.lifecycle !== 'current') return it.supersededBy ? 'superseded' : 'retired';
   if (it.built === 'yes') return it.drift ? 'drifting' : 'built';
-  if (it.built === 'partly') return 'building';
+  if (it.built === 'partly' || it.build?.started) return 'building';
   if (it.focus === 'later' && (it.targetN == null || it.depthN < it.targetN)) return 'parked';
   if (it.depthN == null || it.depthN < 1) return 'idea';
   return gate(model, it).ready ? 'ready' : 'designing';
