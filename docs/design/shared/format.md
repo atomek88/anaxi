@@ -7,7 +7,7 @@ uses: ["@method"]
 caveats: levels are read from prose by heuristics; a mark quoted as an example can look like a real one
 parts:
   - "../../../FORMAT.md (D3)"
-built: yes (2026-12-01)
+built: yes (2026-12-02)
 code: [../../../tools/lib/parse.mjs, ../../../tools/lib/read.mjs]
 ---
 # The markup
