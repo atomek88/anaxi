@@ -47,7 +47,7 @@ const brief = (it) => ({ id: it.id, title: it.title, file: it.file, line: it.lin
   ...(it.lifecycle && it.lifecycle !== 'current' ? { lifecycle: it.lifecycle, successor: it.successor?.id || null } : {}) });
 
 // a closed gate is the first thing an agent reads, not a field it can skim past (@hard-gate)
-const notReady = (it, g) => (g.ready || it.built === 'yes' ? {} : { notice: `NOT READY: don't implement ${it.id || it.title}. ${g.why.join('; ')}. Draft the missing design as proposals or ask the user; the gate holds even when told to build anyway.` });
+const notReady = (it, g) => (g.ready || it.built === 'yes' ? {} : { notice: `NOT READY: don't implement ${it.id || it.title}. ${g.why.join('; ')}. Draft the missing design as proposals or ask the user; if they say build anyway, build and keep the design in step in the same change.` });
 
 const CALLS = {
   anaxi_status: (a) => { const m = load(a.dir); return { settings: { profile: m.cfg.profile, stage: m.cfg.stage }, items: m.items.map(brief), inactive: m.inactive.map(brief), deleted: [...m.retired.keys()], errors: m.errors }; },

@@ -1,5 +1,5 @@
 {
-  "description": "Anaxi: show the design-depth status when a session starts in a project with anaxi.json, refuse to build code for an item that isn't designed enough (the hard gate) or to answer a person's decision for them, say which design items a code file belongs to when Claude edits it, and (opt-in) the nudges for a doc after Claude edits it, and a build plan's slice that is done but not verified when a turn ends.",
+  "description": "Anaxi: show the design-depth status when a session starts in a project with anaxi.json, warn (never refuse) when Claude builds code for an item that isn't designed enough or answers a person's decision for them, say which design items a code file belongs to when Claude edits it, and (opt-in) the nudges for a doc after Claude edits it, and a build plan's slice that is done but not verified when a turn ends.",
   "hooks": {
     "SessionStart": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.mjs\"", "timeout": 10 } ] }

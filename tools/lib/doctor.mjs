@@ -6,6 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { loadConfig } from './config.mjs';
 import { evaluate, unmapped } from './engine.mjs';
 import { VERSION, HOME, versionAt, satisfies } from './version.mjs';
+import { agentChecks } from './agents.mjs';
 
 const run = (cmd, args, cwd) => { try { return execFileSync(cmd, args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return null; } };
 const real = (p) => { try { return fs.realpathSync(p); } catch { return null; } };
@@ -68,6 +69,8 @@ export function doctor(cfg, model) {
     else if (!copies(root).length) add('hook', 'warn', `${path.relative(git, hook)} can't find Anaxi on this machine, so it skips itself`, 'start Claude Code once with the plugin, or set ANAXI_HOME');
     else add('hook', 'ok', path.relative(git, hook));
   }
+
+  out.push(...agentChecks(git || root)); // per agent set up in the repo (@adapters)
 
   if (!cfg.code?.roots?.length) add('code roots', 'warn', 'code.roots is not set, so files no item owns go unnoticed', 'anaxi-check roots');
   else { const un = unmapped(model).length; add('code roots', un ? 'warn' : 'ok', `${cfg.code.roots.join(', ')}${un ? `; ${un} file${un > 1 ? 's' : ''} belong to no item (N33)` : ''}`, un ? 'anaxi-check truth lists them' : null); }

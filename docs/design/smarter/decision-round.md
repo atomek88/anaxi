@@ -6,7 +6,7 @@ about: [decisions, agents]
 uses: ["@decided", "@chat-answers", "@infer"]
 focus: now
 built: yes (2026-12-02)
-code: [../../../tools/lib/round.mjs, ../../../tools/lib/infer.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/before-bash.mjs]
+code: [../../../tools/lib/round.mjs, ../../../tools/lib/infer.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/guard.mjs]
 ---
 # Decision rounds: the big choices first, then the rest in one sheet
 

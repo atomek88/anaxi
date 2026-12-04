@@ -5,7 +5,8 @@
 # warn: "gate": { "commit": "block" } and "gate": { "truth": "block" } in anaxi.json stop the commit; "commit": "off"
 # skips the gate.
 # Install: anaxi-init (or /anaxi:init) writes it to tools/hooks/ and sets core.hooksPath, so every clone shares it.
-# Finds Anaxi at, first match wins: $ANAXI_HOME, a vendored tools/anaxi, the Claude Code plugin (~/.anaxi/home).
+# Finds Anaxi at, first match wins: $ANAXI_HOME, a vendored tools/anaxi, ~/.anaxi/home (the Claude Code plugin, or
+# any agent's session start), the npm package (`anaxi --home`).
 md=0; git diff --cached --name-only | grep -q '\.md$' && md=1
 code=0; git diff --cached --name-only | grep -qv '\.md$' && code=1
 [ "$md" = 0 ] && [ "$code" = 0 ] && exit 0
@@ -13,8 +14,9 @@ root="$(git rev-parse --show-toplevel)"
 home="${ANAXI_HOME:-}"
 [ -z "$home" ] && [ -d "$root/tools/anaxi" ] && home="$root/tools/anaxi"
 [ -z "$home" ] && [ -f "$HOME/.anaxi/home" ] && home="$(cat "$HOME/.anaxi/home")"
+[ -z "$home" ] && command -v anaxi >/dev/null 2>&1 && home="$(anaxi --home)"
 if [ -z "$home" ] || [ ! -x "$home/tools/anaxi-ci.sh" ]; then
-  [ "$md" = 1 ] && echo "anaxi: checker not found (set ANAXI_HOME, vendor tools/anaxi, or start Claude Code once with the plugin); skipping" >&2
+  [ "$md" = 1 ] && echo "anaxi: checker not found (set ANAXI_HOME, vendor tools/anaxi, or npm i -g anaxi); skipping" >&2
   exit 0
 fi
 if [ "$md" = 1 ]; then "$home/tools/anaxi-ci.sh" --fix --dir "$root" || exit $?; fi

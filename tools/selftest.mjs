@@ -198,10 +198,11 @@ fs.rmSync(bt, { recursive: true });
 const hg = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
 fs.cpSync(path.join(HERE, '..', 'example'), hg, { recursive: true });
 fs.writeFileSync(path.join(hg, 'shared', 'task-api.md'), fs.readFileSync(path.join(hg, 'shared', 'task-api.md'), 'utf8').replace('> caveats: no batch submit', '> built: no · code: ../api/\n> caveats: no batch submit'));
+const warned = (s) => /"additionalContext":"Anaxi/.test(s) && !/permissionDecision/.test(s); // the gate warns, never refuses (2026-12-04)
 const pre = (f, tool = 'Write') => execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: hg, tool_name: tool, tool_input: { file_path: f } }) });
 const denied = pre('src/recurring/series.ts');
-ok(/"permissionDecision":"deny"/.test(denied) && /@recurring/.test(denied) && /Don't write this code/.test(denied) && !/gate\\?": ?false/.test(denied), 'hard gate: writing the planned code of an unready, unbuilt item is refused, with why, and without naming the off switch');
-ok(/"deny"/.test(pre('ios/Recurring/Picker.swift', 'Edit')), 'hard gate: edits too, in every mapped folder');
+ok(warned(denied) && /@recurring/.test(denied) && /going ahead of its design/.test(denied) && !/permissionDecision/.test(denied) && !/gate\\?": ?false/.test(denied), 'hard gate: writing the planned code of an unready, unbuilt item warns (never refuses), with why, and without naming the off switch');
+ok(warned(pre('ios/Recurring/Picker.swift', 'Edit')), 'hard gate: edits warn too, in every mapped folder');
 ok(pre('src/elsewhere.ts') === '' && pre('features/recurring-tasks.md') === '', 'hard gate: unmapped code and design docs are never blocked');
 ok(pre('api/handler.ts') === '', 'hard gate: a ready item\'s planned code is writable');
 // the shared-file freeze: an unready item that plans changes to a file a built item maps doesn't lock it
@@ -210,20 +211,20 @@ fs.writeFileSync(tpa, tpa0.replace('built: no', 'built: yes'));
 fs.mkdirSync(path.join(hg, 'api'), { recursive: true }); fs.writeFileSync(path.join(hg, 'api', 'handler.ts'), '');
 fs.writeFileSync(rct, rct0.replace('code: [../src/recurring/, ../ios/Recurring/]', 'code: [../src/recurring/, ../ios/Recurring/, ../api/handler.ts]'));
 const shr = fileReport(evaluate(loadConfig(hg)), 'api/handler.ts');
-ok(pre('api/handler.ts') === '' && /"deny"/.test(pre('src/recurring/series.ts')), 'hard gate: shared code a built item maps stays writable; the new item\'s own paths stay held');
+ok(pre('api/handler.ts') === '' && warned(pre('src/recurring/series.ts')), 'hard gate: shared code a built item maps stays writable; the new item\'s own paths stay held');
 ok(shr.some((x) => x.id === '@recurring' && x.plans && !x.blocks) && gateFor(evaluate(loadConfig(hg)), 'api/handler.ts').length === 0, 'code map: an unready item\'s plans on shared code are a note, not a block');
 fs.writeFileSync(rct, rct0.replace('code: [../src/recurring/, ../ios/Recurring/]', 'code: [../src/recurring/, ../ios/Recurring/, ../api/series.ts]'));
-ok(/"deny"/.test(pre('api/series.ts')), 'hard gate: a new file inside a built item\'s folder is held, if an unready item plans it');
+ok(warned(pre('api/series.ts')), 'hard gate: a new file inside a built item\'s folder is held, if an unready item plans it');
 fs.writeFileSync(rct, rct0);
 fs.writeFileSync(tpa, tpa0.replace('built: no · code: ../api/', 'built: no · code: [../api/, ../src/recurring/series.ts]'));
 ok(evaluate(loadConfig(hg)).byId.get('@task-api').codePaths.join() === 'api/,src/recurring/series.ts', 'tag line: a bracketed list reads like a bare one');
-ok(pre('src/recurring/series.ts') === '' && /"deny"/.test(pre('src/recurring/other.ts')), 'hard gate: a path a ready item plans is open to it, even while another item planning it isn\'t ready');
+ok(pre('src/recurring/series.ts') === '' && warned(pre('src/recurring/other.ts')), 'hard gate: a path a ready item plans is open to it, even while another item planning it isn\'t ready');
 ok(fileReport(evaluate(loadConfig(hg)), 'src/recurring/series.ts').some((x) => x.id === '@recurring' && x.plans && !x.blocks), 'code map: where a ready item opens a path, the unready one there is a note, as the gate says');
 fs.writeFileSync(tpa, tpa0); fs.writeFileSync(rct, rct0);
 const preE = (f, old_string, new_string) => execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: hg, tool_name: 'Edit', tool_input: { file_path: f, old_string, new_string } }) });
-ok(/"deny"/.test(preE('anaxi.json', '"index": "INDEX.md"', '"index": "INDEX.md", "hooks": { "gate": false }')), 'hard gate: it can\'t be switched off from inside a session');
-ok(/"deny"/.test(preE('features/recurring-tasks.md', 'built: no', 'built: partly')), 'hard gate: marking a blocked item built to open the gate is refused');
-ok(/"deny"/.test(preE('features/recurring-tasks.md', 'code: [../src/recurring/, ../ios/Recurring/]', 'code: [../ios/Recurring/]')), 'hard gate: dropping a blocked item\'s planned code: is refused');
+ok(warned(preE('anaxi.json', '"index": "INDEX.md"', '"index": "INDEX.md", "hooks": { "gate": false }')), 'hard gate: switching it off from inside a session warns');
+ok(warned(preE('features/recurring-tasks.md', 'built: no', 'built: partly')), 'hard gate: marking a held item built to open the gate warns');
+ok(warned(preE('features/recurring-tasks.md', 'code: [../src/recurring/, ../ios/Recurring/]', 'code: [../ios/Recurring/]')), 'hard gate: dropping a held item\'s planned code: warns');
 ok(preE('features/recurring-tasks.md', '## Non-goals', 'A paused series makes no occurrences.\n\n## Non-goals') === '' && preE('anaxi.json', '"stage": "pre-build"', '"stage": "building"') === '', 'hard gate: designing the item, and settings that open nothing, stay allowed');
 fs.writeFileSync(path.join(hg, 'features', 'recurring-tasks.md'), fs.readFileSync(path.join(hg, 'features', 'recurring-tasks.md'), 'utf8').replace('built: no', 'built: partly'));
 ok(pre('src/recurring/series.ts') === '', 'hard gate: a built (or partly built) item is never blocked; drift covers it');
@@ -393,13 +394,13 @@ ok(went, 'gate at commit: in "warn" mode the commit goes through');
 // who decides (@decided)
 const preP = (tool_input, tool_name = 'Edit') => execFileSync('node', [path.join(HERE, '..', 'hooks', tool_name === 'Bash' ? 'before-bash.mjs' : 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: p2, tool_name, tool_input }) });
 const recE = (o, n) => preP({ file_path: 'features/recurring-tasks.md', old_string: o, new_string: n });
-ok(/"deny"/.test(recE('- [ ] D1 · Does a paused', '- [x] D1 · Does a paused')) && /proposed/.test(recE('- [ ] D1 · Does a paused', '- [x] D1 · Does a paused')), 'decided: an agent ticking a person\'s question on a held item is refused, and pointed to a proposal');
+ok(warned(recE('- [ ] D1 · Does a paused', '- [x] D1 · Does a paused')) && /proposed/.test(recE('- [ ] D1 · Does a paused', '- [x] D1 · Does a paused')), 'decided: an agent ticking a person\'s question on a held item warns, and points to a proposal');
 ok(recE('- [ ] D2 · Do paused', '- [x] D2 · Do paused') === '', 'decided: a question anyone decides (D2) can be ticked');
-ok(/"deny"/.test(recE('- [ ] D1 · Does a paused', '- [ ] D1 · (decide: anyone) Does a paused')), 'decided: handing a person\'s question to anyone is refused');
-ok(/"deny"/.test(recE('## Open questions', '## Open questions\n\n- [x] D0 · Is it worth it? → yes')), 'decided: adding a person\'s question already answered is refused');
+ok(warned(recE('- [ ] D1 · Does a paused', '- [ ] D1 · (decide: anyone) Does a paused')), 'decided: handing a person\'s question to anyone warns');
+ok(warned(recE('## Open questions', '## Open questions\n\n- [x] D0 · Is it worth it? → yes')), 'decided: adding a person\'s question already answered warns');
 ok(recE('- [ ] D1 · Does a paused series keep its history? → proposed: yes', '- [ ] D1 · Does a paused series keep its history? → proposed: yes, for a year') === '', 'decided: editing the proposal stays allowed');
-ok(/"deny"/.test(preP({ file_path: 'anaxi.json', old_string: '"index": "INDEX.md"', new_string: '"index": "INDEX.md", "decideBy": { "D1": "anyone" }' })), 'decided: making held person decisions anyone\'s through settings is refused');
-ok(/"deny"/.test(preP({ command: 'node tools/anaxi-check.mjs decide @recurring 2 "yes"' }, 'Bash')) && preP({ command: 'node tools/anaxi-check.mjs decisions' }, 'Bash') === '', 'decided: an agent can\'t run anaxi-check decide; decisions (the list) is fine');
+ok(warned(preP({ file_path: 'anaxi.json', old_string: '"index": "INDEX.md"', new_string: '"index": "INDEX.md", "decideBy": { "D1": "anyone" }' })), 'decided: making held person decisions anyone\'s through settings warns');
+ok(warned(preP({ command: 'node tools/anaxi-check.mjs decide @recurring 2 "yes"' }, 'Bash')) && preP({ command: 'node tools/anaxi-check.mjs decisions' }, 'Bash') === '', 'decided: an agent running anaxi-check decide is warned; decisions (the list) is fine');
 const dec = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'decide', ...a], { cwd: p2, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
 const d1 = dec('@recurring', '2', '--accept', '--as', 'Tess');
 ok(d1.code === 0 && /- \[x\] D1 · Does a paused series keep its history\? → decided: Tess \d{4}-\d{2}-\d{2}: yes$/m.test(fs.readFileSync(rec, 'utf8')), `decided: decide --accept records the proposal with who and when (${d1.out.trim().split('\n').pop()})`);
@@ -595,13 +596,13 @@ fs.writeFileSync(path.join(ca, 'anaxi.json'), '{}');
 const caq = '- [ ] D1 · (decide: person) Keep a year? → proposed: yes, a year';
 fs.writeFileSync(path.join(ca, 'x.md'), `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·1·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n\n**What.** ${ten}\n\n## Open questions\n\n${caq}\n- [ ] D1 · (decide: person) Weekly? → proposed: no\n- [ ] D2 · Where? → proposed: here → answered in chat: Tess 2026-11-24: "here"\n`);
 const caE = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-edit.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Edit', tool_input: { file_path: 'x.md', old_string: caq, new_string: `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"` } }) });
-ok(!/"deny"/.test(caE), 'chat-answers: the edit hook lets an agent write a chat answer on a person\'s question of a held item');
+ok(!warned(caE), 'chat-answers: the edit hook lets an agent write a chat answer on a person\'s question of a held item');
 // the agent records a person's answer given in the chat, with their words
 const caHook = (name, ti) => execFileSync('node', [path.join(HERE, '..', 'hooks', name)], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: name === 'before-bash.mjs' ? 'Bash' : 'Edit', tool_input: ti }) });
 const caTick = (said) => caHook('before-edit.mjs', { file_path: 'x.md', old_string: caq, new_string: `- [x] D1 · (decide: person) Keep a year? → decided: Tess 2026-11-24 (in chat): yes, a year${said}` });
 const caRun = (cmd) => caHook('before-bash.mjs', { command: ['node tools/anaxi-check.mjs', cmd].join(' ') });
-ok(!/"deny"/.test(caTick('; said: "yes, a year"')) && /"deny"/.test(caTick('')), 'chat-answers: an agent may record a person\'s answer from the chat, with their words; without the words it is refused');
-ok(!/"deny"/.test(caRun('decide --pending --accept')) && /"deny"/.test(caRun('decide @x 1 --accept')), 'chat-answers: an agent may run decide --pending --accept, but not decide on one question');
+ok(!warned(caTick('; said: "yes, a year"')) && warned(caTick('')), 'chat-answers: an agent may record a person\'s answer from the chat, with their words; without the words it warns');
+ok(!warned(caRun('decide --pending --accept')) && warned(caRun('decide @x 1 --accept')), 'chat-answers: an agent may run decide --pending --accept, and is warned on decide on one question');
 fs.writeFileSync(path.join(ca, 'anaxi.json'), '{}');
 fs.writeFileSync(path.join(ca, 'x.md'), fs.readFileSync(path.join(ca, 'x.md'), 'utf8').replace(caq, `${caq} → answered in chat: Tess 2026-11-24: "yes, a year"`));
 const ca37 = evaluate(loadConfig(ca)).nudges.find((n) => n.code === 'N37');
@@ -614,7 +615,7 @@ ok(cacli('decide', '--pending', '--as', 'Tess').code === 2, 'chat-answers: decid
 const caacc = cacli('decide', '--pending', '--accept', '--as', 'Tess'), caxt = fs.readFileSync(path.join(ca, 'x.md'), 'utf8');
 ok(caacc.code === 0 && (caxt.match(/\(in chat\)/g) || []).length === 2 && /- \[ \] D1 · \(decide: person\) Weekly\?/.test(caxt) && !evaluate(loadConfig(ca)).nudges.some((n) => n.code === 'N37'), `chat-answers: decide --pending --accept records them all and N37 clears (${caacc.out.trim().split('\n').pop()})`);
 const caB = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: ca, tool_name: 'Bash', tool_input: { command: ['node tools/anaxi-check.mjs', 'decide --pending --accept'].join(' ') } }) });
-ok(!/"deny"/.test(caB), 'chat-answers: by default an agent runs decide --pending --accept itself');
+ok(!warned(caB), 'chat-answers: by default an agent runs decide --pending --accept itself');
 fs.rmSync(ca, { recursive: true });
 // as built (@as-built): notes where the build left the design, a record that isn't design
 const ab = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
@@ -758,7 +759,7 @@ const smh = smcli('heard', '--round', 'all,-2', '--said', 'accept all except 2',
 const smxt = fs.readFileSync(path.join(sm, 'docs/x.md'), 'utf8') + fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8');
 ok(smh.code === 0 && (smxt.match(/\(in chat\): [^;]+; said: "accept all except 2"/g) || []).length === 3 && smxt.includes(`- [ ] ${two.level} · ${two.decideBy === 'person' ? '(decide: person) ' : ''}${two.text}`), `round: heard --round all,-2 records all but entry 2, after a line moved (${smh.out.split('\n').slice(-2).join(' ')})`);
 const smbb = execFileSync('node', [path.join(HERE, '..', 'hooks', 'before-bash.mjs')], { encoding: 'utf8', input: JSON.stringify({ cwd: sm, tool_name: 'Bash', tool_input: { command: 'node tools/anaxi-check.mjs heard --round all --said "yes" --record' } }) });
-ok(!/"deny"/.test(smbb), 'infer: the hook lets the agent record the person\'s reply with heard');
+ok(!warned(smbb), 'infer: the hook lets the agent record the person\'s reply with heard');
 // upkeep: a stale index and a chat answer fixed; an unmapped file for the agent; the open decision for the person
 smw('INDEX.md', 'old\n');
 const smz = fs.readFileSync(path.join(sm, 'docs/z.md'), 'utf8').replace(/(\[ \] [^\n]*?→ proposed: [^\n]*)/, '$1 → answered in chat: Tess 2026-12-02: "yes"');
@@ -789,6 +790,63 @@ let packed = null;
 try { packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].files.map((f) => f.path); } catch {}
 if (packed) ok(packed.includes('tools/anaxi.mjs') && packed.includes('skills/anaxi/SKILL.md') && packed.includes('METHOD.md') && packed.includes('.claude-plugin/plugin.json')
   && !packed.some((f) => /^(hooks|example|docs|archive|prototype)\//.test(f) || f === 'tools/release.sh' || f === 'tools/selftest.mjs'), 'core: the package holds the core, and not hooks/, the example, docs, release.sh or the self-test');
+
+{ // 0.16 · adapters (@adapters): one guard for every agent; it warns, never refuses
+const ad = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-ad-'));
+fs.cpSync(exDir, ad, { recursive: true });
+const guardRun = (kind, agent, ev) => execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'guard', kind, '--agent', agent], { encoding: 'utf8', input: JSON.stringify(ev) });
+const said = (agent, out) => { if (!out) return ''; const j = JSON.parse(out); return agent === 'opencode' ? j.message : j.hookSpecificOutput?.additionalContext || ''; };
+const heldEdit = {
+  claude: { cwd: ad, tool_name: 'Write', tool_input: { file_path: 'src/recurring/series.ts', content: 'x' } },
+  codex: { cwd: ad, tool_name: 'apply_patch', tool_input: { command: '*** Begin Patch\n*** Add File: src/recurring/series.ts\n+x\n*** End Patch\n' } },
+  opencode: { cwd: ad, tool: 'write', input: { path: 'src/recurring/series.ts', content: 'x' } },
+};
+const heldOut = Object.fromEntries(Object.entries(heldEdit).map(([a, ev]) => [a, guardRun('edit', a, ev)]));
+const heldSaid = Object.entries(heldOut).map(([a, o]) => said(a, o));
+ok(heldSaid.every((t) => /@recurring/.test(t) && /going ahead of its design/.test(t)) && new Set(heldSaid).size === 1 && !Object.values(heldOut).some((o) => /permissionDecision|deny/.test(o)), `adapters: the same held edit warns with the same message in Claude Code, Codex and OpenCode, and none refuses (${JSON.stringify(heldOut).slice(0, 300)})`);
+const freeEdit = { claude: { ...heldEdit.claude, tool_input: { file_path: 'src/elsewhere.ts', content: 'x' } }, codex: { ...heldEdit.codex, tool_input: { command: '*** Begin Patch\n*** Add File: src/elsewhere.ts\n+x\n*** End Patch' } }, opencode: { ...heldEdit.opencode, input: { path: 'src/elsewhere.ts', content: 'x' } } };
+ok(Object.entries(freeEdit).every(([a, ev]) => guardRun('edit', a, ev) === ''), 'adapters: an edit nothing holds is silent in all three');
+const adS = `ad${process.pid}${Date.now()}`, adE = (sid, f) => guardRun('edit', 'claude', { ...heldEdit.claude, session_id: sid, tool_input: { file_path: f, content: 'y' } });
+ok(said('claude', adE(adS, 'src/recurring/series.ts')) && adE(adS, 'ios/Recurring/Picker.swift') === '' && said('claude', adE(`${adS}b`, 'ios/Recurring/Picker.swift')), 'adapters: the warning for the same items comes once per session');
+const { patchFiles, bare } = await import('./lib/guard.mjs');
+fs.writeFileSync(path.join(ad, 'p.txt'), 'one\ntwo\nthree\n');
+const apf = patchFiles('*** Begin Patch\n*** Update File: p.txt\n@@\n one\n-two\n+TWO\n three\n*** Add File: n.txt\n+hi\n*** Delete File: gone.txt\n*** Update File: q.txt\n*** Move to: r.txt\n@@\n-nope\n+x\n*** End Patch', ad);
+ok(apf.length === 5 && apf[0].path === 'p.txt' && apf[0].after === 'one\nTWO\nthree\n' && apf[1].after === 'hi\n' && apf[2].path === 'gone.txt' && apf[2].after === null && apf[3].after === null && apf[4].path === 'r.txt', `adapters: a Codex patch gives each file's path and new text; a hunk that doesn't apply, or a delete, gives the path alone (${JSON.stringify(apf)})`);
+const rtDoc = fs.readFileSync(path.join(ad, 'features/recurring-tasks.md'), 'utf8');
+ok(/marking it built/.test(said('codex', guardRun('edit', 'codex', { cwd: ad, tool_name: 'apply_patch', tool_input: { command: `*** Begin Patch\n*** Update File: features/recurring-tasks.md\n@@\n-built: no\n+built: yes\n*** End Patch` } }))) && /built: no/.test(rtDoc), 'adapters: a Codex patch to a doc is judged on its text after the patch');
+const dec = (agent, command) => said(agent, guardRun('bash', agent, agent === 'opencode' ? { cwd: ad, tool: 'shell', input: { command } } : { cwd: ad, tool_name: 'Bash', tool_input: { command } }));
+ok(['claude', 'codex', 'opencode'].every((a) => /decide/.test(dec(a, 'anaxi decide @recurring 2 "yes"')) && /decide/.test(dec(a, 'node tools/anaxi-check.mjs decide @recurring 2 yes'))), 'adapters: anaxi decide on one question warns, in both spellings, in every agent');
+ok(dec('claude', 'echo "run anaxi decide @x 1 later"') === '' && dec('claude', "git commit -m 'anaxi-check decide is the person\\'s'") === '' && dec('claude', "cat <<'EOF' > n.md\nanaxi-check decide @x 1\nEOF") === '' && bare('a "b c" d') === 'a "" d', 'adapters: a command that only mentions decide (quoted, or in a heredoc) is silent');
+const brCodex = JSON.parse(guardRun('brief', 'codex', { cwd: ad }));
+ok(brCodex.hookSpecificOutput.hookEventName === 'SessionStart' && /anaxi status/.test(brCodex.hookSpecificOutput.additionalContext) && /^Anaxi project/.test(guardRun('brief', 'claude', { cwd: ad })), 'adapters: the brief, as SessionStart context for Codex and as text for Claude Code');
+// the OpenCode plugin, with a stand-in for OpenCode: the note joins the tool's result; the brief goes in the system context
+process.env.ANAXI_BIN = path.join(HERE, 'anaxi.mjs');
+const ocPlugin = (await import(path.join(ROOT, 'adapters', 'opencode', 'anaxi.js'))).default;
+const ocHooks = {};
+await ocPlugin.setup({ location: { directory: ad }, tool: { hook: async (n, f) => { ocHooks[n] = f; } }, session: { hook: async (n, f) => { ocHooks[n] = f; } } });
+const ocAfter = { id: 'c1', tool: 'write', status: 'completed', result: { content: [{ type: 'text', text: 'Wrote file' }] } };
+await ocHooks['execute.before']({ id: 'c1', tool: 'write', sessionID: `oc${process.pid}${Date.now()}`, input: { path: 'src/recurring/series.ts', content: 'x' } });
+await ocHooks['execute.after'](ocAfter);
+const ocCtx = { sessionID: 's1', system: [] };
+await ocHooks.context(ocCtx);
+ok(ocPlugin.id === 'anaxi' && ocAfter.result.content.length === 2 && /@recurring/.test(ocAfter.result.content[1].text) && /^Anaxi project/.test(ocCtx.system[0]?.text || ''), 'adapters: the OpenCode plugin adds the warning to the tool result and the status to the system context');
+delete process.env.ANAXI_BIN;
+// anaxi init --agent: the files, merged into what's there, and a second run changes nothing
+execFileSync('git', ['init', '-q'], { cwd: ad });
+fs.writeFileSync(path.join(ad, 'opencode.json'), '{ "theme": "dark" }\n');
+fs.mkdirSync(path.join(ad, '.codex')); fs.writeFileSync(path.join(ad, '.codex', 'config.toml'), 'model = "x"\n');
+const initA = () => execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'init', ad, '--no-hook', '--no-vendor', '--no-skill', '--agent', 'codex,opencode'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const AGENT_FILES = ['.codex/hooks.json', '.codex/config.toml', '.opencode/plugins/anaxi.js', 'opencode.json', 'AGENTS.md', '.agents/skills/anaxi/SKILL.md'];
+const snap = () => AGENT_FILES.map((f) => { try { return fs.readFileSync(path.join(ad, f), 'utf8'); } catch { return null; } });
+const i1 = initA(), s1 = snap(), i2 = initA(), s2 = snap();
+const ocj = JSON.parse(s1[3] || '{}');
+ok(s1.every((x) => x != null) && /anaxi guard edit --agent codex/.test(s1[0]) && /model = "x"/.test(s1[1]) && /\[mcp_servers\.anaxi\]/.test(s1[1]) && ocj.theme === 'dark' && ocj.mcp?.servers?.anaxi?.command?.[0] === 'anaxi', `adapters: init --agent codex,opencode writes each agent's files and merges into existing JSON and TOML (${i1.split('\n').filter((l) => /codex|opencode|created|updated|kept|added|copied/.test(l)).join(' | ').slice(0, 500)})`);
+ok(JSON.stringify(s1) === JSON.stringify(s2) && !/^\s+(created|updated|added|copied|linked)/m.test(i2.split('codex:')[1] || 'x'), `adapters: a second init --agent changes nothing (${i2.split('codex:')[1]})`);
+const docA = execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'doctor', '--dir', ad], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).toString();
+ok(/codex.*warns before edits/.test(docA) && /opencode.*warns before edits/.test(docA), `adapters: doctor has a line per agent set up (${docA})`);
+ok(/unknown agent/.test((() => { try { initA.call(); execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'init', ad, '--no-hook', '--no-vendor', '--no-skill', '--agent', 'cursor'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); return ''; } catch (e) { return e.stderr; } })()), 'adapters: an agent Anaxi doesn\'t know is an error');
+fs.rmSync(ad, { recursive: true });
+}
 
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

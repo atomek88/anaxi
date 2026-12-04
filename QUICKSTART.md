@@ -52,7 +52,19 @@ never rewrites one you edited, and suggests `code.roots` from the code it finds,
 4. CI has no plugin: check out `atomek88/anaxi` at the tag `anaxi--vX.Y.Z` and set `ANAXI_HOME` to it, or vendor a
    copy (below). Pinning a tag means CI changes only when you move it.
 
-**Without Claude Code** (other agents, or CI): one script copies the method into the project.
+**Codex, OpenCode, or no agent:** install the npm package, then set up the project and the agents you use.
+
+```bash
+npm i -g anaxi
+anaxi init my-project --agent codex,opencode     # --profile service --stage shaping, as above
+```
+
+Each agent gets the status at session start, the skill, the MCP server, and a warning before an edit that goes ahead
+of the design: the same as Claude Code, and none of them refuses an edit
+([TOOLING.md §5.2.1](TOOLING.md#521-other-agents-codex-opencode-adapters)). Commit the files it writes. Codex loads
+the hooks once you trust the project and review them (`/hooks`).
+
+Or, with no npm, one script copies the method into the project:
 
 ```bash
 path/to/anaxi/tools/anaxi-init.sh my-project --profile service --stage shaping

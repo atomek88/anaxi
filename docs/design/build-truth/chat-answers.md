@@ -5,8 +5,8 @@ risk: 1·1·1·1
 about: [decisions]
 uses: ["@decided"]
 focus: now
-built: yes (2026-12-01)
-code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/before-edit.mjs]
+built: yes (2026-12-04)
+code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/guard.mjs]
 ---
 # Answers given in the chat
 
@@ -24,13 +24,13 @@ written in an agent's commit (`agent-recorded`).
 
 Done when: an agent writes a chat answer and the hook allows it; `decisions --pending` lists it; the agent runs
 `decide --pending --accept` and the hook allows it; N37 clears; `decide` on one question, or with `--as`, is
-refused.
+warned about (warned, never refused, since 2026-12-04: @hard-gate).
 
 **Shape.** `chatAnswer()` in `decisions.mjs` reads the note; `answerLine()` turns it into `→ decided: <name> <day>
 (in chat): <answer>; said: "<words>"`. Shipped early (2026-11-30, for Carpe Diem's 17): `decide --accept` on one
 question. The hooks allow two things from an agent, both only with the person's words on the line: `decide --pending`
 (without `--as`: the name is the repo's git user), and an edit that ticks a person's question as `(in chat): …;
-said: "<words>"`. Single-question `decide` stays refused: it carries no words. First built with the person signing
+said: "<words>"`. Single-question `decide` gets a warning: it carries no words. First built with the person signing
 (0.13 before release); changed the same day when the person said it defeats the tool (see the question below).
 
 **Contract.**

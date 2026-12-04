@@ -203,12 +203,12 @@ Then, in any project, `/anaxi:init [--profile P] [--stage S] [--docs DIR]`. The 
 | `/anaxi:watch` | the reader (§4.3), in the background; prints its URL |
 | MCP server `anaxi` | `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_uses`, `anaxi_related`, `anaxi_for_file`, `anaxi_index` for any agent in the session |
 | hook: session start | in a project with `anaxi.json`, gives Claude the status table, with `⚑ round:` (decisions ready to settle in one reply) and the `upkeep:` line. Off: `"hooks": {"sessionStart": false}` |
-| hook: the hard gate | on by default (`"hooks": {"gate": false}` to turn off): an edit to the planned `code:` of an item that isn't built and isn't ready is refused before it runs, with what's missing. Built items, design docs, unmapped files, and shared code a built item also maps are never blocked |
+| hook: the gate | on by default (`"hooks": {"gate": false}` to turn off): an edit to the planned `code:` of an item that isn't built and isn't ready goes ahead, and Claude is told, once per session for those items, what's missing and to bring the design up to date in the same change. It warns and never refuses, in every agent (@hard-gate); a project that wants a hard stop sets `"gate": {"commit": "block"}` for the pre-commit hook. Built items, design docs, unmapped files, and shared code a built item also maps are never flagged |
 | hook: editing code | on by default (`"hooks": {"codeMap": false}` to turn off): the first time Claude edits a file that items list in `code:`, it's told which items, their depth and built state, and where their design and contract are. Never blocks |
 | hook: after an edit | opt-in, `"hooks": {"afterEdit": true}`: after Claude edits a markdown doc, it sees that file's nudges. Never blocks |
 
-The git pre-commit hook finds the checker at `$ANAXI_HOME`, then a vendored `tools/anaxi`, then the plugin
-(its location is kept in `~/.anaxi/home`, refreshed each session). If none is found it skips, never blocking a
+The git pre-commit hook finds the checker at `$ANAXI_HOME`, then a vendored `tools/anaxi`, then `~/.anaxi/home`
+(refreshed at each session start, in any agent), then the npm package (`anaxi --home`). If none is found it skips, never blocking a
 commit. CI has no plugin: set `ANAXI_HOME` to a checkout of this repo, `npx anaxi` (§5.2), or vendor it (§5.3).
 
 **Updating.** Installed plugins are copies, pinned to `version` in `plugin.json`:
@@ -233,7 +233,26 @@ anaxi watch             # the reader · anaxi mcp: the MCP server · anaxi init:
 
 The same files and version as the plugin (`release.sh` sets both), without Claude Code's hooks. A project with a
 `package.json` can pin it as a devDependency. `anaxi-check` is the same command, kept as an alias until 2027-12.
-`anaxi --home` prints where the method is. Hooks for Codex and OpenCode come with `anaxi init --agent` (0.16).
+`anaxi --home` prints where the method is.
+
+### 5.2.1 Other agents: Codex, OpenCode (@adapters)
+
+```bash
+npm i -g anaxi                              # the hooks run `anaxi`
+anaxi init --agent codex,opencode           # in the project; commit what it writes
+```
+
+| Agent | What `anaxi init --agent` writes | At session start | Before an edit or a shell command |
+|---|---|---|---|
+| Claude Code | nothing with the plugin installed; without it, `.claude/settings.json` hooks and `.mcp.json` | the status table | `anaxi guard edit\|bash`: a warning as `additionalContext` |
+| Codex | `.codex/hooks.json`, `.codex/config.toml` (`[mcp_servers.anaxi]`), `.agents/skills/anaxi`, an `AGENTS.md` section | the status table | the same warning; the paths come from the `apply_patch` text |
+| OpenCode (2.x) | `.opencode/plugins/anaxi.js`, `opencode.json` (`mcp.servers.anaxi`), `.agents/skills/anaxi`, an `AGENTS.md` section | the status table, in the system context | the same warning, added to the tool's result |
+
+Every agent behaves the same: nothing is refused, and the agent is told which items an edit goes ahead of and what to
+update. Codex loads a project's hooks once the project is trusted and the hooks are reviewed (`/hooks`). The pre-commit
+hook runs for every agent and person; `anaxi doctor` has a line per agent set up in the repo.
+`anaxi guard edit|bash|brief --agent claude|codex|opencode` reads the agent's hook event on stdin; any agent with
+command hooks can call it.
 
 ### 5.3 Vendored, without the plugin
 

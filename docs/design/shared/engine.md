@@ -40,7 +40,7 @@ How one change goes through it, from an edit to the reader (a walk-through in th
 ```mermaid
 flowchart LR
   E[an agent edits a file] -->|@code-map: the items it belongs to| H[@hard-gate]
-  H -->|not ready: the edit is refused| E
+  H -->|not ready: the edit is warned about| E
   H -->|ready, or built| C[@gate-everywhere at commit]
   C -->|@shared-hook: do the docs still describe the code| B[@build-state]
   B -->|a slice is done: verify it, or write what differs| A[@as-built]

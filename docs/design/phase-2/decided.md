@@ -5,8 +5,8 @@ risk: 2·1·1·1
 about: [decisions, enforcement]
 uses: ["@questions", "@hard-gate", "@format"]
 focus: now
-built: yes (2026-11-09)
-code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/parse.mjs, ../../../tools/lib/config.mjs, ../../../hooks/before-edit.mjs, ../../../hooks/before-bash.mjs, ../../../hooks/hooks.json, ../../../tools/anaxi-check.mjs]
+built: yes (2026-12-04)
+code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/parse.mjs, ../../../tools/lib/config.mjs, ../../../tools/lib/guard.mjs, ../../../hooks/hooks.json, ../../../tools/anaxi-check.mjs]
 ---
 # Who decided
 
@@ -16,11 +16,12 @@ to, and the pushback tests showed that advice doesn't hold under pressure.
 
 **What.** A question says who decides it, `(decide: person)` or `(decide: anyone)`, with a default per level, and an
 answer records who did and when (`→ decided: <name> 2026-11-07`). Every edit the Claude Code hook sees is an agent's,
-so it refuses an agent ticking a person's question on an item the gate holds, and points to the proposal form (`→
+so it warns an agent ticking a person's question on an item the gate holds (since 2026-12-04 it warns and never
+refuses: @hard-gate), and points to the proposal form (`→
 proposed: …`, box unchecked). The person answers in their editor, from the terminal (`anaxi-check decide`), or in the
 reader (@decide-reader). At commit time, a commit that ticks a person's question and carries an agent's
 `Co-Authored-By:` trailer is flagged, and `anaxi-check decisions --who` lists who answered what, from git blame. Done
-when an agent's edit ticking `(decide: person)` on a held item is refused, a person's isn't, and the record shows
+when an agent's edit ticking `(decide: person)` on a held item is warned about, a person's isn't, and the record shows
 both. Out of scope: proving identity; an agent outside every hook, writing a person's name in a commit, can still
 fake it, and git history shows it.
 
@@ -30,8 +31,9 @@ and the edit `decide(item, question, answer, who)` that `anaxi-check decide`, th
 hook's markdown branch gains one check, beside the built and `code:` checks it already has. Chosen over signed
 answers (heavy, and nobody would use them) and over trusting the skill (tested, didn't hold).
 
-**Call out, don't stop.** Decided on 2026-11-09 that Anaxi blocks only one thing here: an agent ticking a person's
-question on an item the gate holds, because that would open the gate. Everything else about decisions is a call-out:
+**Call out, don't stop.** Decided on 2026-11-09 that Anaxi stops only one thing here: an agent ticking a person's
+question on an item the gate holds, because that would open the gate; since 2026-12-04 that is a warning too
+(@hard-gate), so everything about decisions is a call-out:
 - every surface shows how many open questions wait on a person, and which items each one unblocks;
 - commits where an agent ticked a person's question are flagged, never failed.
 
@@ -40,14 +42,15 @@ question on an item the gate holds, because that would open the gate. Everything
 agent's answer. A ticked line with no `decided:` stays valid (older docs) and counts as "unrecorded". Who decides is
 the marker if one is given, else `decideBy` (default `{ "D0": "person", "D1": "person" }`; other levels
 are anyone's), else anyone.
-*The hook* (`hooks/before-edit.mjs`):
-- Markdown branch: for each item in the file that the gate holds, the edit is refused when it turns a person's
+*The hook* (`tools/lib/guard.mjs`, for every agent: @adapters), which warns and never refuses:
+- Markdown branch: for each item in the file that the gate holds, it warns when the edit turns a person's
   question from unchecked to checked, adds a checked one, or removes or changes its `(decide: person)` marker or its
   level.
-- `anaxi.json`: refused when it lowers `decideBy` while a held item has an open person question.
-- Bash: the hook gains a `Bash` matcher and refuses a command matching `anaxi-check(\.mjs)?\s+decide\b`. A person's
+- `anaxi.json`: warns when it lowers `decideBy` while a held item has an open person question.
+- Bash: the hook gains a `Bash` matcher and warns on a command running `anaxi decide` or `anaxi-check decide` (read
+  without its quoted text and heredocs). A person's
   own `! command` isn't seen by the hook.
-- The refusal text: `Anaxi's gate: @recurring is held, and question 2 ("Weekly on which day?", D1) is a person's to
+- The warning's text: `Anaxi's gate: @recurring is held, and question 2 ("Weekly on which day?", D1) is a person's to
   decide. Write your answer as a proposal on the unchecked line (→ proposed: …) and ask the user; they record it
   with ! node tools/anaxi-check.mjs decide @recurring 2 "answer", or in their editor.`
 
@@ -89,4 +92,6 @@ The agent trailers are a `Co-Authored-By:` matching `/claude|codex|cursor|copilo
 - [x] D3 · The contract: the question and answer syntax in FORMAT.md, `decide` and `decisions` output, the refusal text → decided: Claude (agent) 2026-11-09: written above
 
 ## Decision log
+
+- 2026-12-04: the hook warns instead of refusing, in every agent (@hard-gate's question, the person's words there).
 - 2026-12-01 · "(a): you always tick" (question 2 above) now holds only for answers the person didn't give in the chat. An answer given in the chat is recorded by the agent, with the person's words kept verbatim; no project setting turns that off (@chat-answers, decided by Tomasz Michalik 2026-12-01). The agent still never decides a person's question.

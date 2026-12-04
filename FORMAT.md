@@ -71,7 +71,7 @@ globs (`../../src/messaging/**`), relative to the item's file, like a link. Toge
 can be in several items' `code:` (cross-cutting code gets its own item, like @auth or @logging, listing what it
 spans), and the tools read it backwards, so an agent editing a file is told which designs it belongs to. Nothing is
 written in code or config files. Write `code:` as soon as the design says where the code will live, with `built: no`: planned paths
-needn't exist yet, and the plugin refuses edits there until the item is ready (the hard gate). Add the day the code
+needn't exist yet, and an agent editing there before the item is ready is told so (the gate warns, it never refuses). Add the day the code
 was last checked against the design,
 `built: yes (2026-10-30)`; when the design changes after both the code and that day, the checker warns (N23).
 Tasks, estimates and who's doing them stay in your tracker. The checkboxes in an item's question list (§5) mean
@@ -166,9 +166,9 @@ Unchecked boxes count as open questions. Checked ones are answered.
 Without a marker, `decideBy` in `anaxi.json` gives the default per level (`{ "D0": "person", "D1": "person" }`):
 why and what are a person's, shape and contract anyone's. A name ending in `(agent)` is an agent's answer. An
 agent proposes on a person's question (`→ proposed: …`, box unchecked), and the person records it, in their editor
-or with `anaxi-check decide @id N "answer"` (`--accept` takes the proposal). On an item the gate holds, the Claude
-Code hook refuses an agent ticking a person's question; everywhere else an agent's answer to one is called out
-(N29, `anaxi-check decisions --who`), never blocked. Old answers with no `decided:` stay valid.
+or with `anaxi-check decide @id N "answer"` (`--accept` takes the proposal). On an item the gate holds, the agent's
+hook warns an agent ticking a person's question; everywhere else an agent's answer to one is called out
+(N29, `anaxi-check decisions --who`). Neither blocks. Old answers with no `decided:` stay valid.
 
 When the person answers in the chat, the agent writes their words after the proposal and leaves the box unchecked:
 `→ proposed: … → answered in chat: <name> <YYYY-MM-DD>: "<their words>"`. Recording it (`decide --pending --accept`)

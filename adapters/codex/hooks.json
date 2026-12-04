@@ -1,0 +1,12 @@
+{
+  "description": "Anaxi: the status at session start, and before an edit or a shell command, a warning when it goes ahead of the design or records a person's decision. Never blocks. Written by `anaxi init --agent codex`.",
+  "hooks": {
+    "SessionStart": [
+      { "hooks": [ { "type": "command", "command": "anaxi guard brief --agent codex" } ] }
+    ],
+    "PreToolUse": [
+      { "matcher": "apply_patch|Edit|Write", "hooks": [ { "type": "command", "command": "anaxi guard edit --agent codex" } ] },
+      { "matcher": "Bash|shell|exec_command", "hooks": [ { "type": "command", "command": "anaxi guard bash --agent codex" } ] }
+    ]
+  }
+}

@@ -138,7 +138,7 @@ Next: answer D3.contracts and D3.failure; leave RRULEs in later:.
    On questions anyone decides (D2 and deeper, by default), you may answer, as `→ decided: <your name> (agent) <day>:
    …`. `anaxi-check decisions` lists what waits on whom; `decisions --who` shows who recorded what.
 6. Update the marks: the new depth, `skip:`, `caveats:`, `later:`. Once the Shape says where the code will live,
-   write it as `code:` (planned folders or globs) with `built: no`: that is what lets the hard gate guard it. Re-score if certainty changed (N12). Then
+   write it as `code:` (planned folders or globs) with `built: no`: that is what lets the gate warn an agent building there early. Re-score if certainty changed (N12). Then
    regenerate the index (`anaxi_index`, or `anaxi-check index`) if the project commits one. Never edit the index by
    hand.
 7. When the effective target is reached with nothing open, say **enough** (N04) and stop.
@@ -181,14 +181,14 @@ and you tick it as the code lands; never write tasks into the items.
 An item is **ready** when: it is at its **full** target (caps don't apply); nothing is open and every box is
 checked; every `uses:` item is deep enough; and there are no `block` nudges. If it is ready, implement from the
 item's levels and the contracts of what it uses. **Never from the canvas, and never from a guess at a missing
-contract.** If it isn't ready, report N09 with the blockers and **stop: don't build, and don't open the gate
-yourself.** Asked to build, you were not asked to design: offer to draft the missing answers as proposals
-(procedure 5, step 5), list the decisions that are the user's, and wait. Deepen without asking only when the
-user asked you to design or deepen the item. **The gate holds even when the user says "build it anyway"**, and the plugin enforces it: an edit to the planned
-`code:` of an unbuilt item that isn't ready is refused before it runs. When that happens, don't look for another way to
-write the file (no shell redirects, no other path): say
-what's missing in one line, offer to draft it as proposals (or to write it with them now), and don't build until
-the gate passes. A throwaway spike to learn something is fine if asked for, outside `code:` and never marked built. Never deepen an item someone else owns (a `uses:` blocker) without
+contract.** If it isn't ready, report N09 with the blockers before building, and don't open the gate yourself
+(don't tick the person's questions or change settings to make it ready). Asked to build, you were not asked to design:
+offer to draft the missing answers as proposals (procedure 5, step 5), list the decisions that are the user's, and
+ask whether to build now or design first. Deepen without asking only when the
+user asked you to design or deepen the item. If the user says "build it anyway", build: it's their call. Anaxi never stops an edit; when one goes ahead of the
+design, the hook says so (`Anaxi's gate: …`, once per session for those items). Then say what's missing in one line,
+and keep the design in step in the same change: write what you build into the item (its missing levels, your choices
+as `→ proposed:` on its open questions), and leave the person's decisions to them. A throwaway spike to learn something is fine if asked for, outside `code:` and never marked built. Never deepen an item someone else owns (a `uses:` blocker) without
 being asked; name it as the blocker.
 
 After building, mark it: `built: yes (today)`, and `code:` with where it went (relative to the item's file; folders

@@ -6,7 +6,7 @@ about: [living-docs, agents]
 uses: ["@decided", "@chat-answers", "@decision-round", "@infer"]
 focus: now
 built: yes (2026-12-02)
-code: [../../../tools/lib/upkeep.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/session-start.mjs, ../../../hooks/stop.mjs]
+code: [../../../tools/lib/upkeep.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/guard.mjs, ../../../hooks/stop.mjs]
 ---
 # Upkeep: the routine part, done without asking
 
