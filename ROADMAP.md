@@ -42,25 +42,30 @@ state from the plan, as-built notes, code roots, chat answers, a shared hook, th
 view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decided), the gate at commit
 (@gate-everywhere), per-part drift (0.11), and build plans (@plan, 0.12). Two things remain before anything below:
 
-- [ ] **Reserve `anaxi` on npm** with a placeholder 0.0.x package (step 1). Needs the owner's npm login.
+- [ ] **Publish `anaxi` on npm**: the first `release.sh 0.16.0 --push` publishes it (step 1). Needs the owner's npm login.
 - [ ] **The pilot on a real project** ([PILOT.md](PILOT.md)): `/anaxi:init`, design one or two features through it,
   and watch whether the gate holds, gaps surface onto items, and the docs stay current while it's built.
 
-## Next · 0.16: any agent, any machine (designing, 2026-12-02)
+## Next · 0.16: any agent, any machine (built 2026-12-04; not released)
 
 0.15 made upkeep happen without asking, but only inside Claude Code sessions. 0.16 separates Anaxi from the agent:
 
-- [ ] **The core** (@core): Anaxi installs on its own (`npm i -g anaxi`, `npx anaxi`), and the Claude Code plugin
+- [x] **The core** (@core): Anaxi installs on its own (`npm i -g anaxi`, `npx anaxi`), and the Claude Code plugin
   becomes one layer over it, from the same files and version.
-- [ ] **Adapters** (@adapters): the skill, the MCP server, the session brief and the hard gate in Codex and OpenCode,
-  from one copy of the rules (`tools/lib/guard.mjs`); the pre-commit hook guards any agent without one.
-- [ ] **One command per machine** (@setup-machine): installs the core and the plugin, checks every project, and pulls
+- [x] **Adapters** (@adapters): the skill, the MCP server, the session brief and the gate's warnings in Codex and
+  OpenCode, from one copy of the rules (`tools/lib/guard.mjs`). Every agent warns and none refuses (decided
+  2026-12-04); the pre-commit hook is the one hard stop, where a project asks for it. Checked in a real OpenCode
+  session; a real Codex session is still to do.
+- [x] **One command per machine** (@setup-machine): installs the core and the plugin, checks every project, and pulls
   with `--pull`.
+
+## Next · 0.17
+
 - [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
   that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
   (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a
-  branch to approve, a commit, or auto (mechanical committed, model-written for approval). It needs the core first,
-  and @drift-both's diffs for re-verify, so it is built last and can slip to 0.17 without holding the rest.
+  branch to approve, a commit, or auto (mechanical committed, model-written for approval). Moved from 0.16 on
+  2026-12-04, as planned: it needs @reverify at D3, which needs @drift-both's diffs.
 
 The pilot decides the rest of [PHASE_2.md](PHASE_2.md). Projects set up before 0.13 keep their old pre-commit hook in
 `.git/hooks`; run `anaxi-init` again (it never overwrites docs) to get the shared one in `tools/hooks/`.

@@ -139,14 +139,15 @@ if [ "$HOOK" = 1 ]; then
   else say "skipped  pre-commit hook (not a git repo; run git init, then anaxi-init again)"; fi
 fi
 
-# 4. first index and status
+# 4. first index and status. The commands it suggests: `anaxi` when run as `anaxi init` (the npm package), else the script
+CMD="${ANAXI_CMD:-node $RUN/tools/anaxi-check.mjs}"
 node "$RUN/tools/anaxi-check.mjs" index --dir . >/dev/null && say "indexed  the design index"
 echo
 node "$RUN/tools/anaxi-check.mjs" status --dir .
 ROOTS="$(node "$RUN/tools/anaxi-check.mjs" roots --if-unset --dir . || true)"
 [ -n "$ROOTS" ] && printf '\nCode roots (the folders every source file of which should belong to an item):\n  %s\n' "$(echo "$ROOTS" | sed '2,$s/^/  /')"
 if [ "$EXISTING" = 1 ]; then
-  printf '\nNext: check this machine and project with: node %s/tools/anaxi-check.mjs doctor\n' "$RUN"
+  printf '\nNext: check this machine and project with: %s doctor\n' "$CMD"
   exit 0
 fi
 if [ "$PLUGIN" = 1 ]; then cat <<EOF
@@ -160,8 +161,8 @@ exit 0; fi
 cat <<EOF
 
 Next:
-  1. Start a TDD:   node $RUN/tools/anaxi-check.mjs new <name> --title "Your feature"
+  1. Start a TDD:   $CMD new <name> --title "Your feature"
                     (or add front matter to a TDD you already have: see $RUN/QUICKSTART.md)
-  2. See nudges:    node $RUN/tools/anaxi-check.mjs nudges
-  3. Or ask Claude: "assess $DOCS/features/<name>.md with anaxi"
+  2. See nudges:    $CMD nudges
+  3. Or ask your agent: "assess $DOCS/features/<name>.md with anaxi"
 EOF

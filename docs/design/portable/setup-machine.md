@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [portability, cli]
 uses: ["@install", "@doctor", "@init-existing", "@core"]
 focus: now
-built: no
+built: yes (2026-12-04)
 code: [../../../tools/setup-machine.sh]
 ---
 # Setting up a machine in one command
@@ -37,7 +37,11 @@ git working trees up to 3 levels below each FOLDER (not inside `node_modules`). 
 repo with a clean tree that is only behind gets `git pull --ff-only` (`↓ pulled 3`); dirty or diverged: `! not
 pulled: local changes` or `! not pulled: diverged`, untouched. `--dry-run` says what it would do and changes nothing.
 Exit 0 when everything is ✓ or ·, 1 when a project needs a fix, 2 on a missing prerequisite. Running twice in a row:
-the second run installs nothing and pulls nothing.
+the second run installs nothing and pulls nothing. A dry run doesn't fetch (that would move the remote-tracking refs):
+its "behind" is as of the last fetch. Doctor runs with `anaxi` on the PATH, else the clone the script is in, else it's
+skipped (`· doctor skipped`). With `--dev`, an existing `~/.claude/skills/anaxi` that points elsewhere is left alone
+(`!`, move it away); without `--dev`, a linked skill means a working copy is in use, so the plugin isn't installed as
+well. A hidden `ANAXI_SETUP_NO_INSTALL=1` skips the install steps, for the self-test.
 
 ## Open questions
 

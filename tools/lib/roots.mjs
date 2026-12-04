@@ -1,4 +1,5 @@
 // Suggest code.roots and code.ignore from the files git knows (@init-existing).
+import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
@@ -9,8 +10,13 @@ const glob = (t) => (/.+Tests$/.test(t) ? '**/*Tests/**' : /.+_test$/.test(t) ? 
 
 /** { roots, ignore, counts } for the project at cfg.root; roots empty outside git or with no code. */
 export function suggestRoots(cfg) {
-  let files;
-  try { files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }).split('\n').filter(Boolean); } catch { return { roots: [], ignore: [], counts: {} }; }
+  // the whole repo, not only the design folder anaxi.json sits in; roots are written relative to that folder
+  let files, top;
+  try {
+    top = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: top, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 }).split('\n').filter(Boolean);
+  } catch { return { roots: [], ignore: [], counts: {} }; }
+  const here = fs.realpathSync(cfg.root), fromRoot = (d) => path.relative(here, path.join(top, d)).split(path.sep).join('/') || '.';
   const tests = new Set(), tree = new Map(); // folder → { own: n, kids: Set }
   const node = (d) => { if (!tree.has(d)) tree.set(d, { own: 0, kids: new Set() }); return tree.get(d); };
   for (const f of files) {
@@ -29,5 +35,5 @@ export function suggestRoots(cfg) {
   if (node('.').own) roots = ['.'];
   else roots = [...node('.').kids].map((d) => { while (!node(d).own && node(d).kids.size === 1) [d] = node(d).kids; return d; });
   roots.sort();
-  return { roots, ignore: [...new Set([...tests].map(glob))].sort(), counts: Object.fromEntries(roots.map((r) => [r, total(r)])) };
+  return { roots: roots.map(fromRoot), ignore: [...new Set([...tests].map(glob))].sort(), counts: Object.fromEntries(roots.map((r) => [fromRoot(r), total(r)])) };
 }

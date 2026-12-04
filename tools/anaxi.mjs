@@ -30,7 +30,7 @@ else if (cmd === 'guard') {
     if (rest[i] === '--agent') agents.push(...String(rest[++i] || '').split(',').filter(Boolean));
     else args.push(rest[i]);
   }
-  const r = spawnSync('bash', [path.join(HERE, 'anaxi-init.sh'), ...args], { stdio: 'inherit' });
+  const r = spawnSync('bash', [path.join(HERE, 'anaxi-init.sh'), ...args], { stdio: 'inherit', env: { ...process.env, ANAXI_CMD: process.env.ANAXI_CMD || 'anaxi' } });
   process.exitCode = r.status ?? 1;
   if (!r.status && agents.length) {
     const { initAgents } = await import('./lib/agents.mjs');

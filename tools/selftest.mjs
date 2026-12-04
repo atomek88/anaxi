@@ -848,5 +848,44 @@ ok(/unknown agent/.test((() => { try { initA.call(); execFileSync('node', [path.
 fs.rmSync(ad, { recursive: true });
 }
 
+{ // 0.16 · setting up a machine (@setup-machine): scratch repos, --dry-run, --pull, run twice
+const smf = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-sm-'));
+const g = (cwd, ...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const origin = path.join(smf, 'o.git'), seed = path.join(smf, 'seed'), F = path.join(smf, 'F');
+g(smf, 'init', '-q', '--bare', origin); g(smf, 'clone', '-q', origin, seed);
+fs.mkdirSync(path.join(seed, 'docs')); fs.writeFileSync(path.join(seed, 'docs', 'anaxi.json'), '{ "anaxi": ">=0.14", "docs": ["**/*.md"] }\n');
+fs.writeFileSync(path.join(seed, 'f.txt'), '1\n'); g(seed, 'add', '-A'); g(seed, 'commit', '-qm', 'one'); g(seed, 'push', '-q', 'origin', 'HEAD');
+fs.mkdirSync(F); for (const r of ['a', 'b', 'c']) g(F, 'clone', '-q', origin, r);
+const gone = path.join(smf, 'gone.git'); g(smf, 'clone', '-q', '--bare', origin, gone); g(F, 'clone', '-q', gone, 'e'); fs.rmSync(gone, { recursive: true });
+fs.mkdirSync(path.join(F, 'd')); g(path.join(F, 'd'), 'init', '-q');
+fs.mkdirSync(path.join(F, 'x', 'node_modules', 'z'), { recursive: true }); g(path.join(F, 'x', 'node_modules', 'z'), 'init', '-q');
+fs.writeFileSync(path.join(seed, 'f.txt'), '2\n'); g(seed, 'commit', '-qam', 'two'); g(seed, 'push', '-q', 'origin', 'HEAD');
+for (const r of ['a', 'b', 'c']) g(path.join(F, r), 'fetch', '-q');
+fs.writeFileSync(path.join(F, 'b', 'f.txt'), 'mine\n');
+fs.writeFileSync(path.join(F, 'c', 'mine.txt'), 'x\n'); g(path.join(F, 'c'), 'add', '-A'); g(path.join(F, 'c'), 'commit', '-qm', 'mine');
+const setup = (...a) => { try { return { code: 0, out: execFileSync('bash', [path.join(HERE, 'setup-machine.sh'), ...a], { cwd: smf, encoding: 'utf8', env: { ...process.env, ANAXI_SETUP_NO_INSTALL: '1', ANAXI_BIN: path.join(HERE, 'anaxi.mjs') }, stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: e.stdout || '' }; } };
+const heads = () => ['a', 'b', 'c'].map((r) => g(path.join(F, r), 'rev-parse', 'HEAD')).join(' ');
+const h0 = heads(), dry = setup('F', '--pull', '--dry-run');
+const L = (re) => dry.out.split('\n').some((l) => re.test(l));
+ok(L(/^✓ node/) && L(/^! F\/a .*doctor: \d+ to fix.*↓ would pull 1/) && L(/^! F\/b · not pulled: local changes/) && L(/^! F\/c · not pulled: diverged/) && L(/^· F\/d · no anaxi\.json/) && !/node_modules/.test(dry.out) && dry.code === 1 && heads() === h0, `setup-machine: --dry-run says what it would do and touches nothing (${dry.out})`);
+const run1 = setup('F', '--pull'), h1 = heads();
+ok(/F\/a .*↓ pulled 1/.test(run1.out) && /F\/e .*fetch failed/.test(run1.out) && g(path.join(F, 'a'), 'rev-parse', 'HEAD') === g(seed, 'rev-parse', 'HEAD') && h1.split(' ')[1] === h0.split(' ')[1] && h1.split(' ')[2] === h0.split(' ')[2] && fs.readFileSync(path.join(F, 'b', 'f.txt'), 'utf8') === 'mine\n', `setup-machine: --pull fast-forwards the clean repo only (${run1.out})`);
+const run2 = setup('F', '--pull');
+ok(!/↓ pulled|would pull/.test(run2.out) && heads() === h1, `setup-machine: a second run pulls nothing (${run2.out})`);
+const noNode = (() => { try { execFileSync('/bin/bash', [path.join(HERE, 'setup-machine.sh'), '--dry-run'], { cwd: smf, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: smf }, stdio: ['ignore', 'pipe', 'pipe'] }); return { code: 0 }; } catch (e) { return { code: e.status, out: e.stdout }; } })();
+if (!fs.existsSync('/usr/bin/node')) ok(noNode.code === 2 && /node: not found.*brew install node/.test(noNode.out), `setup-machine: no Node: says how to install it, and stops with 2 (${JSON.stringify(noNode)})`);
+fs.rmSync(smf, { recursive: true });
+}
+
+{ // roots from a design folder: the whole repo is read, and the roots are relative to the folder anaxi.json is in
+const rf = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-rf-'));
+fs.mkdirSync(path.join(rf, 'docs', 'design'), { recursive: true }); fs.mkdirSync(path.join(rf, 'src'));
+fs.writeFileSync(path.join(rf, 'docs', 'design', 'anaxi.json'), '{ "docs": ["**/*.md"] }\n'); fs.writeFileSync(path.join(rf, 'src', 'a.ts'), 'x\n');
+execFileSync('git', ['init', '-q'], { cwd: rf });
+const rfo = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'roots', '--json', '--dir', rf], { encoding: 'utf8' }));
+ok(JSON.stringify(rfo.roots) === '["../../src"]', `roots: with anaxi.json in docs/design, the repo's code is found, relative to that folder (${JSON.stringify(rfo)})`);
+fs.rmSync(rf, { recursive: true });
+}
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

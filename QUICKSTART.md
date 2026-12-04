@@ -38,7 +38,16 @@ checker and the commands (`/anaxi:status`, `/anaxi:assess`, `/anaxi:gate`). Upda
 A project that already has Anaxi docs (an `anaxi.json` anywhere) keeps them: `/anaxi:init` only installs the hook,
 never rewrites one you edited, and suggests `code.roots` from the code it finds, which it writes when you agree.
 
-**Every machine.** On each computer you work on (a laptop, a Mac mini, …):
+**Every machine.** On each computer you work on (a laptop, a Mac mini, …), one line sets Anaxi up and checks the
+projects in a folder; run it again to update the machine (`--pull` also fast-forwards projects with no local changes):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/atomek88/anaxi/main/tools/setup-machine.sh | bash -s -- ~/code --pull
+```
+
+It needs Node 18+ and git, installs the npm package and (where Claude Code is) the plugin, and prints one line per
+repo: `✓ doctor ok`, `! … to fix`, `· no anaxi.json`, `↓ 3 behind`. `--dry-run` changes nothing; `--dev` links a clone
+of Anaxi instead, for the machine Anaxi is developed on. What it does, step by step:
 1. Install the plugin with the two commands above. It's a released copy that changes only when you update it:
    `claude plugin marketplace update anaxi && claude plugin update anaxi@anaxi`, then restart Claude Code. Link your
    working copy of Anaxi instead ([TOOLING.md §5.1](TOOLING.md#51-the-claude-code-plugin-recommended)) only on the
