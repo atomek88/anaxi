@@ -46,7 +46,7 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 - [ ] **The pilot on a real project** ([PILOT.md](PILOT.md)): `/anaxi:init`, design one or two features through it,
   and watch whether the gate holds, gaps surface onto items, and the docs stay current while it's built.
 
-## Next · 0.16: any agent, any machine (built 2026-12-04; not released)
+## 0.16: any agent, any machine (released 2026-12-04)
 
 0.15 made upkeep happen without asking, but only inside Claude Code sessions. 0.16 separates Anaxi from the agent:
 

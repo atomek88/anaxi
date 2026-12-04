@@ -3,15 +3,22 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
-## Unreleased
+## 0.16 · 2026-12-04
 
+Any agent, any machine. Anaxi installs on its own (`npm i -g anaxi`), works the same in Claude Code, Codex and
+OpenCode, and sets a machine up with one line. The gate warns and never refuses an agent; the pre-commit hook is the
+only hard stop, where a project asks for it. Upgrading: update the plugin as usual; for Codex or OpenCode, `npm i -g
+anaxi`, then `anaxi init --agent codex,opencode` in the project and commit what it writes.
+
+- 2026-12-04 · gate · the agent's hook warns and never refuses, in every agent (@hard-gate): an edit that goes ahead of the design runs, and the agent is told, once per session for those items, what's missing and to bring the design up to date in the same change; the same for a person's decisions and for `anaxi decide` · an agent that can't work around a held file stops being useful, and agents that can't block would behave differently. A hard stop stays available at commit (`gate.commit: block`)
+- 2026-12-04 · agents · Codex and OpenCode (@adapters): `anaxi init --agent codex|opencode|claude` writes each agent's hooks, MCP server, skill (`.agents/skills/anaxi`) and an `AGENTS.md` section, merging into existing files; `anaxi guard edit|bash|brief --agent …` is the one set of rules every agent's hook calls (Claude Code's hooks too); `doctor` has a line per agent; the pre-commit hook also finds the npm package · the same project was kept up in one agent and drifted in another
+- 2026-12-04 · machine · `tools/setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]` (@setup-machine): installs the npm package and the Claude Code plugin, runs `doctor` on every git repo up to 3 levels down, and with `--pull` fast-forwards repos with no local changes; idempotent, and the same piped from `curl` or run from a clone · "Every machine" was five manual steps per computer
+- 2026-12-04 · gate · `anaxi decide` is recognised in both spellings, and not in quoted text or a heredoc
+- 2026-12-04 · checker · `anaxi roots` reads the whole repo when `anaxi.json` is in a design folder, and writes roots relative to it · it found no code there, so it never suggested roots
+- 2026-12-03 · core · the `anaxi` command and npm package (@core): `anaxi <command>` is `anaxi-check <command>` (kept as an alias until 2027-12), plus `watch`, `mcp`, `init`, `guard`, `--version`, `--home`; one version in `package.json` and `plugin.json` (`release.sh` sets both, `--push` also publishes to npm); `doctor` sees a global npm install · Anaxi without Claude Code
 - 2026-12-02 · format · `built:` is `no` or `yes`; `partly` is read in older docs and raises **N40** (warn): split the item, the built part `yes`, the rest `no` · `partly` never said which part, and hid an unbuilt half (@reverify) behind a built one
 - 2026-12-02 · stages · "building" comes from an active plan with a ticked task, not from `partly` · as @build-state decided
-- 2026-12-03 · core · the `anaxi` command and npm package (@core): `anaxi <command>` is `anaxi-check <command>` (kept as an alias until 2027-12), plus `watch`, `mcp`, `init`, `--version`, `--home`; one version in `package.json` and `plugin.json` (`release.sh` sets both, `--push` also publishes to npm); `doctor` sees a global npm install · Anaxi without Claude Code
-- 2026-12-04 · gate · the agent's hook warns and never refuses, in every agent (@hard-gate): an edit that goes ahead of the design runs, and the agent is told, once per session for those items, what's missing and to bring the design up to date in the same change; the same for a person's decisions and for `anaxi decide` · an agent that can't work around a held file stops being useful, and agents that can't block would behave differently. A hard stop stays available at commit (`gate.commit: block`)
-- 2026-12-04 · agents · Codex and OpenCode (@adapters): `anaxi init --agent codex|opencode|claude` writes each agent's hooks, MCP server, skill (`.agents/skills/anaxi`) and an `AGENTS.md` section, merging into existing files; `anaxi guard edit|bash|brief --agent …` is the one set of rules every agent's hook calls (Claude Code's hooks too); `doctor` has a line per agent; the pre-commit hook also finds the npm package
-- 2026-12-04 · gate · `anaxi decide` is recognised in both spellings, and not in quoted text or a heredoc
-- 2026-12-02 · design · @upkeep split from @reverify; 0.16 designed: @core, @adapters, @overseer (experimental, off by default)
+- 2026-12-02 · design · @upkeep split from @reverify; @overseer (experimental, off by default) designed at D1 and moved to 0.17: it needs @reverify at D3
 
 ## 0.15 · 2026-12-02
 
