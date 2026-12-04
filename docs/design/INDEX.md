@@ -60,8 +60,6 @@
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ⬇️ **The re-verify loop** D2 → D3. Questions for D3: D3.contracts, D3.failure · 2 items wait on it: @hub (later), @overseer (now)
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
-- ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 1 commit since plan "any-agent" was made (da9b8cd): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
-- ▤ **The core: Anaxi without Claude Code** its design changed in 1 commit since plan "any-agent" was made (da9b8cd): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ⚠️ **The markup** built, but its design changed after the code (design 2026-12-04, code 2026-12-02): check the code still matches, then write the day you checked (built: yes (2026-12-04))
 - ⛔ **The overseer (experimental): docs kept up after every commit** uses @reverify, which is at D2 of its target D3
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D1 → D4. Questions for D2: D2.shape, D2.decisions
