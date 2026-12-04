@@ -776,5 +776,19 @@ smw('docs/x.md', fs.readFileSync(path.join(sm, 'docs/x.md'), 'utf8').replace('co
 ok(JSON.parse(smcli('status', '--json').out).items.find((i) => i.id === '@x').source === 'code', 'adopt: source: code is read and shown');
 fs.rmSync(sm, { recursive: true });
 
-console.log(fails ? `${fails} failed` : 'selftest ok');
+// 0.16 · the core (@core): one command, one version, the package's files
+const ROOT = path.join(HERE, '..'), anaxi = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: e.stdout || '' }; } };
+const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+ok(pkg.version === JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'plugin.json'), 'utf8')).version && anaxi('--version').out.trim() === pkg.version, 'core: package.json and plugin.json carry one version, and anaxi --version prints it');
+const exDir = path.join(ROOT, 'example');
+const viaCheck = (() => { try { return execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'nudges', '--dir', exDir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return e.stdout; } })();
+ok(anaxi('nudges', '--dir', exDir).out === viaCheck && anaxi('nudges', '--dir', exDir).code === 1, 'core: anaxi <command> is anaxi-check <command>, exit code included');
+ok(anaxi('gate', '@recurring', '--dir', exDir).code === 1 && anaxi('gate', '@task-api', '--dir', exDir).code === 0, 'core: exit codes pass through the dispatcher');
+ok(/watch/.test(anaxi('help').out) && anaxi('--home').out.trim() === fs.realpathSync(ROOT), 'core: help lists the commands; --home prints the method folder');
+let packed = null;
+try { packed = JSON.parse(execFileSync('npm', ['pack', '--dry-run', '--json'], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }))[0].files.map((f) => f.path); } catch {}
+if (packed) ok(packed.includes('tools/anaxi.mjs') && packed.includes('skills/anaxi/SKILL.md') && packed.includes('METHOD.md') && packed.includes('.claude-plugin/plugin.json')
+  && !packed.some((f) => /^(hooks|example|docs|archive|prototype)\//.test(f) || f === 'tools/release.sh' || f === 'tools/selftest.mjs'), 'core: the package holds the core, and not hooks/, the example, docs, release.sh or the self-test');
+
+console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

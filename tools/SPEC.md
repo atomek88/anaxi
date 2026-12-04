@@ -1,6 +1,7 @@
 # Anaxi scripts: specification
 
-> **Status:** `anaxi-check.mjs`, `anaxi-ci.sh`, `anaxi-init.sh`, `release.sh`, `lib/` and the plugin hooks
+> **Status:** `anaxi.mjs` (the `anaxi` command: `anaxi <command>` is `anaxi-check <command>`; `watch`, `mcp`, `init`,
+> `--version`, `--home`), `anaxi-check.mjs`, `anaxi-ci.sh`, `anaxi-init.sh`, `release.sh`, `lib/` and the plugin hooks
 > (`../hooks/`) are built (`node tools/selftest.mjs` checks the scripts). `anaxi-render.mjs` is not. Not implemented yet in `anaxi-check`: N11 (needs git history
 > per item), folder-level `anaxi.json` files, and `uses --json`. [TOOLING.md](../TOOLING.md) explains what each
 > script is for.

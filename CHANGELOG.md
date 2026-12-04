@@ -7,6 +7,7 @@ Newest first. Format: `date · area · change · why`.
 
 - 2026-12-02 · format · `built:` is `no` or `yes`; `partly` is read in older docs and raises **N40** (warn): split the item, the built part `yes`, the rest `no` · `partly` never said which part, and hid an unbuilt half (@reverify) behind a built one
 - 2026-12-02 · stages · "building" comes from an active plan with a ticked task, not from `partly` · as @build-state decided
+- 2026-12-03 · core · the `anaxi` command and npm package (@core): `anaxi <command>` is `anaxi-check <command>` (kept as an alias until 2027-12), plus `watch`, `mcp`, `init`, `--version`, `--home`; one version in `package.json` and `plugin.json` (`release.sh` sets both, `--push` also publishes to npm); `doctor` sees a global npm install · Anaxi without Claude Code
 - 2026-12-02 · design · @upkeep split from @reverify; 0.16 designed: @core, @adapters, @overseer (experimental, off by default)
 
 ## 0.15 · 2026-12-02

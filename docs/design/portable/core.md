@@ -34,7 +34,8 @@ second engine for the package and over the plugin calling `npx anaxi` (it would 
 
 **Contract.**
 *`anaxi <command> [args]`*: the same commands, flags, output and exit codes as `anaxi-check <command>` (tools/SPEC.md),
-plus `watch`, `mcp`, `init`, `guard`, `overseer`; `anaxi --version` prints the version; `anaxi help` lists commands.
+plus `watch`, `mcp`, `init`, `guard`, `overseer`; `anaxi --version` prints the version; `anaxi --home` prints the method folder (for a skill copied into a project);
+`anaxi help` lists commands.
 `anaxi-check` stays an alias until 2027-12 (said in `help` and the CHANGELOG), then prints a one-line notice.
 *The package* (`files`): `tools/` without `release.sh` and `selftest.mjs`; `adapters/`; `skills/`; `templates/`;
 `profiles/`; the method docs (`METHOD.md`, `FORMAT.md`, `QUESTIONS*.md`, `NUDGES.md`, `PROFILES.md`, `TOOLING.md`,

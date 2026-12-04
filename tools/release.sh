@@ -4,7 +4,8 @@
 #   tools/release.sh 0.9.0 [--push]
 #
 # Checks (selftest, the example's CI, plugin validation, a CHANGELOG entry for the version), sets the version in
-# .claude-plugin/plugin.json, commits, and tags anaxi--v<version>. Users then get it with
+# .claude-plugin/plugin.json and package.json (one version, @core), commits, and tags anaxi--v<version>. With --push it
+# also pushes the tag and runs `npm publish` (the owner's npm login); without it, nothing leaves the machine. Users then get it with
 # `claude plugin marketplace update anaxi && claude plugin update anaxi@anaxi` and a restart.
 # You don't need this while developing: the ~/.claude/skills/anaxi link loads the working copy every session.
 set -euo pipefail
@@ -16,8 +17,13 @@ grep -Eq "^## ($V|${V%.0})( |$)" CHANGELOG.md || { echo "release: add a '## $V' 
 node tools/selftest.mjs
 bash tools/anaxi-ci.sh --dir example
 bash tools/anaxi-ci.sh --dir .                   # Anaxi's own design (found in docs/design)
-node -e "const f='.claude-plugin/plugin.json',fs=require('fs'),j=JSON.parse(fs.readFileSync(f));j.version='$V';fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+for f in .claude-plugin/plugin.json package.json; do
+  node -e "const f='$f',fs=require('fs'),j=JSON.parse(fs.readFileSync(f));j.version='$V';fs.writeFileSync(f,JSON.stringify(j,null,2)+'\n')"
+done
+npm pack --dry-run >/dev/null 2>&1 || { echo "release: npm pack failed" >&2; exit 1; }
 claude plugin validate . --strict
 claude plugin validate .claude-plugin/plugin.json --strict
 git commit -qam "Release $V" && echo "committed Release $V"
 claude plugin tag . -m "Anaxi %s" ${PUSH:+--push}
+[ -n "$PUSH" ] && npm publish && echo "published anaxi@$V to npm"
+exit 0

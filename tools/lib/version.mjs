@@ -5,9 +5,12 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-/** The version of a copy of Anaxi (its folder), from .claude-plugin/plugin.json; null if it has none. */
+/** The version of a copy of Anaxi (its folder), from .claude-plugin/plugin.json, else package.json (@core); null if neither. */
 export function versionAt(home) {
-  try { return JSON.parse(fs.readFileSync(path.join(home, '.claude-plugin', 'plugin.json'), 'utf8')).version || null; } catch { return null; }
+  for (const f of [['.claude-plugin', 'plugin.json'], ['package.json']]) {
+    try { const v = JSON.parse(fs.readFileSync(path.join(home, ...f), 'utf8')).version; if (v) return v; } catch {}
+  }
+  return null;
 }
 
 /** This copy's folder and version. A vendored copy carries .claude-plugin too. */

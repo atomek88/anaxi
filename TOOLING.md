@@ -209,7 +209,7 @@ Then, in any project, `/anaxi:init [--profile P] [--stage S] [--docs DIR]`. The 
 
 The git pre-commit hook finds the checker at `$ANAXI_HOME`, then a vendored `tools/anaxi`, then the plugin
 (its location is kept in `~/.anaxi/home`, refreshed each session). If none is found it skips, never blocking a
-commit. CI has no plugin: set `ANAXI_HOME` to a checkout of this repo, or vendor it (§5.2).
+commit. CI has no plugin: set `ANAXI_HOME` to a checkout of this repo, `npx anaxi` (§5.2), or vendor it (§5.3).
 
 **Updating.** Installed plugins are copies, pinned to `version` in `plugin.json`:
 
@@ -223,7 +223,19 @@ Project docs never need migrating: the plugin only reads them, and new marks and
 On several machines: [QUICKSTART.md, Every machine](QUICKSTART.md#1-set-up-once); `anaxi-check doctor` says what's
 missing on each.
 
-### 5.2 Vendored, without the plugin
+### 5.2 The npm package, without Claude Code (@core)
+
+```bash
+npm i -g anaxi          # or, without installing: npx anaxi <command>
+anaxi status            # every anaxi-check command: anaxi <command>
+anaxi watch             # the reader · anaxi mcp: the MCP server · anaxi init: set up a project
+```
+
+The same files and version as the plugin (`release.sh` sets both), without Claude Code's hooks. A project with a
+`package.json` can pin it as a devDependency. `anaxi-check` is the same command, kept as an alias until 2027-12.
+`anaxi --home` prints where the method is. Hooks for Codex and OpenCode come with `anaxi init --agent` (0.16).
+
+### 5.3 Vendored, without the plugin
 
 ```bash
 path/to/anaxi/tools/anaxi-init.sh my-project --profile service --stage shaping
@@ -236,4 +248,4 @@ where your docs already are (an `anaxi.json` already at the root is kept), `--no
 vendored copy wins over the plugin for the git hook, so CI, the hook and Claude agree.
 
 Upgrading means replacing the vendored folder (or bumping the submodule) and reading [CHANGELOG.md](CHANGELOG.md).
-An npm package is on the [roadmap](ROADMAP.md).
+The npm package (§5.2) is the alternative to vendoring.

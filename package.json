@@ -1,0 +1,34 @@
+{
+  "name": "anaxi",
+  "version": "0.14.0",
+  "description": "Depth-aware design docs: mark how deep each TDD, feature or component is designed (D0 Why → D4 Build), see what's missing, and know when to stop.",
+  "license": "UNLICENSED",
+  "author": "Tomasz Michalik",
+  "repository": { "type": "git", "url": "git+https://github.com/atomek88/anaxi.git" },
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "bin": {
+    "anaxi": "tools/anaxi.mjs",
+    "anaxi-check": "tools/anaxi-check.mjs"
+  },
+  "files": [
+    "tools/",
+    "!tools/release.sh",
+    "!tools/selftest.mjs",
+    "adapters/",
+    "skills/",
+    "templates/",
+    "profiles/",
+    ".claude-plugin/plugin.json",
+    "METHOD.md",
+    "FORMAT.md",
+    "QUESTIONS.md",
+    "QUESTIONS_REFERENCE.md",
+    "NUDGES.md",
+    "PROFILES.md",
+    "TOOLING.md",
+    "QUICKSTART.md",
+    "CHANGELOG.md"
+  ],
+  "keywords": ["design-docs", "tdd", "documentation", "markdown"]
+}

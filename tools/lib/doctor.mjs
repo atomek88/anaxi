@@ -22,13 +22,15 @@ function fsType(dir) {
   try { return fs.readFileSync('/proc/mounts', 'utf8').split('\n').map((l) => l.split(' ')).find((f) => f[1] === mp)?.[2] || null; } catch { return null; }
 }
 
-/** Every copy of Anaxi the hook or CI could use, in the hook's order: $ANAXI_HOME, a vendored tools/anaxi, ~/.anaxi/home. */
+/** Every copy of Anaxi the hook or CI could use, in the hook's order: $ANAXI_HOME, a vendored tools/anaxi, ~/.anaxi/home,
+ * then the npm package (@core). */
 function copies(root) {
-  const home = path.join(os.homedir(), '.anaxi', 'home');
+  const home = path.join(os.homedir(), '.anaxi', 'home'), npm = run('npm', ['root', '-g']);
   const found = [
     ['$ANAXI_HOME', process.env.ANAXI_HOME],
     ['tools/anaxi', path.join(root, 'tools', 'anaxi')],
     ['~/.anaxi/home', fs.existsSync(home) ? fs.readFileSync(home, 'utf8').trim() : null],
+    ['npm package', npm ? path.join(npm, 'anaxi') : null],
   ];
   return found.filter(([, p]) => p && fs.existsSync(path.join(p, 'tools', 'anaxi-check.mjs'))).map(([where, p]) => ({ where, path: p, version: versionAt(p) }));
 }

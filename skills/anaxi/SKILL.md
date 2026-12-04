@@ -27,8 +27,9 @@ Read only what the current procedure needs. Paths are relative to the method fol
 
 **Finding the method folder**, first match wins: `$ANAXI_HOME`; the `method` key in the project's
 `anaxi.json`; a vendored `tools/anaxi/` in the project; when loaded from the Claude Code plugin,
-`${CLAUDE_PLUGIN_ROOT}` (if that reads as a literal variable, you weren't loaded from the plugin); otherwise two
-folders above this skill (`skills/anaxi/` → the method root).
+`${CLAUDE_PLUGIN_ROOT}` (if that reads as a literal variable, you weren't loaded from the plugin); the npm package
+(`anaxi --home` prints its folder); otherwise two folders above this skill (`skills/anaxi/` → the method root).
+`anaxi <command>` and `anaxi-check <command>` are the same checker.
 
 Then load the project's `anaxi.json` and `anaxi-questions.md`, if they exist, and apply them over the
 profile (`PROFILES.md §1`). Item fields (`profile:`, `target:`, `skip:`, `focus:`) win over everything.
