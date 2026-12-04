@@ -1,6 +1,6 @@
 ---
 anaxi: "@setup-machine"
-depth: D1
+depth: D3
 risk: 1·1·1·1
 about: [portability, cli]
 uses: ["@install", "@doctor", "@init-existing", "@core"]
@@ -14,14 +14,36 @@ code: [../../../tools/setup-machine.sh]
 machine (a Mac mini working from repos on the NAS) means remembering to pull each one. Setting up a machine should be
 one command, and running it again should bring the machine up to date.
 
-**What.** One script sets up Anaxi on a machine and checks the projects on it. What it covers, where it runs from and
-what it may change are the questions below; the agent drafted proposals from @install, @doctor and @init-existing.
+**What.** One script sets up Anaxi on a machine and checks the projects on it: it installs the core (@core) and, where
+Claude Code is installed, the plugin; it runs `doctor` on each Anaxi project under the folders given, and with `--pull`
+brings those projects up to date from their remotes without ever touching local work. Running it again updates the
+machine. Done when, on a machine with only Node and git, one line leaves `anaxi --version` working and a report of
+every project found, and a second run changes nothing but what's new.
+
+**Shape.** One bash script, `tools/setup-machine.sh`, the same whether piped from GitHub (it then clones nothing: it
+installs the core from npm and the plugin from the marketplace) or run from a clone. Steps, each printing one line
+with ✓, ! or ✗: Node ≥ 18 (else say `brew install node`, or nodejs.org, and stop); the core (`npm i -g anaxi`, or
+with `--dev`, `npm link` from the clone this script is in); Claude Code (`claude` on the PATH: install or update the
+plugin, or with `--dev` link `~/.claude/skills/anaxi` to the clone; not there: say the plugin step was skipped and
+how to add it later); the projects. It installs no system software and never asks for sudo. Chosen over a Node
+script (Node may be what's missing) and over `npx anaxi setup` (needs the core first; it can be added later as the
+same steps).
+
+**Contract.**
+*`setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]`*: FOLDER defaults to the current folder; repos are the
+git working trees up to 3 levels below each FOLDER (not inside `node_modules`). Per repo, one line:
+`✓ path · anaxi 0.16 · doctor ok`, `! path · doctor: 2 to fix (anaxi doctor)`, `· path · no anaxi.json`, plus
+`↓ 3 behind` (from `git fetch`; a fetch that fails, e.g. the NAS is offline, says so and goes on). With `--pull`: a
+repo with a clean tree that is only behind gets `git pull --ff-only` (`↓ pulled 3`); dirty or diverged: `! not
+pulled: local changes` or `! not pulled: diverged`, untouched. `--dry-run` says what it would do and changes nothing.
+Exit 0 when everything is ✓ or ·, 1 when a project needs a fix, 2 on a missing prerequisite. Running twice in a row:
+the second run installs nothing and pulls nothing.
 
 ## Open questions
 
-- [ ] D1 · (decide: person) How is it run on a fresh machine? → proposed: one line from GitHub, `curl -fsSL https://raw.githubusercontent.com/atomek88/anaxi/main/tools/setup-machine.sh | bash`, or `bash tools/setup-machine.sh` from a clone; the same script either way (from @install)
-- [ ] D1 · (decide: person) Which projects does it look at? → proposed: every git repo under the folders you pass (default `~/Projects`); repos with an `anaxi.json` get `doctor`, the rest are listed and never changed (from @init-existing)
-- [ ] D1 · (decide: person) Should it pull project changes from their remote (the NAS)? → proposed: yes, only with `--pull`: `git pull --ff-only` on repos with a clean tree; a dirty or diverged repo is listed, never touched
-- [ ] D1 · (decide: person) Released plugin or the working copy of Anaxi? → proposed: the released plugin by default; `--dev` clones `atomek88/anaxi` and links `~/.claude/skills/anaxi` to it, for the machine Anaxi is developed on (from @install)
-- [ ] D2 · What if Node or the claude CLI is missing? → proposed: say what to install (`brew install node`; the Claude Code install line) and stop; it never installs system software itself
-- [ ] D2 · How does it update a machine later? → proposed: run it again: it's idempotent, updates the plugin (`claude plugin marketplace update anaxi`, `claude plugin update anaxi@anaxi`), pulls with `--pull`, and runs doctor on each Anaxi project
+- [x] D1 · (decide: person) How is it run on a fresh machine? → decided: Tomasz Michalik 2026-12-03 (in chat): one line from GitHub, `curl -fsSL https://raw.githubusercontent.com/atomek88/anaxi/main/tools/setup-machine.sh | bash`, or `bash tools/setup-machine.sh` from a clone; the same script either way (from @install); said: "A. One curl … | bash line from GitHub, or bash tools/setup-machine.sh from a clone. Same script"
+- [x] D1 · (decide: person) Which projects does it look at? → decided: Tomasz Michalik 2026-12-03 (in chat): every git repo under the folders you pass (none passed: the folder it's run from); repos with an `anaxi.json` get `doctor`, the rest are listed and never changed (from @init-existing); said: "A. Git repos under the folders you pass. Ones with anaxi.json get doctor; the rest are listed and never touched"
+- [x] D1 · (decide: person) Should it pull project changes from their remote (the NAS)? → decided: Tomasz Michalik 2026-12-03 (in chat): yes, only with `--pull`: `git pull --ff-only` on repos with a clean tree; a dirty or diverged repo is listed, never touched; said: "A. Only with --pull: git pull --ff-only, and only on repos with no local changes … Without --pull, it still reports 3 repos behind"
+- [x] D1 · (decide: person) Released plugin or the working copy of Anaxi? → decided: Tomasz Michalik 2026-12-03 (in chat): the released plugin by default; `--dev` clones `atomek88/anaxi` and links `~/.claude/skills/anaxi` to it, for the machine Anaxi is developed on (from @install); said: "A. The released plugin by default; --dev links a clone"
+- [x] D2 · What if Node or the claude CLI is missing? → decided: Tomasz Michalik 2026-12-03 (in chat): no Node: say how to install it (`brew install node`) and stop; no claude CLI: install the core and skip the plugin step, with a note; it never installs system software itself; said: "A, refined: no Node → say how to install it, and stop. No Claude CLI → install the core and skip the plugin step, with a note"
+- [x] D2 · How does it update a machine later? → decided: Tomasz Michalik 2026-12-03 (in chat): run it again: it's idempotent, updates the core and the plugin (`npm i -g anaxi`; `claude plugin marketplace update anaxi`, `claude plugin update anaxi@anaxi`), pulls with `--pull`, and runs doctor on each Anaxi project; said: "A. Run it again: it's safe to repeat, updates the core and the plugin, pulls with --pull, and runs doctor"
