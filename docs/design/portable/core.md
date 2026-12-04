@@ -6,7 +6,7 @@ about: [portability, cli]
 uses: ["@check", "@mcp", "@release", "@version-pin"]
 focus: now
 built: no
-code: [../../../package.json]
+code: [../../../package.json, ../../../tools/anaxi.mjs, ../../../tools/lib/version.mjs, ../../../tools/release.sh]
 ---
 # The core: Anaxi without Claude Code
 

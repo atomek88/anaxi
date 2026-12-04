@@ -6,7 +6,7 @@ about: [portability, agents]
 uses: ["@core", "@hard-gate", "@skill", "@mcp", "@shared-hook"]
 focus: now
 built: no
-code: [../../../adapters/]
+code: [../../../adapters/, ../../../tools/lib/guard.mjs, ../../../hooks/, ../../../tools/anaxi-init.sh]
 ---
 # Adapters: Anaxi in Codex and OpenCode, as in Claude Code
 
