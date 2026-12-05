@@ -27,6 +27,12 @@ claude plugin marketplace add atomek88/anaxi
 claude plugin install anaxi@anaxi
 ```
 
+These need the `claude` command. The Claude desktop app runs Claude Code but doesn't put `claude` on your PATH
+(`zsh: command not found: claude`). Either install the command line too (`curl -fsSL https://claude.ai/install.sh |
+bash`, or `npm i -g @anthropic-ai/claude-code`; it shares `~/.claude` with the app, so a plugin installed from it shows
+up in the app after a restart), or type the same steps in a Claude Code session in the app: `/plugin marketplace add
+atomek88/anaxi`, then `/plugin install anaxi@anaxi`.
+
 In the project, `/anaxi:init` (or `/anaxi:init --profile service --stage shaping`) sets up one design folder,
 `docs/design/`: `anaxi.json`, `anaxi-questions.md` (leave it nearly empty for now), `shared/stack.md`, and a
 pre-commit hook in `tools/hooks/` that keeps `docs/design/INDEX.md` fresh and says when the docs stop describing the
@@ -60,6 +66,36 @@ of Anaxi instead, for the machine Anaxi is developed on. What it does, step by s
    `anaxi.json`, which init writes), the hook, the code roots, the speed and the disk, and gives the fix for each.
 4. CI has no plugin: check out `atomek88/anaxi` at the tag `anaxi--vX.Y.Z` and set `ANAXI_HOME` to it, or vendor a
    copy (below). Pinning a tag means CI changes only when you move it.
+
+**A new Mac, step by step.**
+
+1. Prerequisites: Node 18+ (`brew install node`) and git (`xcode-select --install`).
+2. The machine, once: the curl line above, or by hand:
+   ```bash
+   npm i -g anaxi && anaxi --version                       # the core: CLI, MCP server, hooks
+   claude plugin marketplace add atomek88/anaxi            # Claude Code only (see above if `claude` isn't found)
+   claude plugin install anaxi@anaxi                       # then restart Claude Code or the Claude app
+   ```
+   Codex and OpenCode need nothing more per machine: their project files call the global `anaxi`.
+3. Each project you want it in. Anaxi does nothing in a repo without an `anaxi.json`, even with the plugin installed,
+   so turning it on for a folder means running init there:
+   ```bash
+   cd ~/code/my-project
+   anaxi init . --agent codex,opencode                     # the agents you use there; in Claude Code: /anaxi:init
+   anaxi doctor                                            # one line per check, with its fix
+   ```
+   | Agent | What init writes (commit it) |
+   |---|---|
+   | Claude Code | nothing when the plugin is installed; without it, `--agent claude` writes `.claude/settings.json` hooks and `.mcp.json` |
+   | Codex | `.codex/hooks.json`, `.codex/config.toml` (MCP server), `.agents/skills/anaxi`, a section in `AGENTS.md`; then trust the project in Codex and approve the hooks with `/hooks` |
+   | OpenCode | `.opencode/plugins/anaxi.js`, `opencode.json` (MCP server), `.agents/skills/anaxi`, `AGENTS.md` |
+   | Others (Cursor, Windsurf, …) | no hooks; add the MCP server by hand (command `anaxi`, args `["mcp"]`); most read `AGENTS.md`; the pre-commit hook covers them |
+
+   Running init again only adds what's missing. The pre-commit hook is the one check that sees every tool's edits;
+   init prints the command that installs it. It warns; `"gate": { "commit": "block" }` in `anaxi.json` makes it stop
+   the commit.
+4. Updating: `npm i -g anaxi@latest`, and `claude plugin marketplace update anaxi && claude plugin update
+   anaxi@anaxi`, then restart. Or run the curl line again. Projects need nothing.
 
 **Codex, OpenCode, or no agent:** install the npm package, then set up the project and the agents you use.
 
