@@ -121,10 +121,13 @@ export function normalizeFields(raw, errs, where) {
           return { path: p, anchor: a || '', level: m[3] || null, raw: String(x).trim() };
         }).filter(Boolean);
         break;
-      case 'built': { // no | partly | yes, optionally with the day the code was last checked against the design
+      case 'built': { // no | yes, optionally with the day the code was last checked against the design
         const m = String(val).trim().match(/^(no|partly|yes)\s*(?:\(?\s*(\d{4}-\d{2}-\d{2})\s*\)?)?$/i);
-        if (!m) errs.push(`${where}: built must be no, partly or yes, optionally with a date: built: yes (2026-10-30)`);
-        else { f.built = m[1].toLowerCase(); if (m[2]) f.builtChecked = m[2]; }
+        if (!m) errs.push(`${where}: built must be no or yes, optionally with a date: built: yes (2026-10-30)`);
+        else { // an old `partly` reads as yes, and N40 says to split the item
+          f.built = m[1].toLowerCase() === 'no' ? 'no' : 'yes'; if (m[1].toLowerCase() === 'partly') f.legacyPartly = true;
+          if (m[2]) f.builtChecked = m[2];
+        }
         break;
       }
       case 'code': f.code = asList(val).map((x) => x.trim()).filter(Boolean); break;

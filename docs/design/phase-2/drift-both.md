@@ -45,7 +45,7 @@ counting only commits (a one-line rename and a rewrite look the same) and over p
 The risky part is noise: per-file drift already fired falsely four times on Anaxi's own docs (an edit to SPEC.md
 outside an item's section counted for it), so per-section drift for parts is part of this item.
 
-**Contract.** *Marks.* `built: no | partly | yes [(YYYY-MM-DD[, agent])]`; `, agent` means an agent checked it last.
+**Contract.** *Marks.* `built: no | yes [(YYYY-MM-DD[, agent])]`; `, agent` means an agent checked it last.
 `contract: [paths]` is optional, and each entry must equal or sit under a `code:` entry (`check` warns otherwise).
 *Baseline.* The commit that last changed the item's `built:` line (`git blame --porcelain -L`). If that line isn't
 committed, the baseline is the end of the day it names. With no day and no commit, there's no drift, only N23 as it is

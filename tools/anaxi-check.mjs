@@ -433,7 +433,7 @@ switch (cmd) {
       if (/\.(md|markdown)$/i.test(rel) || path.basename(rel) === 'anaxi.json') continue;
       const h = gateFor(m, rel, { exists });
       if (h.length) { held.push({ file: path.relative(process.cwd(), abs), items: h }); continue; }
-      const plans = itemsForFile(m, rel).filter((it) => it.built !== 'yes' && it.built !== 'partly' && !gate(m, it).ready);
+      const plans = itemsForFile(m, rel).filter((it) => it.built !== 'yes' && !gate(m, it).ready);
       if (plans.length) notes.push({ file: path.relative(process.cwd(), abs), items: plans.map((it) => it.id || it.title) });
     }
     if (flag('json')) json({ format: 'anaxi/1', mode, held, notes, skipped });

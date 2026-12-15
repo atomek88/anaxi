@@ -199,7 +199,7 @@ export function evaluate(cfg, { read, files } = {}) {
   for (const it of items) {
     it.codePaths = (it.code || []).map((c) => path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c)));
     const marked = it.children.filter((c) => c.built);
-    if (marked.length) it.builtParts = { yes: marked.filter((c) => c.built === 'yes').length, partly: marked.filter((c) => c.built === 'partly').length, no: marked.filter((c) => c.built === 'no').length };
+    if (marked.length) it.builtParts = { yes: marked.filter((c) => c.built === 'yes').length, no: marked.filter((c) => c.built === 'no').length };
   }
   const model = { cfg, items: active, inactive, all: items, byId, retired, untagged, errors, warnings, questions: qs, clock: git ? gitClock(cfg) : null };
   model.plans = git ? readPlans(cfg) : []; // build plans (@plan); a historical read has none
@@ -402,7 +402,7 @@ const reach = (w, min) => {
 /** N23–N25: a built item whose design changed after its code, one built ahead of its design, a code path that's gone. */
 function builtNudges(model, it, add) {
   // a started item (a ticked task in its plan, @build-state) has code to check, though built: isn't set until plan close
-  const root = model.cfg.root, built = it.built === 'yes' || it.built === 'partly', done = built || !!it.build?.started;
+  const root = model.cfg.root, built = it.built === 'yes', done = built || !!it.build?.started;
   let missing = it.codePaths.filter((p) => (isGlob(p) ? !globMatches(root, p) : !fs.existsSync(path.join(root, p))));
   if (!built && missing.length) { // started only: a path gone since the plan was made, not one a later slice creates
     const made = (model.plans || []).find((p) => p.name === it.build?.plan)?.made;
@@ -412,7 +412,7 @@ function builtNudges(model, it, add) {
   }
   if (missing.length && done) add('N25', 'warn', it, `code: ${missing.join(', ')} ${missing.length > 1 ? "match" : "matches"} nothing: fix the path, or remove it`);
   if (built && it.targetN != null && it.depthN < it.targetN) add('N24', 'warn', it, `built ${it.built}, but designed only to ${at(it)} of ${LV(it.targetN)}: built ahead of its design. Write the missing levels from the code, or lower the target`);
-  if (it.built === 'partly') add('N40', 'warn', it, `built: partly doesn't say which part is built: split it, so each item (or sub-item) is built yes or no, and say the rest isn't built`);
+  if (it.legacyPartly) add('N40', 'warn', it, `built: partly doesn't say which part is built: split it, so each item (or sub-item) is built yes or no, and say the rest isn't built`);
   const code = it.codePaths.filter((p) => !missing.includes(p));
   if (!done || !code.length || !model.clock) return;
   // the design side: whole files, but only its own section of a file shared with other items (a part's heading range)
@@ -505,7 +505,7 @@ export function nearbyItems(model, file) {
   return best ? out : [];
 }
 
-const isBuilt = (it) => it.built === 'yes' || it.built === 'partly';
+const isBuilt = (it) => it.built === 'yes';
 const isShared = (model, file, items, exists) => items.some(isBuilt) && (exists ? exists(file) : fs.existsSync(path.join(model.cfg.root, file)));
 
 /** The hard gate (@hard-gate): the items that refuse an edit to `file` (relative to the project root): current
@@ -614,7 +614,7 @@ function sectionRange(root, file, line) {
 export function stageOf(model, it) {
   if (it.lifecycle && it.lifecycle !== 'current') return it.supersededBy ? 'superseded' : 'retired';
   if (it.built === 'yes') return it.drift ? 'drifting' : 'built';
-  if (it.built === 'partly' || it.build?.started) return 'building';
+  if (it.build?.started) return 'building';
   if (it.focus === 'later' && (it.targetN == null || it.depthN < it.targetN)) return 'parked';
   if (it.depthN == null || it.depthN < 1) return 'idea';
   return gate(model, it).ready ? 'ready' : 'designing';
@@ -769,10 +769,10 @@ export const targetText = (it) => (it.targetN == null ? '—'
   : it.effectiveN < it.targetN ? `${LV(it.targetN)} (now ${LV(it.effectiveN)})` : LV(it.targetN));
 
 /** INDEX.md (TOOLING.md §4.2). Deterministic: no dates, so CI can compare it. */
-/** "✓", "◐", "·", "2/3" (a host's marked sub-items), or "" when unmarked (FORMAT.md §2). */
+/** "✓", "·", "2/3" (a host's marked sub-items), or "" when unmarked (FORMAT.md §2). */
 export function builtText(it) {
-  const own = { yes: '✓', partly: '◐', no: '·' }[it.built] || '';
-  const p = it.builtParts, roll = p ? `${p.yes}/${p.yes + p.partly + p.no}` : '';
+  const own = { yes: '✓', no: '·' }[it.built] || '';
+  const p = it.builtParts, roll = p ? `${p.yes}/${p.yes + p.no}` : '';
   const b = it.build && it.built !== 'yes' ? `▤ ${it.build.done}/${it.build.slices}` : ''; // building, from its plan (@build-state)
   return [b ? '' : own, roll, b].filter(Boolean).join(' ');
 }

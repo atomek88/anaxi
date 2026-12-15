@@ -10,7 +10,7 @@ code: [../../../tools/lib/evidence.mjs, ../../../tools/adapters/, ../../../tools
 ---
 # Progress: what must be true in the docs, the work in a tracker
 
-**Why.** "Built partly" is too coarse to show progress, but cataloguing every task and subtask in the design docs
+**Why.** A built mark is too coarse to show progress, but cataloguing every task and subtask in the design docs
 would bloat them, and docs rot fastest where they track fast-moving state. Trackers are built for that; Anaxi's job
 is the relation between the work and the design, not a second tracker.
 

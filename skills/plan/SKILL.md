@@ -89,7 +89,7 @@ hooks: they never stop a commit.
   unchecked line with `→ proposed: …`, and note it in the plan under `## Found on the way` as `↩ design @id: …`. A
   person's decision stays theirs: ask, and once they answer in the chat, record it with their words and commit
   (`→ answered in chat: …`, then `anaxi-check decide --pending --accept`; the anaxi skill, procedure 5).
-- **The plan is the build state.** Don't write `built: partly`: status, the reader and the index show each item's
+- **The plan is the build state.** Leave `built: no` until `plan close`: status, the reader and the index show each item's
   slices done and verified from the plan. `code:` stays true as you go: a folder you move moves its `code:` in the
   same commit (`N25` says when a path is gone).
 - **Verify each slice.** When a slice's work tasks are ticked, run its `✓ verify @id` task: read the item

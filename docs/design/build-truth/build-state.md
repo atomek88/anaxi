@@ -25,7 +25,7 @@ once to verify. `plan close` writes `built: yes (<day>)` into each item whose sl
 ticked, so the design doc reads true without the plan; the plan is done only when every item is and its Finish gates
 are ticked. Nothing here blocks.
 
-Without a plan, `built:` is written by hand, as now. `built: partly` is still read (older docs) but never suggested.
+Without a plan, `built:` is written by hand, as now. An old `built: partly` reads as `yes` and raises N40 (split the item).
 
 Done when, in a fixture plan with one item over two slices: ticking slice 1's work tasks makes the after-edit hook say
 "verify @x" once; status shows `@x ▤ 1/2 slices, 0 verified`; deleting a folder in @x's `code:` raises N25; ticking the

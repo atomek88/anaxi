@@ -27,7 +27,7 @@ structural, the model for anything semantic. In headless runs on 2026-10-25, an 
 recurring tasks" found a blocked gate, then wrote the missing D3 contracts itself, which would have opened its own
 gate. So proposals now go on the open question with the box unchecked (`→ proposed: …`), and only the user
 checks it. And the gate holds even against the user: asked to "build it anyway", the agent says what's missing and
-offers to draft it, and doesn't build (decided 2026-10-30), chosen over building and marking `built: partly`, so a
+offers to draft it, and doesn't build (decided 2026-10-30), chosen over building anyway, so a
 built mark always means a design was there first. The risky part is that every rule is prose an agent may not follow; the headless test is how we find
 out.
 

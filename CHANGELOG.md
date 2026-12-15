@@ -9,7 +9,8 @@ Newest first. Format: `date · area · change · why`.
 - 2026-12-14 · hooks · the session brief orients first (what the project is, its parts, the code, what not to rely on), then lists only the items that aren't built · 46 rows of depths told a new agent nothing about the system
 - 2026-12-14 · nudges · N41 (nothing shows how the parts work together) and N42 (nothing says how to run the project), both info · the two gaps a tour can't fill from the design
 - 2026-12-14 · tools · `anaxi uses @id` says who uses it directly, before the tree; `anaxi --help` gives the main commands a line each · newcomers misread the tree and missed commands hidden behind "…"
-- 2026-12-14 · format · `built: partly` is no longer shown as a value in the legends, the reader or the spec; it's legacy (N40) · built is yes or no, decided 2026-11-30
+- 2026-12-15 · format · `built: partly` is gone: the parser reads an old one as `yes` (and N40 says to split the item); nothing else in the code, legends, reader or docs knows it. Such an item's stage is now built, not building · built is yes or no, decided 2026-11-30
+- 2026-12-15 · mcp · the server's instructions send a new agent to `anaxi_tour` first · the tour existed but agents were never told to start there
 
 ## 0.16 · 2026-12-04
 

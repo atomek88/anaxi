@@ -10,7 +10,7 @@ const STACK = /\b(stack|language|framework|librar(y|ies)|database|db|datastore|s
 const SCOPE = /\b(scope|non-goals?|who|users?|mvp|later|include|out of scope|why|worth)\b/i;
 const EXPERIENCE = /\b(screens?|ui|ux|copy|pages?|flows?|buttons?|notifications?|shows?|sees?|onboard\w*|reader|view)\b/i;
 
-const isBuilt = (it) => it.built === 'yes' || it.built === 'partly';
+const isBuilt = (it) => it.built === 'yes';
 
 /** The theme of an open question, first match wins. */
 export function themeOf(model, q) {

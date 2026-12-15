@@ -252,7 +252,7 @@ It found three bugs on its first run, all fixed and self-tested: lead-ins quoted
 
 - [x] **One design folder.** `anaxi.json` lives in the design folder and is found from the repo root; parts are listed
   from the item's side, so specs and code carry no marks; `/anaxi:init` writes `docs/design/`.
-- [x] **What's built.** `built: no | yes (date)` (`partly` is a nudge to split, N40) on items and sub-items, `code:` paths, the roll-up, and drift
+- [x] **What's built.** `built: no | yes (date)` on items and sub-items, `code:` paths, the roll-up, and drift
   from git (N23), built ahead of its design (N24), a missing code path (N25).
 - [x] **Outline with anchors** (`anaxi_outline`, `outline`, the reader's Outline).
 - [ ] **A summary line per item in `INDEX.md` and `anaxi_status`**: the first Why/What sentence, so many questions are

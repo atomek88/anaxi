@@ -64,7 +64,7 @@ function editRule(cfg, model, held, cwd, session, { path: file, after }) {
     for (const it of held.filter((x) => x.file === rel)) {
       const x = m2.byId.get(it.id) || m2.all.find((y) => y.key === it.key);
       if (!x) continue;
-      if ((x.built === 'yes' || x.built === 'partly') && !gate(m2, x).ready) return `Anaxi's gate: ${it.id} isn't built and isn't ready; marking it built: ${x.built} says it was built from a ready design. Mark it built once it's built and its design says what was built. ${OPEN}`;
+      if (x.built === 'yes' && !gate(m2, x).ready) return `Anaxi's gate: ${it.id} isn't built and isn't ready; marking it built: ${x.built} says it was built from a ready design. Mark it built once it's built and its design says what was built. ${OPEN}`;
       if ((x.codePaths || []).length < it.codePaths.length && !gate(m2, x).ready) return `Anaxi's gate: this removes ${it.id}'s planned code: paths while it isn't designed, so Anaxi stops tracking that code against it. Keep code: where the code will be. ${OPEN}`;
       // who decides: a person's question ticked, added ticked, or handed to anyone, on an item the gate holds
       const person = (y, q) => whoDecides(y.cfg, q) === 'person';
@@ -105,7 +105,7 @@ export function guardEdit({ cwd = process.cwd(), session, files = [] }) {
   if (!cfg) return {};
   const model = evaluate(cfg);
   // what the gate holds now: unbuilt items with planned code that aren't ready
-  const held = model.items.filter((it) => it.codePaths?.length && it.built !== 'yes' && it.built !== 'partly' && !gate(model, it).ready);
+  const held = model.items.filter((it) => it.codePaths?.length && it.built !== 'yes' && !gate(model, it).ready);
   for (const f of files) { const w = editRule(cfg, model, held, cwd, session, f); if (w) return { warn: w }; }
   return {};
 }

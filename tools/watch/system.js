@@ -9,7 +9,7 @@
   let openZones = new Set(), walkKey = null, step = 0, playing = false, timer = null;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const stateOf = (it) => (it.built === 'yes' ? ['yes', 'built'] : it.build?.started || it.built === 'partly' ? ['building', `building · ${it.build ? `${it.build.done}/${it.build.slices} slices` : 'partly'}`]
+  const stateOf = (it) => (it.built === 'yes' ? ['yes', 'built'] : it.build?.started ? ['building', `building · ${it.build.done}/${it.build.slices} slices`]
     : it.gate?.ready ? ['ready', 'ready to build'] : ['design', 'designing']);
   const summary = (it) => { const p = it.blocks.find((b) => b.kind === 'para' && b.level === 'D1') || it.blocks.find((b) => b.kind === 'para' && b.level === 'D0');
     const w = (p ? p.text.join(' ') : '').replace(/\*\*[^*]+\*\*\s*/, '').split(/\s+/); return w.slice(0, 40).join(' ') + (w.length > 40 ? '…' : ''); };

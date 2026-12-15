@@ -23,10 +23,10 @@
       title: `${M.levels[i].id}: ${i <= d ? 'written' : w ? (i > c ? 'written, past the claimed depth' : 'written, but not counted: a level below it is empty') : i <= c ? 'claimed, nothing written' : need ? 'needed' : 'not needed'}` };
   }
   const ROLE = { shared: '🔗 shared', foundation: '🧱 foundation' };
-  // what's built (FORMAT.md §2): ✓ yes, · no (◐ for a legacy partly, N40), k/n of its marked parts; red when the design moved on since
-  const BUILT = { yes: '✓ built', partly: '◐ partly built (legacy: split it, N40)', no: '· not built' };
-  const builtWord = (it) => [BUILT[it.built], it.builtParts ? `${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.partly + it.builtParts.no} parts built` : ''].filter(Boolean).join(' · ');
-  const builtTag = (it) => (builtWord(it) ? `<span class="role ${it.drift ? 'drift' : ''}" title="${esc(it.drift ? `the design changed after the code (design ${it.drift.doc.slice(0, 10)}, code ${it.drift.code.slice(0, 10)})` : (it.code || []).join(', ') || 'no code: paths')}">${it.built === 'yes' ? '✓' : it.built === 'partly' ? '◐' : it.built === 'no' ? '·' : ''}${it.builtParts ? ` ${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.partly + it.builtParts.no}` : ''}${it.drift ? ' ⚠' : ''}</span>` : '');
+  // what's built (FORMAT.md §2): ✓ yes, · no, k/n of its marked parts; red when the design moved on since
+  const BUILT = { yes: '✓ built', no: '· not built' };
+  const builtWord = (it) => [BUILT[it.built], it.builtParts ? `${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.no} parts built` : ''].filter(Boolean).join(' · ');
+  const builtTag = (it) => (builtWord(it) ? `<span class="role ${it.drift ? 'drift' : ''}" title="${esc(it.drift ? `the design changed after the code (design ${it.drift.doc.slice(0, 10)}, code ${it.drift.code.slice(0, 10)})` : (it.code || []).join(', ') || 'no code: paths')}">${it.built === 'yes' ? '✓' : it.built === 'no' ? '·' : ''}${it.builtParts ? ` ${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.no}` : ''}${it.drift ? ' ⚠' : ''}</span>` : '');
   const roleTag = (it) => (ROLE[it.role] ? `<span class="role" title="${it.role === 'foundation' ? 'shared, and builds on nothing: what features stand on' : 'shared: other items build on it'}">${ROLE[it.role]}</span>` : '');
   const all = () => [...M.items, ...M.inactive];
   const byKey = (k) => all().find((it) => it.key === k);
@@ -274,7 +274,7 @@
     if (!b && !(it.code || []).length && !(it.asBuilt || []).length && !(d && d.open + d.decided)) return '';
     const sl = mine.map((s, i) => { const done = s.work.total > 0 && s.work.done === s.work.total, ver = s.verify == null ? done : s.verify;
       return `<div class="bc-s ${ver ? 'ok' : done ? 'wait' : ''}" title="${esc(s.title)}: ${s.work.done}/${s.work.total} tasks${s.verify == null ? '' : ver ? ', verified' : ', not verified'}"><span>${ver ? '✓' : done ? '◐' : '·'}</span> ${esc((s.title.match(/^Slice\s+([\w.]+)/i) || [])[0] || `Slice ${i + 1}`)} <span class="t">${s.work.done}/${s.work.total}${done && !ver ? ' · verify' : ''}</span></div>`; }).join('');
-    const live = it.built === 'yes' || it.built === 'partly' || b?.started; // before that, a missing path is only planned
+    const live = it.built === 'yes' || b?.started; // before that, a missing path is only planned
     const code = (it.codeExists || []).map((c) => `<div class="bc-c ${c.exists ? '' : live ? 'bad' : 'plan'}" title="${c.exists ? 'exists' : live ? 'matches nothing: fix the path (N25)' : 'planned: not built yet'}">${c.exists ? '✓' : live ? '✗' : '○'} <code>${esc(c.path)}</code></div>`).join('');
     const ab = (it.outline || []).find((e) => /^as built$/i.test(e.label));
     const notes = (it.asBuilt || []).map((n) => `<div class="bc-n" ${ab ? `data-goto="${esc(`${ab.file}:${ab.line}`)}" data-level="history"` : ''} title="as built: where the build left the design">${n.day ? `<span class="t">${esc(n.day)}</span> ` : ''}${n.where ? `<b>${esc(n.where)}</b>: ` : ''}${esc(n.text)}</div>`).join('');

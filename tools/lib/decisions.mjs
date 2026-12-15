@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { whoDecides } from './config.mjs';
 import { gate, dependents } from './engine.mjs';
 
-const isBuilt = (it) => it.built === 'yes' || it.built === 'partly';
+const isBuilt = (it) => it.built === 'yes';
 /** The gate holds it: not built, code planned, not ready. */
 export const isHeld = (model, it) => !isBuilt(it) && it.codePaths?.length > 0 && !gate(model, it).ready;
 
