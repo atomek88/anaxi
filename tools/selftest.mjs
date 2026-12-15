@@ -911,6 +911,7 @@ ok(['The parts, in reading order', 'How it works together', 'Where the code is',
 let bad = null; try { ax('tour', '--area', 'nope'); } catch (e) { bad = e; }
 ok(bad?.status === 2 && /Topics: infra, ui/.test(bad.stderr), 'tour: an unknown area exits 2 and lists the topics');
 ok(JSON.parse(ax('tour', '--json', '--area', 'ui')).groups.every((g) => g.topic === 'ui'), 'tour: --area narrows it to one topic');
+ok(/^used directly by: @a$/m.test(ax('uses', '@base')), 'uses: a flat line of the items that use it directly, before the tree');
 ok(/N42/.test(ax('nudges')) && !/N41/.test(ax('nudges')), 'tour: N42 without a Develop section; no N41 below five items with code');
 w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Develop.** (how to run it)\n`);
 ok(/N42/.test(ax('nudges')), 'tour: a placeholder Develop section still counts as missing');

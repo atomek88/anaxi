@@ -61,6 +61,9 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 
 ## Next · 0.17
 
+- [x] **Onboarding: a tour for a new engineer or agent** (@onboard, built 2026-12-14): `anaxi tour`, `anaxi_tour`,
+  Start here in the reader, and a session brief that orients first; all generated from the design. On this repo a
+  fresh agent reached the same answers in about half the calls (the check is on the item).
 - [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
   that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
   (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a

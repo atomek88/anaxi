@@ -125,7 +125,12 @@ export function tour(model, { area = null, read } = {}) {
   const caution = [];
   const pick = (s) => items.filter((it) => it.stage === s);
   for (const it of pick('drifting')) caution.push({ kind: 'drifting', id: it.id, text: `the design changed ${it.drift?.doc?.slice(0, 10) || ''} after its code ${it.drift?.code?.slice(0, 10) || ''}: the code may not do what the doc says` });
-  for (const it of pick('building')) caution.push({ kind: 'building', id: it.id, text: !it.build ? 'being built: part of what the doc says isn\'t there yet' : it.build.done < it.build.slices ? `being built (${it.build.done} of ${it.build.slices} slices done): part of what the doc says isn't there yet` : `every slice done, ${it.build.verified} of ${it.build.slices} verified; its plan isn't closed (anaxi plan)` });
+  for (const it of pick('building')) { // the plan's own task count for the item, not its slice count: a slice can be ticked with a gate still open
+    const p = it.plan;
+    caution.push({ kind: 'building', id: it.id, text: !p ? 'being built: part of what the doc says isn\'t there yet'
+      : p.done < p.total ? `being built: ${p.done} of ${p.total} of its tasks done in plan ${p.name} (anaxi plan); part of what the doc says isn't there yet`
+      : `every task done in plan ${p.name}, not closed yet (anaxi plan close ${p.name})` });
+  }
   for (const s of ['ready', 'designing', 'idea']) for (const it of pick(s)) caution.push({ kind: 'unbuilt', id: it.id, text: s === 'ready' ? 'designed, not built' : 'still being designed, not built' });
   for (const it of pick('parked')) caution.push({ kind: 'parked', id: it.id, text: 'parked for later' });
   const waiting = openDecisions(model, items).filter((q) => q.decideBy === 'person');

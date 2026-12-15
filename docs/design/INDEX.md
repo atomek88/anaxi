@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**5 designing · 3 ready · 1 building · 35 built · 1 drifting · 3 parked · runway 3 · ◆ 4 complex**
+**5 designing · 2 ready · 1 building · 36 built · 1 drifting · 3 parked · runway 2 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -26,7 +26,7 @@
 | 🎯 | [Related items for agents (anaxi_related)](features/related.md) `@related` | D2 | D2 | ✓ | [@mcp](features/mcp.md), [@engine](shared/engine.md) | — | 0 |
 | 🎯 | [Releasing the plugin](features/release.md) `@release` | D2 | D2 | ✓ | [@check](features/check.md) | @core, @install, @version-pin | 0 |
 | 🎯 | [The skill](features/skill.md) `@skill` · parts: [SKILL.md](../../skills/anaxi/SKILL.md) | D3 | D3 | ✓ | [@mcp](features/mcp.md), [@check](features/check.md), [@method](shared/method.md), [@questions](shared/questions.md) | @hard-gate, @adopt, @plan, @adapters | 0 |
-| 🎯 | [Onboarding: a tour of the project for a new engineer or agent](onboarding/onboard.md) `@onboard` | D3 | D3 | · | [@engine](shared/engine.md), [@system-view](build-truth/system-view.md), [@reader](features/reader.md), [@mcp](features/mcp.md), [@adapters](portable/adapters.md), [@code-roots](build-truth/code-roots.md), [@build-state](build-truth/build-state.md) | — | 0 |
+| 🎯 | [Onboarding: a tour of the project for a new engineer or agent](onboarding/onboard.md) `@onboard` | D3 | D3 | ✓ | [@engine](shared/engine.md), [@system-view](build-truth/system-view.md), [@reader](features/reader.md), [@mcp](features/mcp.md), [@adapters](portable/adapters.md), [@code-roots](build-truth/code-roots.md), [@build-state](build-truth/build-state.md) | — | 0 |
 | 🎯 | [Adopt: an agent maps a project into its docs](phase-2/adopt.md) `@adopt` | D3 | D3 | ✓ | [@code-map](features/code-map.md), [@code-roots](build-truth/code-roots.md), [@decided](phase-2/decided.md), [@skill](features/skill.md), [@infer](smarter/infer.md) | — | 0 |
 | ⏸️ | [Cross-repo projects and a portfolio](phase-2/cross-repo.md) `@cross-repo` | D1 | D4 (now D1) | · | [@engine](shared/engine.md), [@hard-gate](features/hard-gate.md) | — | 0 |
 | 🎯 | [A writable reader, for decisions only](phase-2/decide-reader.md) `@decide-reader` | D2 | D3 (now D2) | · | [@reader](features/reader.md), [@decided](phase-2/decided.md) | — | 0 |

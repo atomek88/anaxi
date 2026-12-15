@@ -22,7 +22,7 @@ node anaxi-check.mjs nudges    [@id | --all] [--diff BASE] [--json]            #
 node anaxi-check.mjs gate      @id                                             # exit 0 ready · 1 blocked (N09)
 node anaxi-check.mjs questions @id [--level Dn]                                # core + project + item questions for this item
 node anaxi-check.mjs questions --repeated | --skips                            # inputs for promoting and relaxing questions
-node anaxi-check.mjs uses      @id                                             # who depends on this item, transitively
+node anaxi-check.mjs uses      @id                                             # what it uses; who uses it directly (one line), then who depends on it, transitively (a tree, each item once)
 node anaxi-check.mjs index     [--out docs/INDEX.md] [--check | --path]        # write the index (TOOLING.md §4.2)
 node anaxi-check.mjs check                                                     # syntax, settings and references; for CI
 node anaxi-check.mjs new       NAME [--title T] [--small] [--in DIR]          # a TDD (or small item) from the template, @id and title filled

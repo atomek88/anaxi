@@ -292,7 +292,9 @@ switch (cmd) {
     const it = find(positional[0]);
     console.log(`${name(it)} uses: ${it.uses.map((u) => (u.item ? `${name(u.item)} (${u.item.depth})` : u.raw)).join(', ') || 'nothing'}`);
     const deps = dependents(model, it);
-    console.log(`used by${deps.length ? '' : ': nobody'}`);
+    const direct = model.items.filter((x) => x.uses.some((u) => u.item === it));
+    if (direct.length) console.log(`used directly by: ${direct.map(name).join(', ')}`);
+    console.log(`used by${deps.length ? ' (each item once, under the first path that reaches it)' : ': nobody'}`);
     for (const d of deps) console.log(`  ${'  '.repeat(d.hop - 1)}${name(d.item)} — ${d.item.title} (${d.item.depth}, focus ${d.item.focus || 'now'})`);
     break;
   }

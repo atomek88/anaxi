@@ -4,7 +4,7 @@ depth: D3
 risk: 2·0·1·1
 about: [visibility, agents]
 uses: ["@engine", "@system-view", "@reader", "@mcp", "@adapters", "@code-roots", "@build-state"]
-built: no
+built: yes (2026-12-14)
 code: [../../../tools/lib/tour.mjs, ../../../tools/watch/tour.js, ../../../tools/watch/app.css, ../../../tools/watch/index.html, ../../../tools/anaxi-check.mjs, ../../../tools/anaxi-mcp.mjs, ../../../tools/anaxi-watch.mjs, ../../../tools/lib/guard.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi.mjs]
 ---
 # Onboarding: a tour of the project for a new engineer or agent
@@ -63,9 +63,9 @@ the lowest rank in them, ties by size, then name; inside a group, by rank, then 
 the item read first. An item sits in its first `about:` topic, as on the System page; one with none goes under
 "other". Sub-items, superseded, retired and archived items aren't shown.
 
-The orientation in the brief: the project line, the groups each on one line (`name: @a, @b, @c (n)`), the code
-coverage line and up to five "don't rely on" lines, then the status table's head and its rows for items that aren't
-built (stage other than built), then a line to run `anaxi tour`. It replaces the full table, which an agent gets from
+The orientation in the brief, after the status head: the project line, the groups each on one line (`name: @a, @b`),
+the code line, one "don't rely on yet" line, where to run it, and a line pointing at `anaxi tour` (before the table,
+so the 40-line cut never drops it); then the rows for items that aren't built (stage other than built). It replaces the full table, which an agent gets from
 `anaxi status`. At most 40 lines, as before.
 
 Chosen over: a person-written tour or `ONBOARDING.md` (it goes stale, and the person decided the overview is only what
@@ -105,3 +105,19 @@ the old status brief.
 
 later:
 - The onboarding check shipped as a command (generated questions from the model, graded by an agent): when a second project wants to measure its onboarding.
+- What the check's agents still stumbled on, each small: `nudges --warn` (only what needs doing, without the "enough" lines); `plan --open` (the unticked tasks and gates, not just counts); `context --uses brief` (each use as its outline, not its whole text); `decisions --who @id`. When a newcomer's check next costs more than about 8 calls.
+
+## As built
+- 2026-12-14 · The onboarding check, on this repository, 12 newcomer questions, a fresh agent each time with only the CLI and the markdown (no code), at most 30 calls, graded blind against a key (2 points a question):
+  | Run | Code | Score | Calls | Tokens | Time |
+  |---|---|---|---|---|---|
+  | before, 1 | 0.16.0 | 23/24 | 14 | 66k | 77 s |
+  | before, 2 | 0.16.0 | 23/24 | 18 | 69k | 88 s |
+  | after, no brief | this item | 24/24 | 7 | 55k | 54 s |
+  | after, with the session brief | this item | 24/24 | 6 | 59k | 54 s |
+  Understanding was already near the top before (this project's docs are thorough), so the tour's gain is the time to get there: about half the calls and a third less time, with `anaxi tour` the first or second call in both runs. Both runs said the tour alone answered over half the questions. Why: a project whose docs were thinner would show more in the score; this one shows it in the effort.
+- 2026-12-14 · The project's own words come from a README, the design folder's first (`docs/design/README.md` here). Why: Anaxi holds no description of a project; a README is what's already there, as decided.
+- 2026-12-14 · The Develop section is found in the doc's text (a heading or a bold lead-in), not through the outline. Why: the outline only knows the level words, so `**Develop.**` inside a Shape was invisible to it.
+- 2026-12-14 · The code section also lists top-level folders with code that no root holds. Why: it showed `adapters/` was outside Anaxi's own roots (now added) while @adapters maps it.
+- 2026-12-14 · "Being built" uses the item's task count in its plan (17 of 18), not its slices. Why: the check's agent caught "every slice done" while a gate in the slice was still open.
+- 2026-12-14 · `anaxi uses @id` gains "used directly by", before the tree. Why: every run of the check misread the tree, which shows each item once under the first path to it, so @adapters' direct use of @hard-gate was hidden.

@@ -3,6 +3,14 @@
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
 Newest first. Format: `date · area · change · why`.
 
+## Unreleased
+
+- 2026-12-14 · tools · `anaxi tour` (`anaxi_tour`, Start here in the reader): the project for someone new to it, in reading order, from the design alone (@onboard) · newcomers and new agents read docs one by one, or the code
+- 2026-12-14 · hooks · the session brief orients first (what the project is, its parts, the code, what not to rely on), then lists only the items that aren't built · 46 rows of depths told a new agent nothing about the system
+- 2026-12-14 · nudges · N41 (nothing shows how the parts work together) and N42 (nothing says how to run the project), both info · the two gaps a tour can't fill from the design
+- 2026-12-14 · tools · `anaxi uses @id` says who uses it directly, before the tree; `anaxi --help` gives the main commands a line each · newcomers misread the tree and missed commands hidden behind "…"
+- 2026-12-14 · format · `built: partly` is no longer shown as a value in the legends, the reader or the spec; it's legacy (N40) · built is yes or no, decided 2026-11-30
+
 ## 0.16 · 2026-12-04
 
 Any agent, any machine. Anaxi installs on its own (`npm i -g anaxi`), works the same in Claude Code, Codex and
