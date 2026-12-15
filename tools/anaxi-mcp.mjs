@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig, LV } from './lib/config.mjs';
 import { evaluate, gate, dependents, renderIndex, related, roleOf, fileReport, STAGES, underRoot, nearbyItems } from './lib/engine.mjs';
 import { context, outline } from './lib/read.mjs';
+import { tour, tourText } from './lib/tour.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(HERE, '..', '.claude-plugin', 'plugin.json'), 'utf8')).version; } catch { return '0'; } })();
@@ -18,7 +19,8 @@ const projectDir = (dir) => path.resolve(dir || argDir || process.env.CLAUDE_PRO
 const DIR = { dir: { type: 'string', description: 'project folder (default: the session\'s project)' } };
 const ID = { id: { type: 'string', description: 'the item: @id, a title, or a file path' } };
 const TOOLS = [
-  { name: 'anaxi_status', description: 'Every current design item with its depth, target, status (blocked, gap, enough…), open questions and dependencies, plus superseded/retired items and deleted ids. Call this first to see what is designed and what is ready.', inputSchema: { type: 'object', properties: { ...DIR } } },
+  { name: 'anaxi_tour', description: 'New to this project? Start here: what it is, its parts in reading order with one line each, how they work together, where the code is, how to run it, and what not to rely on yet (drifting, being built, not built). Plain text, generated from the design. area narrows it to one topic.', inputSchema: { type: 'object', properties: { area: { type: 'string', description: 'one topic (an about: value), e.g. ui' }, json: { type: 'boolean', description: 'the data instead of the text' }, ...DIR } } },
+  { name: 'anaxi_status', description: 'Every current design item with its depth, target, status (blocked, gap, enough…), open questions and dependencies, plus superseded/retired items and deleted ids. Call this to see what is designed and what is ready (new to the project: anaxi_tour first).', inputSchema: { type: 'object', properties: { ...DIR } } },
   { name: 'anaxi_nudges', description: 'Structural nudges (what to do next) for one item, or for all items when id is omitted.', inputSchema: { type: 'object', properties: { ...ID, ...DIR } } },
   { name: 'anaxi_gate', description: 'Whether an item is designed enough to build (N09), and what blocks it. Check before implementing anything with a depth mark.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
   { name: 'anaxi_questions', description: 'The questions that apply to an item at each level (core, project and its own checklist), optionally for one level.', inputSchema: { type: 'object', properties: { ...ID, level: { type: 'string', description: 'e.g. D2' }, ...DIR }, required: ['id'] } },
@@ -50,6 +52,7 @@ const brief = (it) => ({ id: it.id, title: it.title, file: it.file, line: it.lin
 const notReady = (it, g) => (g.ready || it.built === 'yes' ? {} : { notice: `NOT READY: don't implement ${it.id || it.title}. ${g.why.join('; ')}. Draft the missing design as proposals or ask the user; if they say build anyway, build and keep the design in step in the same change.` });
 
 const CALLS = {
+  anaxi_tour: (a) => { const m = load(a.dir); const t = tour(m, { area: a.area || null }); return a.json ? t : tourText(t); },
   anaxi_status: (a) => { const m = load(a.dir); return { settings: { profile: m.cfg.profile, stage: m.cfg.stage }, items: m.items.map(brief), inactive: m.inactive.map(brief), deleted: [...m.retired.keys()], errors: m.errors }; },
   anaxi_nudges: (a) => { const m = load(a.dir); const key = a.id ? find(m, a.id).key : null; return { nudges: m.nudges.filter((n) => !key || n.item === key).map(({ code, severity, item, message, details }) => ({ code, severity, item, message, ...(details ? { details } : {}) })) }; },
   anaxi_gate: (a) => { const m = load(a.dir); const it = find(m, a.id); const g = gate(m, it); return { ...notReady(it, g), item: it.id || it.title, ready: g.ready, why: g.why }; },
@@ -93,7 +96,7 @@ function handle(msg) {
     case 'tools/call': {
       const fn = CALLS[params.name];
       if (!fn) return { jsonrpc: '2.0', id, error: { code: -32602, message: `unknown tool ${params.name}` } };
-      try { return ok({ content: [{ type: 'text', text: JSON.stringify(fn(params.arguments || {}), null, 2) }] }); }
+      try { const r = fn(params.arguments || {}); return ok({ content: [{ type: 'text', text: typeof r === 'string' ? r : JSON.stringify(r, null, 2) }] }); }
       catch (e) { return ok({ content: [{ type: 'text', text: `anaxi: ${e.message}` }], isError: true }); }
     }
     default: return id === undefined ? null : { jsonrpc: '2.0', id, error: { code: -32601, message: `method not found: ${method}` } };

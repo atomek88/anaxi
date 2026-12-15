@@ -47,13 +47,13 @@ open, even while another item planning it isn't ready. The warning for the same 
 
 **Contract.** Input: the agent's hook event, read into `{ cwd, session, files: [{ path, after }] }`. Silent when: the
 project has no `anaxi.json`; `hooks.gate` is `false`; the file is markdown and nothing below applies; no current item
-maps it; it exists and an item that maps it has `built: partly` or `yes` (shared code); an item that maps it is ready;
+maps it; it exists and an item that maps it is `built: yes` (shared code); an item that maps it is ready;
 or the same items were already named in this session. Otherwise the answer is `{ hookSpecificOutput: { hookEventName:
 "PreToolUse", additionalContext } }` (Claude Code, Codex) or `{ message }` (OpenCode), the text starting `Anaxi's
 gate:`, naming each item, its depth and target, the gate's reasons, and "Anaxi doesn't stop this; it asks that the
 docs keep up", without naming the off switch. Also warned about: an edit to `anaxi.json` whose result sets
 `hooks.gate: false`, stops `gate.commit: block` blocking, or makes a held item ready with no doc changed ("that's the
-user's call: ask them first"); an edit to an item's doc whose result marks a held item `built: partly`/`yes` or
+user's call: ask them first"); an edit to an item's doc whose result marks a held item `built: yes` or
 removes `code:` entries while it's still not ready. The result of the edit is worked out before it runs (Claude's
 Write/Edit/MultiEdit, Codex and OpenCode patches, OpenCode edit/write). Any error means silence: the hook never breaks
 an edit. `anaxi_gate` and `anaxi_context` put `notice: "NOT READY: don't implement …"` first when not ready;

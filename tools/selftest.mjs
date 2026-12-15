@@ -887,5 +887,47 @@ ok(JSON.stringify(rfo.roots) === '["../../src"]', `roots: with anaxi.json in doc
 fs.rmSync(rf, { recursive: true });
 }
 
+{ // the tour (@onboard): one reading path, from the model; the brief leads with it; N41, N42
+const tr = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-tour-'));
+const D = path.join(tr, 'docs', 'design'), w = (f, t) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, t); };
+const item = (id, { about = 'ui', uses = [], built = 'no', code = [], why = 'So people can do the thing they came for, without help.' } = {}) => `---\nanaxi: "${id}"\ndepth: D1\nrisk: 0·0·0·1\nabout: [${about}]\nuses: [${uses.map((u) => `"${u}"`).join(', ')}]\nbuilt: ${built}\ncode: [${code.join(', ')}]\n---\n# ${id.slice(1)} title\n\n**Why.** ${why}\n\n**What.** The ${id.slice(1)} part does one clear job for the people who use it. Done when it does.\n`;
+w(path.join(D, 'anaxi.json'), '{ "docs": ["**/*.md"], "shared": "shared", "code": { "roots": ["../../src"] } }\n');
+w(path.join(tr, 'README.md'), '# Demo\n\n![badge](x.svg)\n\nDemo plans your week around what matters.\n');
+w(path.join(D, 'shared', 'base.md'), item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] }));
+w(path.join(D, 'features', 'b.md'), item('@b', { uses: ['@a'] }));
+w(path.join(D, 'features', 'a.md'), item('@a', { uses: ['@base'] }));
+w(path.join(tr, 'src', 'base.ts'), 'x\n'); w(path.join(tr, 'src', 'extra', 'more.ts'), 'x\n'); w(path.join(tr, 'lib', 'x.ts'), 'x\n');
+execFileSync('git', ['init', '-q'], { cwd: tr }); execFileSync('git', ['add', '-A'], { cwd: tr });
+const ax = (...a) => execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a, '--dir', tr], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const tj = JSON.parse(ax('tour', '--json'));
+ok(tj.project.about === 'Demo plans your week around what matters.' && tj.project.from === 'README.md', `tour: the project in its README's words (${JSON.stringify(tj.project)})`);
+ok(tj.groups[0].shared && tj.groups[0].items[0].id === '@base', 'tour: shared items come first');
+const ui = tj.groups.find((g) => g.topic === 'ui');
+ok(ui && ui.items.map((x) => x.id).join() === '@a,@b' && /one clear job/.test(ui.items[0].line), `tour: what others use comes before what uses it, each with its D1 line (${JSON.stringify(ui)})`);
+ok(tj.code.roots.join() === 'src' && tj.code.files === 2 && tj.code.covered === 1 && tj.code.uncovered.join() === 'src/extra' && tj.code.outside.join() === 'lib', `tour: the code, covered, not covered and outside the roots (${JSON.stringify(tj.code)})`);
+ok(tj.caution.filter((c) => c.kind === 'unbuilt').map((c) => c.id).sort().join() === '@a,@b' && tj.missing.includes('develop') && tj.missing.includes('walks'), `tour: what not to rely on, and what's missing (${JSON.stringify(tj.caution)})`);
+const tt = ax('tour');
+ok(['The parts, in reading order', 'How it works together', 'Where the code is', 'How to run it', "Don't rely on yet"].every((h, i, a) => tt.indexOf(`## ${h}`) >= 0 && (!i || tt.indexOf(`## ${h}`) > tt.indexOf(`## ${a[i - 1]}`))), 'tour: the text sections, in order');
+let bad = null; try { ax('tour', '--area', 'nope'); } catch (e) { bad = e; }
+ok(bad?.status === 2 && /Topics: infra, ui/.test(bad.stderr), 'tour: an unknown area exits 2 and lists the topics');
+ok(JSON.parse(ax('tour', '--json', '--area', 'ui')).groups.every((g) => g.topic === 'ui'), 'tour: --area narrows it to one topic');
+ok(/N42/.test(ax('nudges')) && !/N41/.test(ax('nudges')), 'tour: N42 without a Develop section; no N41 below five items with code');
+w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Develop.** (how to run it)\n`);
+ok(/N42/.test(ax('nudges')), 'tour: a placeholder Develop section still counts as missing');
+w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Develop.** Tests: \`make test\`.\n`);
+const td = JSON.parse(ax('tour', '--json'));
+ok(td.develop?.item === '@base' && /make test/.test(td.develop.text) && !/N42/.test(ax('nudges')), `tour: a shared item's Develop section is quoted, and N42 goes (${JSON.stringify(td.develop)})`);
+for (const n of [1, 2, 3, 4]) w(path.join(D, 'features', `c${n}.md`), item(`@c${n}`, { built: 'yes', code: ['../../../src/base.ts'] }));
+ok(/N41/.test(ax('nudges')), 'tour: N41 with five items with code and no walk-through');
+w(path.join(D, 'features', 'flow.md'), `${item('@flow', { built: 'yes', code: ['../../../src/base.ts'] })}\n\`\`\`mermaid\nsequenceDiagram\n  participant A as @a\n  participant B as @base\n  A->>B: store it\n\`\`\`\n`);
+ok(!/N41/.test(ax('nudges')) && JSON.parse(ax('tour', '--json')).walks.some((x) => x.items.includes('@base')), 'tour: a walk-through ends N41 and shows in the tour');
+const brief = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'guard', 'brief', '--agent', 'codex'], { encoding: 'utf8', input: JSON.stringify({ cwd: tr, session_id: 'tour' }) })).hookSpecificOutput.additionalContext;
+ok(/Parts, in reading order:\n  shared: @base/.test(brief) && /Demo plans your week/.test(brief) && /New here\? anaxi tour/.test(brief) && /Not built, or not matching its design \(2 of/.test(brief) && !/\n🎯\s+@c1 /.test(brief), `tour: the brief leads with the orientation, then only the items that aren't built (${brief})`);
+const mt = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', tr], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_tour', arguments: { area: 'ui' } } })}\n` }));
+ok(/^# .* · ui: a tour/.test(mt.result.content[0].text), 'tour: anaxi_tour over MCP, as text');
+fs.rmSync(tr, { recursive: true });
+}
+ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s model carries the tour, for Start here');
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

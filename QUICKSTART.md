@@ -184,9 +184,15 @@ docs:
     - run: node tools/anaxi/tools/anaxi-check.mjs truth   # exits 1 only with "gate": { "truth": "block" }
 ```
 
-**To read the design:** `/anaxi:watch` (or `node tools/anaxi/tools/anaxi-watch.mjs`) opens a local reader: an
-overview, a page per item with D0–D4 buttons for how deep to read, and a map. **Agents** call `anaxi_context` (MCP)
-or `anaxi-check context @id` for exactly what to read before building.
+**New to a project?** `anaxi tour` (or **Start here** in the reader) walks through it in reading order: what it is,
+how to read the marks, the parts with a line each (what others use first), how they work together, where the code is,
+how to run it, and what not to rely on yet. `--area ui` narrows it to the part you're joining. All of it comes from
+the design; nothing extra to write. Agents get the short version at session start, and the whole of it from
+`anaxi_tour`.
+
+**To read the design:** `/anaxi:watch` (or `node tools/anaxi/tools/anaxi-watch.mjs`) opens a local reader: Start
+here, an overview, a page per item with D0–D4 buttons for how deep to read, and a map. **Agents** call `anaxi_context`
+(MCP) or `anaxi-check context @id` for exactly what to read before building.
 
 ## Next
 

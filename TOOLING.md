@@ -194,6 +194,7 @@ Then, in any project, `/anaxi:init [--profile P] [--stage S] [--docs DIR]`. The 
 |---|---|
 | skill `anaxi` | the agent skill ([skills/anaxi/SKILL.md](skills/anaxi/SKILL.md)); Claude uses it on its own for marked docs |
 | `/anaxi:status` | the status table |
+| `anaxi tour [--area T]` | the project for someone new to it, in reading order (@onboard); `anaxi_tour` for agents, Start here in the reader |
 | `/anaxi:assess <file or @id>` | checker nudges plus the skill's read of the content: what's missing, or "enough" |
 | `/anaxi:gate @id` | ready to build or not, and why |
 | `/anaxi:plan [@id …]` | a build plan for ready items, beside the design: the order, slices, test-first tasks and gate breakpoints, ticked as the code lands (`anaxi-check plan new` writes the skeleton). Claude also uses it on its own when asked to plan or break down work |

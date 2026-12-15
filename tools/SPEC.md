@@ -47,6 +47,7 @@ node anaxi-check.mjs round     [--theme T] [--all] [--json]                    #
 node anaxi-check.mjs heard     (@id SEL | --round SEL) --said "words" [--record] [--dry-run]  # the person's reply onto each chosen question (SEL: all, 1,3-5, all,-3); --record records them: exit 2 no words or no proposal
 node anaxi-check.mjs upkeep    [--write] [--json]                              # fixed (stale index, chat answers), for the agent, for the person (@reverify); --write does the fixes
 node anaxi-check.mjs coverage  [--since REF] [--json]                          # code files no item covers, by folder, with the nearest item; built items' code: that matches nothing (@adopt)
+node anaxi-check.mjs tour      [--area TOPIC] [--json] [--brief]               # the project for someone new to it, in reading order (@onboard, §8.1): exit 2 unknown topic
 node anaxi-check.mjs plan      [--all] [--json]                               # build plans (@plan) and their ticks
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item with its gates ticked; the plan done when all are (@build-state): exit 1 unknown plan
@@ -178,7 +179,7 @@ field    = "depth:" level [ arrow level | done ]
          | "profile:" name
          | "part-of:" "@" id
          | "parts:" part { "," part }                 ; detail listed from the item's side (FORMAT.md §9)
-         | "built:" ("no" | "partly" | "yes") [ "(" date ")" ]   ; is it built; the day the code was last checked
+         | "built:" ("no" | "yes") [ "(" date ")" ]   ; is it built; the day the code was last checked (a legacy "partly" reads as yes, N40)
          | "code:" path { "," path }                 ; where it is built: files or folders, relative to the item's file
          | "superseded-by:" "@" id [ "(" reason ")" ] | "supersedes:" "@" id { "," "@" id }
          | "retired:" date [ "(" reason ")" ]          ; date YYYY-MM-DD; a date or a reason is required
@@ -237,10 +238,10 @@ how to mark it (a sub-item still leans on its parent). `nudges.levelWords: 0` tu
 | N39 | `anaxi` set in `anaxi.json` and the running version (`.claude-plugin/plugin.json`) doesn't meet it (`>=X.Y[.Z]` or an exact `X.Y.Z`), or it can't be read; first in every report: `status` prints it under the header, `check` as a warning. warn |
 | N31 | an item in an active plan with `made:` has commits to its file or part files in `made..HEAD` (inside git only) that change more than bookkeeping: a commit whose changed lines are all `code:`, `built:` or `made:` lines, `## As built` or an as-built note (`- YYYY-MM-DD · …`), or blank, doesn't count. warn while a slice of the item has unticked work tasks, else info. `plan reread` clears it |
 | plan | per item, from the newest active plan that has a slice for it (else the newest done one; dropped plans never count): `plan: { name, file, status, done, total }`, the ticks of its slices |
-| stage | derived, never set: superseded or retired (not current); `built: yes` → drifting with N23, else built; `built: partly` → building; `focus: later` below the full target → parked; below D1 or unmarked → idea; gate ready → ready; else designing. `highlights`: `person` (open person questions), `complex` (risk sum ≥ 6, or the top level as target), `drift` |
-| N23 | `built:` partly or yes, `code:` set, inside git: the last change (uncommitted = now, else the last commit) to the item's file and part files (for a part with an anchor, or a section item, only its heading's lines, up to the next heading at its level or above, through `git log -L`) is newer than the last change to its code paths, and its local day is after the `built:` date if one is given |
-| N24 | `built:` partly or yes, and current < the full target |
-| N25 | `built:` partly or yes, and a `code:` entry (relative to the item's file) matches nothing: a path that doesn't exist, or a glob with no file |
+| stage | derived, never set: superseded or retired (not current); `built: yes` → drifting with N23, else built; started in an active plan (or a legacy `built: partly`) → building; `focus: later` below the full target → parked; below D1 or unmarked → idea; gate ready → ready; else designing. `highlights`: `person` (open person questions), `complex` (risk sum ≥ 6, or the top level as target), `drift` |
+| N23 | `built: yes` (or a legacy `partly`), `code:` set, inside git: the last change (uncommitted = now, else the last commit) to the item's file and part files (for a part with an anchor, or a section item, only its heading's lines, up to the next heading at its level or above, through `git log -L`) is newer than the last change to its code paths, and its local day is after the `built:` date if one is given |
+| N24 | `built: yes` (or a legacy `partly`), and current < the full target |
+| N25 | `built: yes` (or a legacy `partly`), and a `code:` entry (relative to the item's file) matches nothing: a path that doesn't exist, or a glob with no file |
 | code map | a file belongs to an item when one of its `code:` entries equals it, is a folder above it, or is a glob (`*`, `**`, `?`) matching it; many items can cover one file. Drift for a glob uses git's `:(glob)` pathspec |
 | N05 (structural part) | shown < claimed: the message names each level up to the claim with nothing written; or the item claims D0 and every D0-mapped section is empty (HTML comments don't count). The rest of N05 (is it *answered*, not just written) is the agent's |
 | N09 | gate fails when current < the **full** target, anything is open (any level), a `uses:` item isn't deep enough or doesn't resolve, or there is any other `block` nudge |
@@ -306,7 +307,7 @@ edit|bash|brief --agent claude|codex|opencode` is the same, for Codex's hooks an
 
 | Hook | Script | Does |
 |---|---|---|
-| `SessionStart` | `hooks/session-start.mjs` | when `anaxi.json` is found upward from `cwd` and `hooks.sessionStart` isn't `false`: prints the status table (no colour, at most 40 lines) and the commands; stdout becomes session context. Also writes the plugin's folder to `~/.anaxi/home` for the git hook |
+| `SessionStart` | `hooks/session-start.mjs` | when `anaxi.json` is found upward from `cwd` and `hooks.sessionStart` isn't `false`: prints `tour --brief` (the orientation, then the status head and the items that aren't built; the whole status table if that fails; no colour, at most 40 lines) and the commands; stdout becomes session context. Also writes the plugin's folder to `~/.anaxi/home` for the git hook |
 | `PreToolUse` (`Write\|Edit\|MultiEdit\|NotebookEdit`) | `hooks/before-edit.mjs` | **the hard gate** (`hooks.gate`, default on): a non-markdown file that a current item maps in `code:`, where the item isn't `built: partly`/`yes` and its gate isn't ready (`gateFor` in `lib/engine.mjs`), and it isn't an existing file a built item also maps (shared code is never held), gets a warning, once per session for the same items (`$TMPDIR/anaxi-gate-<session>.txt`): `additionalContext` (never `permissionDecision`) with each item, its depth, target and gate reasons, and to bring the design up to date in the same change. On an item it holds, a doc edit that ticks a person's question, adds one already ticked, makes one anyone's, or removes one so the gate would open, warns and points to `→ proposed:`; so does an `anaxi.json` edit that turns the gate off, makes held person decisions anyone's, or stops `gate.commit: block` blocking (@decided). Finds the project from the file, else `cwd`. Any error says nothing |
 | `PreToolUse` (`Bash`) | `hooks/before-bash.mjs` | warns on a command running `anaxi decide` or `anaxi-check decide` (a person's answer), read without its quoted text and heredoc bodies, in a project with the gate on, except `decide --pending` without `--as`, which records answers the person gave in the chat with their words (@chat-answers). The edit hook likewise says nothing when an agent ticks a person's question on a held item when the answer reads `(in chat): …; said: "<words>"`. Also, a `git mv` or `mv` whose source is, or holds, a path in an item's `code:`: `additionalContext` naming those items and the new path, never a denial (@code-roots) |
 | `PostToolUse` (`Edit\|Write\|MultiEdit`) | `hooks/after-edit.mjs` | finds the project from the edited file, else from `cwd` (the design folder needn't be above the code). **A code or config file** that items cover in `code:` (`hooks.codeMap`, default on): once per file per session (`$TMPDIR/anaxi-codemap-<session>.txt`), the items it belongs to with depth, built state, drift, readiness, their doc and contract links (relative to `cwd`), and a request to check the change against them. **A code file under a code root that no item lists** (@code-roots): once per file per session, that it belongs to no item, with the items whose `code:` shares the longest folder prefix as candidates. **A markdown file** (`hooks.afterEdit: true`, default off): the errors for that file and the nudges (except N04) of the items it holds or is a part of. **A build plan** (a file in `plan.dir`, always): once per slice per session (`$TMPDIR/anaxi-verify-<session>.txt`), each slice of that plan that is done and not verified, with what to do (@build-state). All as `additionalContext` |
@@ -333,6 +334,19 @@ on request, and unlevelled text always; deeper never shows less, and nothing is 
 `level`, `label`, `file`, `line`, `anchor` (the heading's; a lead-in takes the heading above it), `link`, `words` (up to the
 next entry) and `first` (its first sentence, at most 160 characters); up to `--at`; parts included. A whole-file item's
 own title is left out when nothing is under it. `anaxi_outline` adds the item's checklist with answers.
+
+**Tour** (`tour`, `anaxi_tour`, the reader's Start here; `lib/tour.mjs`, @onboard). The project for someone new to it,
+from the model: `project` (`about`: the first paragraph of the design folder's README.md, else the repository's; `from`;
+`stage`; `counts` by state), `groups` (shared items first, then topic groups by their first `about:`; inside each, and
+between groups, by `uses:` rank, the longest chain below an item; each item with `id`, `title`, `line` (the first
+sentence of its D1, else D0, as the outline cuts it), `state` (built, building, ready, designing, parked, drifting),
+`file`, `rank`), `walks` (title, file, line, steps, items), `code` (`roots`, `files`, `covered`, `uncovered` folders,
+`outside`: top-level folders with code that no root holds, `byGroup`; empty when `code.roots` isn't set), `develop`
+(a shared item's heading or lead-in matching Develop, Run, Test, Setup or Getting started, with up to 15 lines of its
+text; an empty or `(placeholder)` one doesn't count), `caution` (drifting, building, unbuilt, parked, and decisions
+waiting on a person) and `missing` (`walks`, `develop`, `coverage`). `--area` keeps the items about that topic.
+`--brief` prints the session brief: the status head, then the orientation (the project line, a line per group, the
+code, what not to rely on, where to run it), then the rows of items that aren't built.
 
 **Context** (`context @id`, `anaxi_context`). The item at `--at` (default: its target), then each item it uses,
 transitively and once each, at the `(Dn)` asked for or that item's target, then the gate. A superseded or retired
@@ -371,7 +385,7 @@ under `prefers-reduced-motion`.
 
 MCP over stdio (JSON-RPC 2.0, one message per line): `initialize`, `tools/list`, `tools/call`,
 `ping`. The project is `--dir`, else `$CLAUDE_PROJECT_DIR`, else the working folder, or a tool's `dir` argument.
-`anaxi_board` includes the active plans, and an item's brief its `plan`. Tools: `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_related`,
+`anaxi_board` includes the active plans, and an item's brief its `plan`. Tools: `anaxi_tour` (the tour as text, or `json: true`; `area`), `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_related`,
 `anaxi_uses`, `anaxi_for_file`, `anaxi_index`. Every call re-reads the docs. Errors (no `anaxi.json`, unknown id) come back as tool results with `isError`. `anaxi_related` returns the
 same list as the reader (`related` in `lib/engine.mjs`), each entry with the other item's id, title, file, depth, shown
 depth and status, sorted by kind, plus the item's `role`. Only

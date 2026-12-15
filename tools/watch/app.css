@@ -184,3 +184,21 @@ li.check { list-style: none; margin-left: -20px; } li.check.open { color: var(--
 .walk-diagram svg text.walk-on, .walk-diagram svg .messageText.walk-on { fill: var(--accent) !important; stroke: none !important; font-weight: 700; }
 @media (max-width: 900px) { .sys-grid { grid-template-columns: 1fr; } .sys-side { border-left: 0; padding-left: 0; } }
 @media (prefers-reduced-motion: reduce) { .part, .walk-diagram svg .walk-on { transition: none; } }
+
+/* Start here (@onboard): the tour */
+.tour { max-width: 860px; margin: 0 auto; padding: 8px 4px 40px; }
+.tour-head h2 { margin: 6px 0 4px; } .tour-about { font-size: 15px; line-height: 1.5; margin: 6px 0 2px; }
+.tour-areas { margin-top: 10px; } .tour-areas button { border: 1px solid var(--line); border-radius: 12px; padding: 1px 9px; margin: 2px 1px; font-size: 12px; }
+.tour-areas button.on { border-color: var(--accent); color: var(--accent); }
+.tour-sec { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 6px; }
+.tour-sec h3 { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.tour-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--bg); font-size: 12px; }
+.tour-marks { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 0; } .tour-marks dt { font-weight: 600; font-family: ui-monospace, monospace; } .tour-marks dd { margin: 0; color: var(--ink2); }
+.tour-group h4 { margin: 14px 0 4px; text-transform: uppercase; letter-spacing: .5px; font-size: 12px; } .tour-group h4 .t { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.tour ul { list-style: none; padding: 0; margin: 4px 0; } .tour li { padding: 5px 0; border-bottom: 1px dashed color-mix(in srgb, var(--line) 60%, transparent); }
+.tour-id { font-family: ui-monospace, monospace; color: var(--accent); } .tour-title { font-weight: 500; }
+.tour-line { color: var(--ink2); font-size: 13px; margin-top: 2px; line-height: 1.45; }
+.tour .st { font-size: 11px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; margin-left: 4px; }
+.tour .st.b-yes { border-color: var(--ok); color: var(--ok); } .tour .st.b-building { border-color: var(--gap); color: var(--gap); } .tour .st.b-ready { border-color: var(--accent); color: var(--accent); }
+.tour pre.md { white-space: pre-wrap; font-size: 12.5px; }
+@media (max-width: 600px) { .tour-marks { grid-template-columns: 1fr; } }

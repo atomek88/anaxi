@@ -40,8 +40,11 @@ else if (cmd === 'guard') {
 } else if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
   console.log(`anaxi ${VERSION}: depth-aware design docs\n\n` +
     'Usage: anaxi <command> [--dir DIR] [args]\n' +
-    '  status, nudges, gate, context, outline, plan, round, heard, upkeep, coverage, doctor, index, check, …\n' +
-    '      the checker (tools/SPEC.md has every command)\n' +
+    '  tour      new here? the project in reading order: its parts, how they connect, the code, what not to trust yet\n' +
+    '  status    every item: depth, target, built, open questions, uses\n' +
+    '  outline @id · context @id [--at D1]   an item\'s sections, one line each · the item and what it uses\n' +
+    '  uses @id · file PATH · coverage · decisions [--who]   what depends on it · what a file belongs to · code no item covers · who decided what\n' +
+    '  nudges, gate, plan, round, heard, upkeep, doctor, index, check, …   the rest (tools/SPEC.md has every command)\n' +
     '  watch     the reader in a browser\n  mcp       the MCP server, for agents\n  init      set up a project; --agent codex|opencode|claude adds that agent\'s files\n' +
     '  guard     edit|bash|brief [--agent claude|codex|opencode]: an agent\'s hook (event on stdin)\n' +
     '  --version, --home\n\n' +

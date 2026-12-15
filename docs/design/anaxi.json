@@ -12,7 +12,8 @@
   "code": {
     "roots": [
       "../../tools",
-      "../../hooks"
+      "../../hooks",
+      "../../adapters"
     ],
     "ignore": [
       "../../tools/selftest.mjs",

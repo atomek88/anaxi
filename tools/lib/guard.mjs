@@ -154,18 +154,21 @@ export function guardBash({ cwd = process.cwd(), command = '' }) {
   return lines.length ? { context: lines.join('\n') } : {};
 }
 
-/** What the agent is told when a session starts in an Anaxi project: the status table. */
+/** What the agent is told when a session starts in an Anaxi project: an orientation (@onboard), then the items that
+ * aren't built; the whole status table if that fails. */
 export function brief({ cwd = process.cwd(), agent = 'claude' }) {
   const cfg = project(cwd);
   if (!cfg || cfg.hooks?.sessionStart === false) return {};
-  const out = execFileSync('node', [path.join(TOOLS, 'anaxi-check.mjs'), 'status', '--upkeep', '--dir', cwd],
+  const run = (args) => execFileSync('node', [path.join(TOOLS, 'anaxi-check.mjs'), ...args, '--dir', cwd],
     { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' }, stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd();
+  let out;
+  try { out = run(['tour', '--brief']); } catch { out = run(['status', '--upkeep']); }
   const lines = out.split('\n');
   const more = agent === 'claude' ? 'run /anaxi:status' : 'run anaxi status';
   const shown = lines.length > 40 ? [...lines.slice(0, 40), `… ${lines.length - 40} more lines: ${more}`] : lines;
   const tail = agent === 'claude'
-    ? 'Use the anaxi skill before designing or building a marked item. Commands: /anaxi:status, /anaxi:assess <file|@id>, /anaxi:gate @id, /anaxi:watch, /anaxi:init. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.'
-    : 'Use the anaxi skill (.agents/skills/anaxi) before designing or building a marked item. Commands: anaxi status, anaxi gate @id, anaxi context @id. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.';
+    ? 'Use the anaxi skill before designing or building a marked item. Commands: anaxi_tour (MCP) or anaxi tour to get to know the project, /anaxi:status, /anaxi:assess <file|@id>, /anaxi:gate @id, /anaxi:watch, /anaxi:init. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.'
+    : 'Use the anaxi skill (.agents/skills/anaxi) before designing or building a marked item. Commands: anaxi tour (the project for someone new to it), anaxi status, anaxi gate @id, anaxi context @id. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.';
   return { context: `Anaxi project (design depth, from ${path.relative(cwd, cfg.file) || 'anaxi.json'}):\n${shown.join('\n')}\n${tail}` };
 }
 

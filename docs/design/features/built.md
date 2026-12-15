@@ -36,5 +36,5 @@ item's file like a link, files or folders. Nudges: **N23** (warn) "built, but th
 when `built` is `partly` or `yes`, `code:` is set, and the doc's last change is newer than the code's and falls after the checked day (local dates); **N24** (warn)
 "built ahead of its design" when `built` is `partly` or `yes` and the depth is below the full target; **N25** (warn)
 "code path doesn't exist". Status and the index get a Built column only when some item has `built:` or `code:`:
-✓ yes, ◐ partly, · no, and `k/n` for a host whose sub-items are marked. JSON: `built`, `code`, `builtParts`
+✓ yes, · no (◐ only for a legacy `partly`), and `k/n` for a host whose sub-items are marked. JSON: `built`, `code`, `builtParts`
 (`{ yes, partly, no }`), `drift` (`{ doc, code }` as ISO dates) when there is one.

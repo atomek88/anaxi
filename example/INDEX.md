@@ -27,6 +27,7 @@
 - ✂️ **Settings screen** has D4 content, but risk 0·0·1·0 gives target D1: over-documented
 - ❓ **Scheduler** 1 open: what the planner does with a task whose deadline has already passed
 - ⬇️ **Scheduler** D2 → D3. Questions for D3: D3.contracts, D3.failure · 2 items wait on it: @multi-calendar (later), @recurring (now)
+- ℹ️ **Onboarding** nothing in the design says how to run, test and release the project: a Develop section in a shared item (shared/stack.md) puts it in the tour
 
 ## Later
 
@@ -38,4 +39,4 @@
 - 🗄️ [Polling sync](archive/polling-sync.md) `@polling-sync`: superseded by @scheduler (an event-driven planner replaced the per-minute poll), archived → [@scheduler](shared/scheduler.md#scheduler)
 - Deleted (in git history, listed in archive/RETIRED.md): @email-digest
 
-<sub>🎯 enough · ⬇️ go deeper · ⛔ blocked · ❓ open · ✂️ over-documented · ⏸️ later · built ✓ yes, ◐ partly, · no, k/n of its parts · ↪️ superseded · ⏹️ retired · 🗄️ archived. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>
+<sub>🎯 enough · ⬇️ go deeper · ⛔ blocked · ❓ open · ✂️ over-documented · ⏸️ later · built ✓ yes, · no, k/n of its parts · ↪️ superseded · ⏹️ retired · 🗄️ archived. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>

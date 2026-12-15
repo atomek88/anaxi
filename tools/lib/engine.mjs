@@ -9,11 +9,12 @@ import { blocks } from './read.mjs';
 import { readPlans, itemProgress, planNudges, buildOf, bookkeeping, bookkeepingCommit } from './plan.mjs';
 import { VERSION, satisfies } from './version.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
+import { walks } from './read.mjs'; // the same
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
 const ORDER = ['N39', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
-  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N04'];
+  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42', 'N04'];
 
 /**
  * Read and evaluate a project. `read(rel)` returns a file's text (default: from disk), so the same code can run
@@ -213,7 +214,47 @@ export function evaluate(cfg, { read, files } = {}) {
   if (s.runway === 0 && s.counts.designing > 0 && !(cfg.nudges.off || []).includes('N28')) {
     model.nudges.push({ code: 'N28', severity: cfg.nudges.severity?.N28 || 'info', item: null, title: 'Runway', message: `runway 0: nothing is ready to build while ${s.counts.designing} item${s.counts.designing > 1 ? 's are' : ' is'} designing` });
   }
+  onboardNudges(model, files, read);
   return model;
+}
+
+/** What a newcomer's tour can't show (@onboard): N41 no walk-through, N42 nothing says how to run the project. */
+export const DEVELOP = /^(develop(ing|ment)?|run(ning)?( it)?|tests?|testing|setup|set ?up|getting started|how to run)\b/i;
+/** A doc's section on how to run the project: a heading, or a bold lead-in (**Develop.**), that DEVELOP matches, and
+ * its text up to the next heading or lead-in (at most 15 lines), not empty and not a (placeholder). { heading, line,
+ * text } or null. */
+export function developSection(t) {
+  const lines = String(t).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    const h = lines[i].match(/^#{1,6}\s+(.*)$/), b = !h && lines[i].match(/^\*\*([^*]+?)\.?\*\*\s*(.*)$/);
+    const m = h || b;
+    if (!m || !DEVELOP.test(m[1].replace(/`/g, '').trim())) continue;
+    const body = b && b[2] ? [b[2]] : [];
+    for (let j = i + 1; j < lines.length && body.length < 15; j++) {
+      if (/^#{1,6}\s/.test(lines[j]) || /^\*\*[^*]+\.\*\*/.test(lines[j])) break;
+      body.push(lines[j]);
+    }
+    const text = body.join('\n').trim();
+    if (!text || /^\([^)]*\)$/.test(text)) continue; // empty, or init's placeholder: still to write
+    return { heading: m[1].replace(/[`.]/g, '').trim(), line: i + 1, text };
+  }
+  return null;
+}
+function onboardNudges(model, files, read) {
+  const { cfg } = model, off = cfg.nudges.off || [];
+  const add = (code, message) => { if (!off.includes(code)) model.nudges.push({ code, severity: cfg.nudges.severity?.[code] || 'info', item: null, title: 'Onboarding', message }); };
+  const text = (f) => { try { return read(f); } catch { return ''; } };
+  const built = model.items.filter((it) => it.lifecycle === 'current' && it.code?.length).length;
+  if (built >= 5 && !off.includes('N41')) {
+    const some = files.some((f) => /```\s*mermaid/.test(text(f)));
+    let none = !some;
+    if (some) { try { none = !walks(model).length; } catch { none = false; } }
+    if (none) add('N41', 'nothing shows how the parts work together: a mermaid flow in any doc that names the items (@a ->> @b: …) becomes a walk-through, in the tour and on the System page');
+  }
+  const shared = cfg.shared ? `${path.posix.normalize(cfg.shared).replace(/\/$/, '')}/` : null;
+  if (model.items.length && !files.some((f) => shared && f.startsWith(shared) && developSection(text(f)))) {
+    add('N42', `nothing in the design says how to run, test and release the project: a Develop section in a shared item (${shared || 'shared/'}stack.md) puts it in the tour`);
+  }
 }
 
 function nudges(model) {
@@ -753,7 +794,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
   const nud = model.nudges.filter((n) => n.code !== 'N04' && !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));
@@ -784,7 +825,7 @@ export function renderIndex(model, indexPath) {
     '',
     ...(past.length || gone.length ? ['## Superseded and retired', '', ...past,
       ...(gone.length ? [`- Deleted (in git history, listed in ${path.posix.relative(dir, retiredFile(cfg))}): ${gone.join(', ')}`] : []), ''] : []),
-    `<sub>${icon('enough')} enough · ${icon('gap')} go deeper · ${icon('blocked')} blocked · ${icon('open')} open · ${icon('trim')} over-documented · ${icon('later')} later${B ? ' · built ✓ yes, ◐ partly, · no, k/n of its parts' : ''}${(model.inactive || []).length ? ` · ${icon('superseded')} superseded · ${icon('retired')} retired · ${icon('archived')} archived` : ''}. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>`,
+    `<sub>${icon('enough')} enough · ${icon('gap')} go deeper · ${icon('blocked')} blocked · ${icon('open')} open · ${icon('trim')} over-documented · ${icon('later')} later${B ? ' · built ✓ yes, · no, k/n of its parts' : ''}${(model.inactive || []).length ? ` · ${icon('superseded')} superseded · ${icon('retired')} retired · ${icon('archived')} archived` : ''}. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>`,
     '',
   ].join('\n');
 }

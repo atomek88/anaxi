@@ -61,7 +61,9 @@ table in `FORMAT.md §4`.
 ### 1. Orient (start of any Anaxi task)
 
 Read `INDEX.md` if the project has one; otherwise run `anaxi-check status`, or build the status table
-yourself. Tell the user where things stand in at most five lines, then do the task.
+yourself. Tell the user where things stand in at most five lines, then do the task. New to the project, or asked to
+explain it to someone who is: `anaxi_tour` (or `anaxi tour [--area TOPIC]`) gives the whole of it in reading order,
+from what it is to what not to rely on yet; read it before opening docs one by one.
 
 ### 2. Start an item
 

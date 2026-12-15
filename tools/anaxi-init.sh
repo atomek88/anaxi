@@ -94,6 +94,8 @@ put "$DOCS/shared/stack.md" <<'EOF'
 | Layer | Choice | Why | Rejected |
 |---|---|---|---|
 | | | | |
+
+**Develop.** (how to run, test and release it; the tour shows this to someone new)
 EOF
 mkdir -p "$DOCS/features"
 fi

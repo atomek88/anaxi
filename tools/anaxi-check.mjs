@@ -26,6 +26,7 @@
 //   anaxi-check heard     (@id SEL | --round SEL) --said "words" [--record] [--dry-run]   the person's reply, onto the questions
 //   anaxi-check upkeep    [--write] [--json]                        routine fixes, the agent's list, the person's (@reverify)
 //   anaxi-check coverage  [--since REF] [--json]                    code no item covers, by folder (@adopt)
+//   anaxi-check tour      [--area TOPIC] [--json] [--brief]         the project for someone new to it (@onboard)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -44,6 +45,7 @@ import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
 import { upkeep, upkeepLine } from './lib/upkeep.mjs';
 import { coverage } from './lib/coverage.mjs';
+import { tour, tourText, orientation } from './lib/tour.mjs';
 import { questionsOf } from './lib/decisions.mjs';
 
 const argv = process.argv.slice(2);
@@ -87,6 +89,9 @@ const depthText = (it) => (!it.depth ? '—' : it.depthN < it.claimedN ? `${it.d
 const planJson = (p) => ({ name: p.name, file: p.file, status: p.status, made: p.made, items: p.items,
   slices: p.slices.map((s) => ({ title: s.title, item: s.item, done: s.done, total: s.total, gates: s.gates, work: s.work, verify: s.verify })), done: p.done, total: p.total, gates: p.gates });
 const header = () => `${cfg.profile} profile · stage: ${cfg.stage} · ${model.items.length} items · ${cfg.file ? path.relative(process.cwd(), cfg.file) || 'anaxi.json' : 'no anaxi.json (defaults)'}`;
+
+/** One row of the status table. */
+const statusRow = (it, B) => { const title = `${it.parent ? '↳ ' : ''}${it.id ? it.id + ' ' : ''}${it.title}`; return `${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ${buildLine(it)}` : ''}${it.asBuilt?.length ? `  ${it.asBuilt.length} as built` : ''}`; };
 
 // Human output: colour on a terminal (off with NO_COLOR or when piped), wrapped to the window.
 const tty = process.stdout.isTTY && !process.env.NO_COLOR;
@@ -182,10 +187,8 @@ switch (cmd) {
     }
     const B = usesBuilt(model.all);
     console.log(`\n   ${pad('Item', 34)} ${pad('Depth', 8)} ${pad('Target', 12)} ${B ? `${pad('Built', 6)} ` : ''}${pad('Open', 5)} Uses`);
-    for (const it of items) {
-      const title = `${it.parent ? '↳ ' : ''}${it.id ? it.id + ' ' : ''}${it.title}`;
-      console.log(`${pad(icon(it.status), 3)}${pad(title.slice(0, 33), 34)} ${pad(depthText(it), 8)} ${pad(targetText(it), 12)} ${B ? `${pad(builtText(it) || '—', 6)} ` : ''}${pad(it.openList.length, 5)} ${it.uses.map((u) => (u.item ? name(u.item) : u.raw)).join(' ')}${it.plan && it.plan.status === 'active' ? `  ${buildLine(it)}` : ''}${it.asBuilt?.length ? `  ${it.asBuilt.length} as built` : ''}`);
-    }
+    for (const it of items) console.log(statusRow(it, B));
+
     if (items.some((it) => it.depthN < it.claimedN)) console.log(dim('\nD1 (D4?): the text shows D1 of the D4 it claims; levels count only up to the first one with nothing written (N05)'));
     if (items.some((it) => it.unmarked && it.depthN < it.claimedN)) console.log(dim('— (D3?): no text in it is marked with a level, so nothing counts yet (N05)'));
     const past = model.inactive.filter((it) => !it.parent || it.parent.lifecycle === 'current');
@@ -668,6 +671,25 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
     for (const g of c.folders) console.log(`  ${pad(g.folder, 34)} ${pad(`${g.files.length} files`, 9)} ${pad(`${g.lines} lines`, 12)} ${g.nearest.length ? `near ${g.nearest.join(', ')}` : dim('new item?')}`);
     if (c.stale.length) { console.log('\ncode: that matches nothing'); for (const s of c.stale) console.log(`  ${s.item}: ${s.message}`); }
     if (c.folders.length) console.log(cyan('\n→ Next: /anaxi:adopt maps them in: files to an existing item\'s code:, or a new item drafted from the code (source: code).'));
+    break;
+  }
+
+  case 'tour': { // @onboard: the project for someone new to it, a person or an agent
+    let t;
+    try { t = tour(model, { area: opt('area') }); } catch (e) { die(e.message, e.code ?? 2); }
+    if (flag('json')) { json(t); break; }
+    if (!flag('brief')) { console.log(tourText(t)); break; }
+    // the session brief (@onboard): the orientation, then the status head and only the items that aren't built
+    const out = [header(), ...model.nudges.filter((x) => x.code === 'N39').map((n) => `⚠️ ${n.message} (N39)`), stageLine(model)];
+    if (planLine(model)) out.push(planLine(model));
+    const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
+    if (ready) out.push(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);
+    const l = upkeepLine(u); if (l) out.push(l);
+    out.push('', ...orientation(t), 'New here? anaxi tour: the whole project in reading order, a line per part. anaxi status: every item.');
+    const open = model.items.filter((it) => it.lifecycle === 'current' && it.stage !== 'built');
+    const B = usesBuilt(model.all);
+    if (open.length) out.push('', `Not built, or not matching its design (${open.length} of ${model.items.length}):`, `   ${pad('Item', 34)} ${pad('Depth', 8)} ${pad('Target', 12)} ${B ? `${pad('Built', 6)} ` : ''}${pad('Open', 5)} Uses`, ...open.map((it) => statusRow(it, B)));
+    console.log(out.join('\n'));
     break;
   }
 

@@ -1,5 +1,5 @@
 // anaxi watch · the reader (served by tools/anaxi-watch.mjs). Read-only, no dependencies.
-// Routes: #/ overview · #/topic/<t> · #/item/<key>?at=2 · #/map[?topic=<t>] · #/board (board.js) · #/system[?walk=<file>:<line>] (system.js)
+// Routes: #/ overview · #/topic/<t> · #/item/<key>?at=2 · #/map[?topic=<t>] · #/board (board.js) · #/system[?walk=<file>:<line>] (system.js) · #/tour[?area=<t>] (tour.js)
 (() => {
   const app = document.getElementById('app');
   let M = null; // the model from /api/model
@@ -23,8 +23,8 @@
       title: `${M.levels[i].id}: ${i <= d ? 'written' : w ? (i > c ? 'written, past the claimed depth' : 'written, but not counted: a level below it is empty') : i <= c ? 'claimed, nothing written' : need ? 'needed' : 'not needed'}` };
   }
   const ROLE = { shared: '🔗 shared', foundation: '🧱 foundation' };
-  // what's built (FORMAT.md §2): ✓ yes, ◐ partly, · no, k/n of its marked parts; red when the design moved on since
-  const BUILT = { yes: '✓ built', partly: '◐ partly built', no: '· not built' };
+  // what's built (FORMAT.md §2): ✓ yes, · no (◐ for a legacy partly, N40), k/n of its marked parts; red when the design moved on since
+  const BUILT = { yes: '✓ built', partly: '◐ partly built (legacy: split it, N40)', no: '· not built' };
   const builtWord = (it) => [BUILT[it.built], it.builtParts ? `${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.partly + it.builtParts.no} parts built` : ''].filter(Boolean).join(' · ');
   const builtTag = (it) => (builtWord(it) ? `<span class="role ${it.drift ? 'drift' : ''}" title="${esc(it.drift ? `the design changed after the code (design ${it.drift.doc.slice(0, 10)}, code ${it.drift.code.slice(0, 10)})` : (it.code || []).join(', ') || 'no code: paths')}">${it.built === 'yes' ? '✓' : it.built === 'partly' ? '◐' : it.built === 'no' ? '·' : ''}${it.builtParts ? ` ${it.builtParts.yes}/${it.builtParts.yes + it.builtParts.partly + it.builtParts.no}` : ''}${it.drift ? ' ⚠' : ''}</span>` : '');
   const roleTag = (it) => (ROLE[it.role] ? `<span class="role" title="${it.role === 'foundation' ? 'shared, and builds on nothing: what features stand on' : 'shared: other items build on it'}">${ROLE[it.role]}</span>` : '');
@@ -388,6 +388,7 @@
     else if (parts[0] === 'topic') { out = topicPage(parts[1]); document.title = `${parts[1]} · Anaxi`; }
     else if (parts[0] === 'map') { out = mapPage(q); document.title = 'Map · Anaxi'; }
     else if (parts[0] === 'system' && window.anaxiSystem) { out = window.anaxiSystem.page(M, sysHelpers, q); document.title = 'System · Anaxi'; }
+    else if (parts[0] === 'tour' && window.anaxiTour) { out = window.anaxiTour.page(M, sysHelpers, q); document.title = 'Start here · Anaxi'; }
     else if (parts[0] === 'board' && window.anaxiBoard) { out = window.anaxiBoard(M, { esc, go, itemHash, name, bars, builtTag, crumbs, icon: (it) => ICON[it.status] }); document.title = 'Board · Anaxi'; }
     else { out = overview(); document.title = `${M.root} · Anaxi`; }
     app.innerHTML = out;

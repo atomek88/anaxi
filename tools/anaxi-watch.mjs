@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // anaxi-watch: a read-only local reader for the design docs (ROADMAP step 3). Zero dependencies, Node 18+.
 //   node anaxi-watch.mjs [--dir DIR] [--port 4321] [--host 127.0.0.1]
-// Serves the reader (overview → topic → item pages with a depth control, and a 2D map) and reloads it when a doc is
+// Serves the reader (Start here, overview → topic → item pages with a depth control, and a 2D map) and reloads it when a doc is
 // saved. It never writes: edit the docs in your editor, or with an agent.
 import fs from 'node:fs';
 import http from 'node:http';
@@ -11,6 +11,7 @@ import { loadConfig, LV, LEVELS, docFiles } from './lib/config.mjs';
 import { evaluate, gate, related, roleOf, codeExists } from './lib/engine.mjs';
 import { questionsOf } from './lib/decisions.mjs';
 import { blocks, outline, walks } from './lib/read.mjs';
+import { tour } from './lib/tour.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -39,7 +40,7 @@ function build() {
       format: 'anaxi/1', root: path.basename(cfg.root), config: cfg.file ? path.relative(cfg.root, cfg.file) : null,
       settings: { profile: cfg.profile, stage: cfg.stage, diagrams: cfg.reader?.diagrams !== false }, stages: model.stages, plans: model.plans.map(({ name, file, status, made, items, done, total, gates, slices }) => ({ name, file, status, made, items, done, total, gates, slices: slices.map(({ title, item, work, verify, gates: g }) => ({ title, item, work, verify, gates: g })) })), levels: LEVELS.map((l) => ({ id: l, ...(cfg.levels[l] || {}) })),
       files: [...new Set([...docFiles(cfg), ...model.all.flatMap((it) => (it.parts || []).map((p) => p.file))])], items: model.items.map(item), inactive: model.inactive.map(item), deleted: [...model.retired].map(([id, r]) => ({ id, ...r })),
-      walks: walks(model), nudges: model.nudges.map(({ code, severity, item: k, message }) => ({ code, severity, item: k, message })), errors: model.errors,
+      walks: walks(model), tour: (() => { try { return tour(model); } catch { return null; } })(), nudges: model.nudges.map(({ code, severity, item: k, message }) => ({ code, severity, item: k, message })), errors: model.errors,
       version: state.version + 1 }) };
   } catch (e) { state = { ...state, version: state.version + 1, error: e.message }; }
 }
@@ -66,7 +67,7 @@ const watchParts = () => { for (const it of state.model?.all || []) for (const p
 watchParts();
 
 const STATIC = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/app.css': ['app.css', 'text/css'], '/board.js': ['board.js', 'text/javascript'],
-  '/diagrams.js': ['diagrams.js', 'text/javascript'], '/system.js': ['system.js', 'text/javascript'], '/vendor/mermaid.min.js': ['vendor/mermaid.min.js', 'text/javascript'] };
+  '/diagrams.js': ['diagrams.js', 'text/javascript'], '/system.js': ['system.js', 'text/javascript'], '/tour.js': ['tour.js', 'text/javascript'], '/vendor/mermaid.min.js': ['vendor/mermaid.min.js', 'text/javascript'] };
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (req.method !== 'GET') { res.writeHead(405).end(); return; }
