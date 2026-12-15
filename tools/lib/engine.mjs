@@ -14,7 +14,7 @@ import { walks } from './read.mjs'; // the same
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
 const ORDER = ['N39', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
-  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42', 'N04'];
+  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42'];
 
 /**
  * Read and evaluate a project. `read(rel)` returns a file's text (default: from disk), so the same code can run
@@ -334,14 +334,7 @@ function nudges(model) {
     if (n) n.message += ` · ${who.length} item${who.length > 1 ? 's' : ''} wait on it: ${who.join(', ')}`;
     else add('N02', 'info', it, `waited on by ${who.join(', ')}`);
   }
-  for (const it of items) {
-    if (it.targetN == null) continue;
-    const mine = out.filter((x) => x.item === it.key && x.severity !== 'info');
-    if (!mine.length && it.depthN >= it.effectiveN) {
-      const capped = it.effectiveN < it.targetN;
-      add('N04', 'info', it, `${it.depth} 🎯 enough${capped ? ` for now (full target ${LV(it.targetN)})` : ''}${it.caveats ? `. Caveats: ${it.caveats}` : ''}`);
-    }
-  }
+  // enough (depth at its effective target, nothing open) is the item's status, not a nudge: N04 retired 2026-12-15
   lifecycleNudges(model, add);
   planNudges(model, add);
   const chat = items.reduce((n, it) => n + it.checklist.filter((q) => !q.checked && chatAnswer(q.answer)).length, 0); // @chat-answers
@@ -795,7 +788,7 @@ export function renderIndex(model, indexPath) {
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
   const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
-  const nud = model.nudges.filter((n) => n.code !== 'N04' && !(n.code === 'N02' && n.severity === 'info'))
+  const nud = model.nudges.filter((n) => !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));
   const past = (model.inactive || []).filter((it) => !it.parent || it.parent.lifecycle === 'current').map((it) => {

@@ -18,7 +18,7 @@ folder, `node_modules`, `.git`, `.claude`, and any folder holding its own `anaxi
 
 ```bash
 node anaxi-check.mjs status    [--focus now|next|later] [--about T] [--json]   # status table
-node anaxi-check.mjs nudges    [@id | --all] [--diff BASE] [--json]            # structural nudges, NUDGES.md §4 order
+node anaxi-check.mjs nudges    [@id | --all] [--diff BASE] [--json]            # what asks for action, NUDGES.md §4 order (designed-enough items have none)
 node anaxi-check.mjs gate      @id                                             # exit 0 ready · 1 blocked (N09)
 node anaxi-check.mjs questions @id [--level Dn]                                # core + project + item questions for this item
 node anaxi-check.mjs questions --repeated | --skips                            # inputs for promoting and relaxing questions
@@ -225,7 +225,7 @@ how to mark it (a sub-item still leans on its parent). `nudges.levelWords: 0` tu
 | N01 | current < effective |
 | N02 | for each `uses:` ref: required = the `(Dn)` given, else the target's full target; fires when current(target) < required. `block`, or `info` when this item is `focus: later`. The used item gets an info line listing who waits |
 | N03 | open is not empty |
-| N04 | current = effective, nothing open, no N02. Says "for now" when effective < target |
+| N04 | retired 2026-12-15: enough is the status (current = effective, nothing open, no N02), not a nudge. `nudges @id` with nothing to do prints `@id Dn 🎯 enough[ for now (full target Dt)]: nothing to do, stop.` and its caveats; for the project, `No nudges: nothing to do.` `anaxi_nudges` with an `id` adds that item's `status` |
 | N06 | max(current, deepest) > effective (canvas and history never count) |
 | N22 | shown > claimed: info, content past the claim |
 | who decides | a question's `(decide: person\|anyone)`, else `decideBy[level]` (default D0 and D1 person), else anyone; open entries carry `decideBy` |

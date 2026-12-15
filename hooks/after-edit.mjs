@@ -56,7 +56,7 @@ quiet(async () => {
   const model = evaluate(cfg);
   const keys = new Set(model.items.filter((it) => it.file === rel || (it.parts || []).some((p) => p.file === rel)).map((it) => it.key));
   const errors = model.errors.filter((e) => e.startsWith(`${rel}:`));
-  const list = model.nudges.filter((n) => keys.has(n.item) && n.code !== 'N04');
+  const list = model.nudges.filter((n) => keys.has(n.item));
   if (!list.length && !errors.length) return;
   say([`Anaxi, after editing ${rel}:`, ...errors.map((e) => `error ${e}`),
     ...list.map((n) => `${n.code} ${n.severity} ${n.item}: ${n.message}`)].join('\n'));

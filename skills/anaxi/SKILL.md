@@ -143,7 +143,7 @@ Next: answer D3.contracts and D3.failure; leave RRULEs in later:.
    write it as `code:` (planned folders or globs) with `built: no`: that is what lets the gate warn an agent building there early. Re-score if certainty changed (N12). Then
    regenerate the index (`anaxi_index`, or `anaxi-check index`) if the project commits one. Never edit the index by
    hand.
-7. When the effective target is reached with nothing open, say **enough** (N04) and stop.
+7. When the effective target is reached with nothing open, say **enough** (its status; no nudge) and stop.
 
 ### 5.0 Draft first, ask once (@infer, @decision-round)
 

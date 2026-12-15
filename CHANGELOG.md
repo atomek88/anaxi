@@ -5,6 +5,7 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-15 · nudges · "enough" (N04) is no longer a nudge: `anaxi nudges` and `anaxi_nudges` list only what asks for action (261 lines to 34 on this repo); enough is the item's status, and `nudges @id` says so in one line (`anaxi_nudges` with an id returns `status`) · 45 of 51 nudges were "enough, stop", burying the 6 that needed doing
 - 2026-12-14 · tools · `anaxi tour` (`anaxi_tour`, Start here in the reader): the project for someone new to it, in reading order, from the design alone (@onboard) · newcomers and new agents read docs one by one, or the code
 - 2026-12-14 · hooks · the session brief orients first (what the project is, its parts, the code, what not to rely on), then lists only the items that aren't built · 46 rows of depths told a new agent nothing about the system
 - 2026-12-14 · nudges · N41 (nothing shows how the parts work together) and N42 (nothing says how to run the project), both info · the two gaps a tour can't fill from the design

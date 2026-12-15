@@ -65,20 +65,6 @@ $ node ../tools/anaxi-check.mjs nudges
     → Next: answer the open questions, or move them to later: with a trigger; then write the D3
       answers under your own headings, then set depth: D3.
 
-🎯  @stack  Stack
-    shared/stack.md:3 · depth D2 · target D2 · risk 2·1·0·0
-    enough      D2 🎯 enough (N04)
-    → Next: stop: this is designed enough.
-
-🎯  "Upgrade policy"  Upgrade policy
-    shared/stack.md:24 · depth D2 · target D2
-    enough      D2 🎯 enough (N04)
-    → Next: stop: this is designed enough.
-
-🎯  @task-api  Task API
-    shared/task-api.md:3 · depth D3 · target D3 · risk 2·2·0·0
-    enough      D3 🎯 enough. Caveats: no batch submit (N04)
-    → Next: stop: this is designed enough.
 ```
 
 The skill then reads the content and adds the nudges that need judgment:

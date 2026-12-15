@@ -28,7 +28,7 @@ never over-documented, over-engineered or out of focus.
 | **N01** | go-deeper | current depth < effective target ([METHOD §3.1](METHOD.md#31-effective-target-what-is-needed-now)) | both | warn | "**Recurring tasks** is at D2, target D3 (risk 2·2·1·0: one-way data change). Missing at D3: D3.contracts, D3.failure, plus its own checklist question on DST." | answer the missing questions of the *next* level only |
 | **N02** | blocked-by-shared | a `uses: @x` item hasn't reached its own full target, or the depth asked for in `uses: @x (Dn)` ([METHOD §5](METHOD.md#5-shared-items)) | script | block (info when this item is `focus: later`) | "**Recurring tasks** uses @scheduler, which is at D2 of its target D3. Owner: scheduling team." | wait, or help deepen the shared item. The shared item also gets "2 items wait on you" |
 | **N03** | open-question | `open:` has entries, or the item's question checklist has unchecked boxes at or below its effective target | script | warn | "**Recurring tasks** has 1 open question: DST handling for recurrences. It blocks *enough*." | answer it, or move it to `later:` with a trigger and a caveat |
-| **N04** | enough | depth = effective target, nothing open, all `uses` deep enough. When the effective target is capped, the message says so ("enough for now; full target D3") | script | info | "**Task API** D3 🎯 — documented and planned enough. Caveats: no batch submit. Later: v2 batch, when @bulk-import reaches D1." | stop writing; move on |
+| **N04** | enough | *Retired 2026-12-15: not a nudge.* An item at its effective target with nothing open and every `uses` deep enough has the status **enough** (🎯 in `status`, the index and the reader), and nothing in `nudges`; `nudges @id` says so in one line ("enough for now; full target D3" when capped, with its caveats). Nudges are only what asks for action | — | — | — | stop writing; move on |
 | **N05** | claim-unsupported | the tag claims a level whose required questions aren't answered in the text, or whose "done when" plainly doesn't hold ([QUESTIONS.md §3](QUESTIONS.md#3-the-levels-aim-bounds-done)) | both. The script catches the structural part: a level up to the claim with nothing written (fewer than `nudges.levelWords` words, default 10, under its headings and lead-ins), and empty D0 sections; the item then counts at the level below the gap | warn | "**Task API** claims D3, but D3.failure isn't answered (no error responses listed)." / "**Settings screen** claims D4, but D2 and D3 have nothing written: it shows D1." | answer it, skip it with a reason, or lower the claim |
 
 ### Focus: is this the right work?
@@ -113,7 +113,8 @@ When an item has several nudges, report them in this order, so the most useful a
 5. N08 out-of-focus, N07 over-engineered, N06 over-documented
 6. N14 no-target, N12 rescore
 7. N10 revisit, N11 recheck-shared, N13 untagged, N16 question-friction, N17 canvas-promote, N20 superseded-open, N22 claims-less
-8. N04 enough (only when nothing above applies)
+
+An item with none of these is **enough**: that's its status, not a nudge (N04, retired).
 
 ## 5. Adding a nudge
 

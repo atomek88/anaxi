@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**5 designing · 2 ready · 1 building · 36 built · 1 drifting · 3 parked · runway 2 · ◆ 4 complex**
+**5 designing · 2 ready · 1 building · 37 built · 3 parked · runway 2 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -59,7 +59,6 @@
 
 ## Nudges
 
-- ⚠️ **Onboarding: a tour of the project for a new engineer or agent** built, but its design changed after the code (design 2026-12-15, not committed, code 2026-12-15): check the code still matches, then write the day you checked (built: yes (2026-12-15))
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ⬇️ **The re-verify loop** D2 → D3. Questions for D3: D3.contracts, D3.failure · 2 items wait on it: @hub (later), @overseer (now)
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes

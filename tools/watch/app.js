@@ -302,7 +302,7 @@
       <div class="readbar">${depthCtl}<span class="t">▸ lines unfold one level in place · hover a name to preview it</span></div>
       ${docBody(it, at)}
       ${it.caveats ? `<p><b>Caveats.</b> ${inline(it.caveats, it.file)}</p>` : ''}${it.later.length ? `<p><b>Later.</b> ${it.later.map((l) => inline(l, it.file)).join(' · ')}</p>` : ''}${pager}`;
-    const nud = M.nudges.filter((n) => n.item === it.key && n.code !== 'N04');
+    const nud = M.nudges.filter((n) => n.item === it.key);
     const left = `${fileTree(it)}<h4 class="sep">Connections <button class="t" ${go(`#/map?topic=${encodeURIComponent(topicOf(it))}`)}>full map →</button></h4>${minimap(it, at)}`;
     const rail = `${buildCard(it)}<h4>Ready to build? <button class="t" data-gate title="Show or hide the build gate on every item page">${showGate ? 'hide' : 'show'}</button></h4>${showGate ? `<div class="n">${it.gate.ready ? '🎯 yes: at its target, nothing open' : `no: ${it.gate.why.map(esc).join(' · ')}`}</div>` : ''}
       ${(it.outline || []).length ? `<h4>Outline <span class="t">${it.outline.length}</span></h4><div class="outline">${it.outline.map((e) => `<button class="ol ${e.level && e.level !== 'canvas' && e.level !== 'history' && lvN(e.level) > at ? 'deep' : ''}" data-goto="${esc(`${e.file}:${e.line}`)}" data-level="${esc(e.level || '')}" title="${esc(e.first || e.label)} · ${e.words} words · ${esc(e.link)}">${e.level ? `<span class="lv">${esc(e.level === 'history' ? 'log' : e.level)}</span>` : ''} ${esc(e.label)} <span class="t">${e.words}</span></button>`).join('')}</div>` : ''}

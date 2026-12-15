@@ -98,7 +98,7 @@ const tty = process.stdout.isTTY && !process.env.NO_COLOR;
 const paint = (code) => (s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
 const bold = paint(1), dim = paint(2), red = paint(31), yellow = paint(33), green = paint(32), cyan = paint(36);
 const SEV = { block: red, warn: yellow, info: dim };
-const LABEL = { N05: 'not written', N01: 'go deeper', N02: 'blocked', N03: 'open', N04: 'enough', N06: 'trim', N22: 'claims less', N10: 'revisit', N13: 'untagged',
+const LABEL = { N05: 'not written', N01: 'go deeper', N02: 'blocked', N03: 'open', N06: 'trim', N22: 'claims less', N10: 'revisit', N13: 'untagged',
   N14: 'no target', N15: 'dangling' };
 const WIDTH = Math.min(process.stdout.columns || 100, 110);
 function wrap(text, indent, first = indent) {
@@ -127,7 +127,6 @@ function nextStep(it, mine) {
   const g = has('N01');
   if (g) steps.push(`write the ${g.next} answers under your own headings, then set depth: ${g.next}`);
   if (has('N06')) steps.push('stop writing; trim back to the target, or re-score if the risk is higher');
-  if (!steps.length && has('N04')) steps.push('stop: this is designed enough');
   return steps.slice(0, 2).join('; then ');
 }
 
@@ -216,7 +215,10 @@ switch (cmd) {
       list = list.filter((n) => !seen.has(`${n.code}|${n.item}|${n.message}`));
     }
     if (flag('json')) json({ format: 'anaxi/1', nudges: list });
-    else if (!list.length) console.log(opt('diff') ? 'No new nudges.' : 'No nudges.');
+    else if (!list.length) { // one item with nothing to do: say whether that's because it's designed enough
+      const it = target && !flag('all') ? find(target) : null;
+      console.log(opt('diff') ? 'No new nudges.' : it?.status === 'enough' ? `${name(it)} ${it.depth} 🎯 enough${it.effectiveN < it.targetN ? ` for now (full target ${LV(it.targetN)})` : ''}: nothing to do, stop.${it.caveats ? ` Caveats: ${it.caveats}` : ''}` : 'No nudges: nothing to do.');
+    }
     else printNudges(list);
     process.exitCode = list.some((n) => n.severity === 'block') ? 1 : 0;
     break;
@@ -311,7 +313,7 @@ switch (cmd) {
       break;
     }
     fs.writeFileSync(file, text);
-    console.log(`wrote ${path.relative(process.cwd(), file)} (${model.items.length} items, ${model.nudges.filter((n) => n.code !== 'N04').length} nudges)`);
+    console.log(`wrote ${path.relative(process.cwd(), file)} (${model.items.length} items, ${model.nudges.length} nudges)`);
     break;
   }
 

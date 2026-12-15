@@ -105,7 +105,7 @@ the old status brief.
 
 later:
 - The onboarding check shipped as a command (generated questions from the model, graded by an agent): when a second project wants to measure its onboarding.
-- What the check's agents still stumbled on, each small: `nudges` showing only what needs doing (default or flag: open); `plan --open` (the unticked tasks and gates, not just counts); `context --uses outline`, an option (each use as its outline, not its whole text; the default stays whole, for building) → decided: Tomasz Michalik 2026-12-15 (in chat): an option; said: "Have --uses outline be an option." `decisions --who @id` dropped → decided: Tomasz Michalik 2026-12-15 (in chat): the item's outline already shows its decided lines; said: "Yes drop this". When a newcomer's check next costs more than about 8 calls.
+- What the check's agents still stumbled on, each small: `plan --open` (the unticked tasks and gates, not just counts); `context --uses outline`, an option (each use as its outline, not its whole text; the default stays whole, for building) → decided: Tomasz Michalik 2026-12-15 (in chat): an option; said: "Have --uses outline be an option." `decisions --who @id` dropped → decided: Tomasz Michalik 2026-12-15 (in chat): the item's outline already shows its decided lines; said: "Yes drop this". When a newcomer's check next costs more than about 8 calls.
 
 ## As built
 - 2026-12-14 · The onboarding check, on this repository, 12 newcomer questions, a fresh agent each time with only the CLI and the markdown (no code), at most 30 calls, graded blind against a key (2 points a question):
