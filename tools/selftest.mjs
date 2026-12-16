@@ -440,6 +440,9 @@ fs.writeFileSync(rec, fs.readFileSync(rec, 'utf8').replace('decided: Tess', 'dec
 const pm2 = evaluate(loadConfig(p2));
 ok(pm2.nudges.some((n) => n.code === 'N29' && n.item === '@recurring') && decidedReport(pm2, [pm2.byId.get('@recurring')]).some((q) => q.flags.includes('agent-ticked')), 'decided: a person\'s question answered by an agent is called out (N29, agent-ticked), not blocked');
 ok(decidedReport(pm2, [pm2.byId.get('@recurring')]).find((q) => q.n === 1)?.flags.includes('unrecorded'), 'decided: a ticked question with no name is "unrecorded"');
+{ const wh = (...a) => execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'decisions', '--who', ...a, '--dir', pm2.cfg.root], { encoding: 'utf8' });
+  const au = wh(), every = wh('--all');
+  ok(/^\d+ of \d+ answers to check: .*unrecorded/.test(au) && au.split('\n').filter((l) => /#\d/.test(l)).every((l) => /^\S*(agent-ticked|agent-recorded|unrecorded)/.test(l.replace(/\x1b\[[0-9;]*m/g, ''))) && every.split('\n').filter((l) => /#\d/.test(l)).length >= au.split('\n').filter((l) => /#\d/.test(l)).length, `decisions --who: only the answers to check, one line each; --all lists every one (${au})`); }
 fs.rmSync(p2, { recursive: true });
 // the gate at commit is quick enough for every commit: 200 items, one staged file
 const sp = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));

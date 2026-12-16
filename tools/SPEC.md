@@ -38,7 +38,7 @@ node anaxi-check.mjs gate-files [--staged | FILE…] [--json]                   
 node anaxi-check.mjs truth     [--staged] [--json]                             # do the docs still describe the code: N25, N33, N38 (@shared-hook); exit 1 only with gate.truth block
 node anaxi-check.mjs doctor    [--json]                                        # is Anaxi set up right here: node, copies and versions, the pin, settings, hook, code roots, speed, disk (@doctor); exit 1 when something is broken
 node anaxi-check.mjs roots     [--write] [--if-unset] [--json]                 # suggest code.roots and code.ignore from git's files; --write adds them to anaxi.json when it has none (@init-existing)
-node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
+node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: the answers to check (agent-ticked, agent-recorded, unrecorded), one line each; with --all or @id, every answer
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
 node anaxi-check.mjs why       @id [--json]                                   # why it's like this: its why (D0), each answered question with the answer, who, when and the person's words (git flags too), its decision log, what it replaces, later:, what's still open
 node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)

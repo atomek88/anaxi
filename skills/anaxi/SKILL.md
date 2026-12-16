@@ -138,7 +138,7 @@ Next: answer D3.contracts and D3.failure; leave RRULEs in later:.
    (bash, zsh, fish): one command, no loops, no unquoted variables to split; `decide --pending` covers any number of
    answers at once.
    On questions anyone decides (D2 and deeper, by default), you may answer, as `→ decided: <your name> (agent) <day>:
-   …`. `anaxi-check decisions` lists what waits on whom; `decisions --who` shows who recorded what.
+   …`. `anaxi-check decisions` lists what waits on whom; `decisions --who` shows the answers a person should check.
 6. Update the marks: the new depth, `skip:`, `caveats:`, `later:`. Once the Shape says where the code will live,
    write it as `code:` (planned folders or globs) with `built: no`: that is what lets the gate warn an agent building there early. Re-score if certainty changed (N12). Then
    regenerate the index (`anaxi_index`, or `anaxi-check index`) if the project commits one. Never edit the index by

@@ -472,8 +472,14 @@ switch (cmd) {
       const r = decidedReport(model, items);
       if (flag('json')) { json({ format: 'anaxi/1', decided: r, flags: r.filter((q) => q.flags.length) }); break; }
       if (!r.length) { console.log('Nothing answered yet.'); break; }
-      for (const q of r) console.log(`${pad(`${q.item} #${q.n}`, 22)} ${pad(q.level || '·', 3)} ${pad(q.decideBy, 7)} ${q.text.slice(0, 60)}
-${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ? ` · commit ${q.commit.sha} by ${q.commit.author}` : ''}`)}${q.flags.length ? ` ${yellow(q.flags.join(' '))}` : ''}`);
+      // an audit: only the answers to check, unless asked for all (or for one item); the answers themselves: why @id
+      const all = flag('all') || !!positional[0], shown = all ? r : r.filter((q) => q.flags.length), flagged = r.filter((q) => q.flags.length);
+      const count = (f) => flagged.filter((q) => q.flags.includes(f)).length;
+      const kinds = [['agent-ticked', 'a person\'s question answered by an agent'], ['agent-recorded', 'a person\'s name written in an agent\'s commit: did they say it?'], ['unrecorded', 'no name on the answer']].filter(([f]) => count(f));
+      console.log(flagged.length ? `${flagged.length} of ${r.length} answers to check: ${kinds.map(([f, why]) => `${count(f)} ${f} (${why})`).join(', ')}` : `${r.length === 1 ? 'The answer has' : `All ${r.length} answers have`} a name, and none needs checking.`);
+      if (shown.length) console.log('');
+      for (const q of shown) console.log(`${q.flags[0] ? yellow(pad(q.flags[0], 14)) : dim(pad('ok', 14))} ${pad(`${q.item} #${q.n}`, 20)} ${q.text.length > 56 ? `${q.text.slice(0, 55)}…` : q.text} ${dim(`· ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit && q.flags.length ? ` · commit ${q.commit.sha}` : ''}`)}`);
+      console.log(dim(`\nThe answer and the person's words: anaxi why @id.${all ? '' : ` Every answer: decisions --who --all (${r.length}).`}`));
       break;
     }
     if (flag('pending')) { // @chat-answers

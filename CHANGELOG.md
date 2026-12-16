@@ -5,6 +5,7 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-16 · tools · `decisions --who` lists only the answers to check (agent-ticked, agent-recorded, unrecorded), one line each after a count; `--all` or `@id` for every answer · it printed 139 answers on 278 lines for 29 that needed a look
 - 2026-12-16 · tools · `anaxi why @id` (`anaxi_why`): why an item is the way it is in one call: its why, each answered question with who, when and their words, its decision log, what it replaces, `later:` · "why" questions took a pass through every decision in the project
 - 2026-12-16 · tools · `plan --open` says under each slice what its open tasks hold back: a built item's only hold closing the plan · a built item with an open task read as unfinished
 - 2026-12-16 · tools · `context --uses outline` gives each part of a used item one line and leaves out its questions (@hard-gate: 74 lines to 58) · a part that is a whole reference doc outweighed the item
