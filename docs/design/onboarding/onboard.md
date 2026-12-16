@@ -116,6 +116,12 @@ later:
   | after, no brief | this item | 24/24 | 7 | 55k | 54 s |
   | after, with the session brief | this item | 24/24 | 6 | 59k | 54 s |
   Understanding was already near the top before (this project's docs are thorough), so the tour's gain is the time to get there: about half the calls and a third less time, with `anaxi tour` the first or second call in both runs. Both runs said the tour alone answered over half the questions. Why: a project whose docs were thinner would show more in the score; this one shows it in the effort.
+- 2026-12-15 · The check again, after `plan --open`, `context --uses outline` and nudges without "enough" (graded blind against the same key, adjusted for the checkout: nothing drifts at this commit):
+  | Run | Score | Calls | Tokens | Time |
+  |---|---|---|---|---|
+  | no brief | 22/24 | 8 | 55k | 107 s |
+  | with the session brief | 23/24 | 6 | 59k | 94 s |
+  Both used `plan --open` (the open task and its line, in one call) and the brief run used `context --uses outline`. Both lost Q7's point for not saying whether anything drifts: the tour says nothing when nothing does. The no-brief run also lost a point on Q1. Calls hold at 6–8; the remaining friction is where a message's text lives (no command says), the `uses` tree's noise, and the progress units (plan tasks, slices, one slice's tasks) not being named.
 - 2026-12-14 · The project's own words come from a README, the design folder's first (`docs/design/README.md` here). Why: Anaxi holds no description of a project; a README is what's already there, as decided.
 - 2026-12-14 · The Develop section is found in the doc's text (a heading or a bold lead-in), not through the outline. Why: the outline only knows the level words, so `**Develop.**` inside a Shape was invisible to it.
 - 2026-12-14 · The code section also lists top-level folders with code that no root holds. Why: it showed `adapters/` was outside Anaxi's own roots (now added) while @adapters maps it.
