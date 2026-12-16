@@ -160,6 +160,18 @@ const asMarkdown = (bs) => bs.map((b) => (b.kind === 'heading' ? `${'#'.repeat(b
  * used item as its outline at that level (one line a section) instead of its text, and only the item's direct uses
  * get one: what they use in turn is listed (`direct: false`, no outline). For getting to know an item, not building it.
  */
+// A used item's outline for getting to know it: its own sections, and each part as one line (its sections counted),
+// so a part that is a whole reference doc (the skill's SKILL.md) doesn't outweigh the item itself.
+const brief = (entries, id) => {
+  const out = [];
+  for (const e of entries) {
+    if (!e.part) { out.push(e); continue; }
+    const p = out.find((x) => x.partOf === e.part);
+    if (p) { p.sections++; p.words += e.words; continue; }
+    out.push({ level: e.level, label: `${e.part} (part)`, file: e.file, line: e.line, link: e.link, words: e.words, first: '', partOf: e.part, sections: 1 });
+  }
+  return out.map(({ partOf, sections, ...e }) => (partOf ? { ...e, first: `${sections} section${sections === 1 ? '' : 's'}, ${e.words} words: anaxi outline ${id} lists them` } : e));
+};
 export function context(model, start, { at, history = false, read, uses: usesAs = 'full' } = {}) {
   let it = start, note = null;
   if (!history && it.lifecycle && it.lifecycle !== 'current') {
@@ -182,7 +194,7 @@ export function context(model, start, { at, history = false, read, uses: usesAs 
       seen.add(d);
       const l = u.level ? lv(u.level) : d.targetN ?? d.claimedN ?? 0, t = take(d, l);
       const direct = mine.has(d); // in the item's own uses:, however the walk reached it
-      if (usesAs === 'outline') { delete t.markdown; if (direct) t.outline = outline(model, d, { at: l, read }).filter((e) => e.level !== 'canvas' && (history || e.level !== 'history')); }
+      if (usesAs === 'outline') { delete t.markdown; if (direct) t.outline = brief(outline(model, d, { at: l, read }).filter((e) => !['canvas', 'questions'].includes(e.level) && (history || e.level !== 'history')), d.id || d.title); }
       uses.push({ ...t, direct, via: direct ? it.id || it.title : x.id || x.title, ...(d !== u.item ? { replaces: u.item.id } : {}) });
       walk(d);
     }

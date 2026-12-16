@@ -11,6 +11,7 @@ import { evaluate, gate, dependents, renderIndex, related, roleOf, fileReport, S
 import { context, outline } from './lib/read.mjs';
 import { tour, tourText } from './lib/tour.mjs';
 import { where, whereText } from './lib/where.mjs';
+import { why, whyText } from './lib/why.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(HERE, '..', '.claude-plugin', 'plugin.json'), 'utf8')).version; } catch { return '0'; } })();
@@ -33,6 +34,7 @@ const TOOLS = [
   { name: 'anaxi_board', description: 'The project at a glance: each item\'s lifecycle stage (idea, designing, ready, building, built, drifting, parked, superseded, retired), derived from its marks; counts per stage; the runway (ready, not built); and the call-outs: decisions waiting on a person (person), complex items, drift.', inputSchema: { type: 'object', properties: { ...DIR } } },
   { name: 'anaxi_uses', description: 'What an item uses, and who uses it (transitively): the blast radius of changing it.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
   { name: 'anaxi_where', description: 'Where a piece of text lives: the code files that contain it (with the items whose code: holds each, the one whose design describes it first) and the design sections that quote it. Use it to find which file holds a message, a setting or a name, and which design changes with it, without reading code.', inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'literal text, case-insensitive, e.g. Anaxi\'s gate:' }, json: { type: 'boolean', description: 'the data instead of the text' }, ...DIR }, required: ['text'] } },
+  { name: 'anaxi_why', description: 'Why an item is the way it is, in one call: its own why (D0), every answered question with the answer, who answered it, when and the person\'s words, its decision log, what it replaces or was replaced by, what it leaves for later, and what is still open. Use it for "why did we choose X?" or "who decided Y?" about one item.', inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'the item, e.g. @hard-gate' }, json: { type: 'boolean', description: 'the data instead of the text' }, ...DIR }, required: ['id'] } },
   { name: 'anaxi_batch', description: 'Several read-only Anaxi tools in one call, the design read once: when you already know what you need (e.g. anaxi_tour, then anaxi_context and anaxi_uses for two items). Each result comes back under its own heading, errors included. Up to 10 calls; anaxi_index (it writes) and anaxi_batch itself are not allowed.', inputSchema: { type: 'object', properties: { calls: { type: 'array', maxItems: 10, items: { type: 'object', properties: { tool: { type: 'string', description: 'a tool name, e.g. anaxi_context' }, args: { type: 'object', description: 'that tool\'s arguments' } }, required: ['tool'] } }, ...DIR }, required: ['calls'] } },
 ];
 
@@ -63,6 +65,7 @@ const brief = (it) => ({ id: it.id, title: it.title, file: it.file, line: it.lin
 const notReady = (it, g) => (g.ready || it.built === 'yes' ? {} : { notice: `NOT READY: don't implement ${it.id || it.title}. ${g.why.join('; ')}. Draft the missing design as proposals or ask the user; if they say build anyway, build and keep the design in step in the same change.` });
 
 const CALLS = {
+  anaxi_why: (a) => { const m = load(a.dir); const w = why(m, find(m, a.id)); return a.json ? w : whyText(w); },
   anaxi_where: (a) => { const m = load(a.dir); const w = where(m, a.text); return a.json ? w : whereText(w, (f) => path.relative(projectDir(a.dir), path.join(m.cfg.root, f)) || f); },
   anaxi_batch: (a) => {
     const calls = Array.isArray(a.calls) ? a.calls : [];
@@ -118,7 +121,7 @@ function handle(msg) {
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
   switch (method) {
     case 'initialize': return ok({ protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'anaxi', version: VERSION },
-      instructions: 'Anaxi design-depth tools for this project\'s design docs. New to the project, or asked what it is or how it fits together: call anaxi_tour first. To answer a question about how something is designed or why, call anaxi_status to find the item, then anaxi_outline, and read only the section that answers it, before grepping docs or code. Before changing a code file, anaxi_for_file says which designs it belongs to; anaxi_where finds which file holds a text. Knowing several things you need, ask for them in one anaxi_batch. Before implementing a design item, call anaxi_gate; to read what to build from, call anaxi_context instead of opening docs one by one. After changing marks, call anaxi_index; never edit the index by hand.' });
+      instructions: 'Anaxi design-depth tools for this project\'s design docs. New to the project, or asked what it is or how it fits together: call anaxi_tour first. To answer why an item is the way it is or who decided it, call anaxi_why. To answer a question about how something is designed, call anaxi_status to find the item, then anaxi_outline, and read only the section that answers it, before grepping docs or code. Before changing a code file, anaxi_for_file says which designs it belongs to; anaxi_where finds which file holds a text. Knowing several things you need, ask for them in one anaxi_batch. Before implementing a design item, call anaxi_gate; to read what to build from, call anaxi_context instead of opening docs one by one. After changing marks, call anaxi_index; never edit the index by hand.' });
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: TOOLS });
     case 'tools/call': {

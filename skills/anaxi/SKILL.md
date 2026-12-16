@@ -176,7 +176,8 @@ item, `anaxi_related` says what else the change touches. To build, read an item 
 item to the depth needed plus each thing it uses, once each, at the level needed, and the gate, and it follows a
 superseded item to its successor. To get to know an item rather than build it, add `--uses outline` (`uses: "outline"`):
 what it uses comes as outlines, not whole text. To find which file holds a message, setting or name, and which
-design changes with it, `anaxi_where` (`anaxi where "TEXT"`). When you already know several things you need, ask for
+design changes with it, `anaxi_where` (`anaxi where "TEXT"`). Asked why an item is the way it is, or who decided
+something, `anaxi_why` (`anaxi why @id`) gives its why, each decision with who, when and their words, and its log. When you already know several things you need, ask for
 them in one `anaxi_batch`. When the user wants to see the design, offer `/anaxi:watch`. For work of about a
 week or more (several items, a `uses:` chain, a ◆ item), build from a plan: `/anaxi:plan` cuts one beside the design
 and you tick it as the code lands; never write tasks into the items.

@@ -45,7 +45,7 @@ export function parsePlan(text, file) {
     const t = l.match(TASK);
     if (!t) continue;
     const done = t[1] !== ' ', gate = t[2].startsWith('🛑'), verify = /^✓\s*verify\b/i.test(t[2]);
-    if (!done) plan.open.push({ text: t[2], line: i + 1, gate, sub: /^\s/.test(l), section }); // plan --open: what's left, where
+    if (!done) plan.open.push({ text: t[2], line: i + 1, gate, sub: /^\s/.test(l), section, item: slice?.item || null }); // plan --open: what's left, where
     for (const c of [plan, slice].filter(Boolean)) {
       c.total++; if (done) c.done++;
       if (gate) { c.gates.total++; if (done) c.gates.done++; }

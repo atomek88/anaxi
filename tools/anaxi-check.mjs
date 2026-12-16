@@ -28,6 +28,7 @@
 //   anaxi-check coverage  [--since REF] [--json]                    code no item covers, by folder (@adopt)
 //   anaxi-check tour      [--area TOPIC] [--json] [--brief]         the project for someone new to it (@onboard)
 //   anaxi-check where     "TEXT" [--json]                            the code and design that hold a piece of text (@code-map)
+//   anaxi-check why       @id [--json]                              why it's like this: its why, who decided what, its log (@decided)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -48,6 +49,7 @@ import { upkeep, upkeepLine } from './lib/upkeep.mjs';
 import { coverage } from './lib/coverage.mjs';
 import { tour, tourText, orientation } from './lib/tour.mjs';
 import { where, whereText } from './lib/where.mjs';
+import { why, whyText } from './lib/why.mjs';
 import { questionsOf } from './lib/decisions.mjs';
 
 const argv = process.argv.slice(2);
@@ -573,7 +575,12 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       console.log(`  Open (${p.open.length}):`);
       let sec;
       for (const t of p.open) {
-        if (t.section !== sec) { sec = t.section; console.log(`    ${bold(sec || '(before the first heading)')}`); }
+        if (t.section !== sec) {
+          sec = t.section; console.log(`    ${bold(sec || '(before the first heading)')}`);
+          const it = t.item && model.byId.get(t.item); // what the open work holds back: the item's mark, or only the plan
+          if (it) console.log(dim(`      ${it.built === 'yes' ? `${t.item} is marked built${it.builtChecked ? ` (${it.builtChecked})` : ''}: this doesn't hold its code or the gate, only closing plan ${p.name}`
+            : `${t.item} isn't built yet: it stays ${it.stage || 'building'} until these are ticked, then set built: yes`}`));
+        }
         console.log(`${wrap(`${t.sub ? '  ' : ''}- [ ] ${t.text}`, 12, 6)}\n${' '.repeat(12)}${dim(`${p.file}:${t.line}`)}`);
       }
     }
@@ -691,6 +698,13 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
     let w; try { w = where(model, positional.join(' ')); } catch (e) { die(e.message, e.code || 2); }
     if (flag('json')) json(w); else console.log(whereText(w, (f) => path.relative(process.cwd(), path.join(cfg.root, f)) || f));
     process.exitCode = w.code.length || w.design.length ? 0 : 1;
+    break;
+  }
+
+  case 'why': { // @decided: why an item is the way it is, in one call
+    if (!positional[0]) die('usage: anaxi-check why @id [--json]', 2);
+    const w = why(model, find(positional[0]));
+    if (flag('json')) json(w); else console.log(whyText(w));
     break;
   }
 

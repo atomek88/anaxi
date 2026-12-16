@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [progress, agents]
 uses: ["@progress (D2)", "@stages", "@decided", "@skill"]
 focus: now
-built: yes (2026-12-15)
+built: yes (2026-12-16)
 code: [../../../skills/plan/SKILL.md, ../../../skills/plan/PLAN.md, ../../../tools/lib/plan.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/engine.mjs, ../../../tools/lib/config.mjs]
 ---
 # Build plans: the work, in its own docs
@@ -92,7 +92,9 @@ made: 3f2a91c             # the commit the design was read at
   Exit 0, 1 for an unknown item, 2 when the plans folder can't be written.
 - `anaxi-check plan [NAME] [--all] [--open] [--json]` lists active plans (all with `--all`, one with `NAME`): name, status,
   items, and `done/total` tasks and breakpoints. With `--open` or a `NAME`, under each plan, every unticked task and gate,
-  grouped by the heading it's under, each with `file:line`; an unknown `NAME` exits 1. Chosen over a count alone: the
+  grouped by the heading it's under, each with `file:line`; an unknown `NAME` exits 1. Under a slice's heading, one line says what its
+  open tasks hold back: a built item's hold only closing the plan, never its code or the gate; an unbuilt item's keep it
+  building (2026-12-16, from the third onboarding check). Chosen over a count alone: the
   onboarding check's agents had to open the plan file to find what was left (2026-12-15).
 - JSON: `{ format, plans: [{ name, file, status, made, items, slices: [{ title, item, done, total, gates: { done,
   total } }], done, total, open: [{ text, line, gate, sub, section }] }] }`.

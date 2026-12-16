@@ -28,7 +28,7 @@ node anaxi-check.mjs check                                                     #
 node anaxi-check.mjs new       NAME [--title T] [--small] [--in DIR]          # a TDD (or small item) from the template, @id and title filled
 node anaxi-check.mjs file      <path> [--json]                                 # the code map: which items a code or config file belongs to
 node anaxi-check.mjs outline   @id [--at Dn] [--json]                          # where each answer is: sections, lead-ins, links, words, first sentences
-node anaxi-check.mjs context   @id [--at Dn] [--uses full|outline] [--history] [--json] # the item to a depth + each use once, at the level needed (--uses outline: direct uses as outlines, the rest named); the gate
+node anaxi-check.mjs context   @id [--at Dn] [--uses full|outline] [--history] [--json] # the item to a depth + each use once, at the level needed (--uses outline: direct uses as outlines, their questions left out and each part one line, the rest named); the gate
 node anaxi-check.mjs supersede @old --by @new [--why W]                       # FORMAT.md §10: marks both sides
 node anaxi-check.mjs retire    @id --why W [--date YYYY-MM-DD]                # dropped, no successor
 node anaxi-check.mjs archive   @id [--why W]                                  # whole-file items only; moves to `archive`, rewrites links both ways
@@ -40,6 +40,7 @@ node anaxi-check.mjs doctor    [--json]                                        #
 node anaxi-check.mjs roots     [--write] [--if-unset] [--json]                 # suggest code.roots and code.ignore from git's files; --write adds them to anaxi.json when it has none (@init-existing)
 node anaxi-check.mjs decisions [@id | --all] [--who] [--json]                 # open questions by who decides and what each unblocks; --who: who answered
 node anaxi-check.mjs decide    @id N ("answer" | --accept) [--as NAME] [--dry-run]  # record a person's answer: exit 1 none/answered · 2 no name
+node anaxi-check.mjs why       @id [--json]                                   # why it's like this: its why (D0), each answered question with the answer, who, when and the person's words (git flags too), its decision log, what it replaces, later:, what's still open
 node anaxi-check.mjs decisions --pending [--json]                             # answers given in the chat that wait to be recorded (@chat-answers)
 node anaxi-check.mjs decide    --pending (--accept | --dry-run) [--as NAME]     # record every one, as answered in the chat: exit 2 without --accept or no name
 node anaxi-check.mjs infer     @id [--json]                                    # what to draft an item's answers from: open questions, the project's decisions, its code, tests and README (@infer)
@@ -49,7 +50,7 @@ node anaxi-check.mjs upkeep    [--write] [--json]                              #
 node anaxi-check.mjs coverage  [--since REF] [--json]                          # code files no item covers, by folder, with the nearest item; built items' code: that matches nothing (@adopt)
 node anaxi-check.mjs tour      [--area TOPIC] [--json] [--brief]               # the project for someone new to it, in reading order (@onboard, §8.1): exit 2 unknown topic
 node anaxi-check.mjs where     "TEXT" [--json]                                 # the code files holding a text (lines, owners, the describing item first) and the design that quotes it: exit 1 nowhere · 2 no text
-node anaxi-check.mjs plan      [NAME] [--all] [--open] [--json]               # build plans (@plan) and their ticks; --open or NAME: each open task with file:line (exit 1 unknown plan)
+node anaxi-check.mjs plan      [NAME] [--all] [--open] [--json]               # build plans (@plan) and their ticks; --open or NAME: each open task with file:line, and under each slice what it holds back (a built item: only closing the plan) (exit 1 unknown plan)
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item with its gates ticked; the plan done when all are (@build-state): exit 1 unknown plan
 node anaxi-check.mjs plan reread NAME [--note "…"]                         # made: moves to HEAD, a dated line under Found on the way: exit 1 unknown plan · 2 no git
@@ -389,7 +390,7 @@ under `prefers-reduced-motion`.
 MCP over stdio (JSON-RPC 2.0, one message per line): `initialize`, `tools/list`, `tools/call`,
 `ping`. The project is `--dir`, else `$CLAUDE_PROJECT_DIR`, else the working folder, or a tool's `dir` argument.
 `anaxi_board` includes the active plans, and an item's brief its `plan`. Tools: `anaxi_tour` (the tour as text, or `json: true`; `area`), `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_related`,
-`anaxi_uses`, `anaxi_for_file`, `anaxi_where` (`text`, `json`), `anaxi_batch` (`calls: [{ tool, args }]`, at most 10, read-only: `anaxi_index` and `anaxi_batch` refused in place; one heading per result, JSON compact; the docs read once), `anaxi_index`. Every call re-reads the docs, except within a batch. Errors (no `anaxi.json`, unknown id) come back as tool results with `isError`. `anaxi_related` returns the
+`anaxi_uses`, `anaxi_for_file`, `anaxi_where` (`text`, `json`), `anaxi_why` (`id`, `json`), `anaxi_batch` (`calls: [{ tool, args }]`, at most 10, read-only: `anaxi_index` and `anaxi_batch` refused in place; one heading per result, JSON compact; the docs read once), `anaxi_index`. Every call re-reads the docs, except within a batch. Errors (no `anaxi.json`, unknown id) come back as tool results with `isError`. `anaxi_related` returns the
 same list as the reader (`related` in `lib/engine.mjs`), each entry with the other item's id, title, file, depth, shown
 depth and status, sorted by kind, plus the item's `role`. Only
 `anaxi_index` writes, and only the configured index file (`check: true` writes nothing; an unset `index` is an error).

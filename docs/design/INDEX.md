@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**5 designing · 2 ready · 1 building · 37 built · 3 parked · runway 2 · ◆ 4 complex**
+**5 designing · 1 ready · 1 building · 38 built · 3 parked · runway 1 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -53,7 +53,7 @@
 | ⛔ | [The overseer (experimental): docs kept up after every commit](smarter/overseer.md) `@overseer` | D1 | D4 | · | [@core](portable/core.md), [@upkeep](phase-2/upkeep.md), [@infer](smarter/infer.md), [@decision-round](smarter/decision-round.md), [@drift-both](phase-2/drift-both.md), [@reverify](phase-2/reverify.md) | — | 0 |
 | 🎯 | [The engine](shared/engine.md) `@engine` · parts: [Anaxi nudges](../../NUDGES.md), [3. Parsing](../../tools/SPEC.md#3-parsing), [4. Structural rules](../../tools/SPEC.md#4-structural-rules), [5. JSON output](../../tools/SPEC.md#5-json-output), [8.1 Reading an item](../../tools/SPEC.md#81-reading-an-item) | D3 | D3 | ✓ | [@format](shared/format.md), [@method](shared/method.md), [@questions](shared/questions.md) | @build-state, @code-roots, @system-view, @built, @check, @code-map, @mcp, @outline, @reader, @related, @onboard, @cross-repo, @drift-both, @reverify, @stages, @time-machine, @version-pin | 0 |
 | 🎯 | [The markup](shared/format.md) `@format` · parts: [Anaxi format: marking up ordinary markdown](../../FORMAT.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @as-built, @built, @decided, @engine | 0 |
-| 🎯 | [The method](shared/method.md) `@method` · parts: [Anaxi method](../../METHOD.md) | D3 | D3 | — | — | @skill, @project-kinds, @engine, @format, @questions | 0 |
+| 🎯 | [The method](shared/method.md) `@method` · parts: [Anaxi method](../../METHOD.md) | D3 | D3 | ✓ | — | @skill, @project-kinds, @engine, @format, @questions | 0 |
 | 🎯 | [The questions](shared/questions.md) `@questions` · parts: [Anaxi questions and principles](../../QUESTIONS.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @skill, @decided, @engine | 0 |
 | 🎯 | [The stack: what Anaxi is made of, and how to work on it](shared/stack.md) `@stack` | D2 | D2 | ✓ | — | — | 0 |
 

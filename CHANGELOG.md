@@ -5,6 +5,10 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-16 · tools · `anaxi why @id` (`anaxi_why`): why an item is the way it is in one call: its why, each answered question with who, when and their words, its decision log, what it replaces, `later:` · "why" questions took a pass through every decision in the project
+- 2026-12-16 · tools · `plan --open` says under each slice what its open tasks hold back: a built item's only hold closing the plan · a built item with an open task read as unfinished
+- 2026-12-16 · tools · `context --uses outline` gives each part of a used item one line and leaves out its questions (@hard-gate: 74 lines to 58) · a part that is a whole reference doc outweighed the item
+- 2026-12-16 · design · @method is built (`code:` METHOD.md) · it was listed as not built though its contract is its text, which ships
 - 2026-12-16 · tools · `anaxi where` matches through quotes escaped in the code (`doesn\'t`) · the third onboarding check found 0 hits for a phrase the design quotes
 - 2026-12-16 · tools · `anaxi where "TEXT"` (`anaxi_where`): the code files holding a text, grouped by file, with their items (the one whose design quotes it first) and the design sections that quote it · agents guessed which file holds the gate's warning
 - 2026-12-16 · mcp · `anaxi_batch`: up to 10 read-only tool calls in one, the docs read once, compact JSON · an agent that knows what it needs no longer pays a round trip per question

@@ -44,6 +44,7 @@ else if (cmd === 'guard') {
     '  status    every item: depth, target, built, open questions, uses\n' +
     '  outline @id · context @id [--at D1] [--uses outline]   an item\'s sections, one line each · the item and what it uses\n' +
     '  where "TEXT"   which code file holds a message or name, its items, and the design that quotes it\n' +
+    '  why @id        why it\'s like this: its why, each decision with who, when and their words, its decision log\n' +
     '  plan --open    what\'s left in the build plans, task by task, with file:line\n' +
     '  uses @id · file PATH · coverage · decisions [--who]   what depends on it · what a file belongs to · code no item covers · who decided what\n' +
     '  nudges, gate, plan, round, heard, upkeep, doctor, index, check, …   the rest (tools/SPEC.md has every command)\n' +

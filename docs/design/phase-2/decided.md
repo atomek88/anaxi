@@ -5,8 +5,8 @@ risk: 2·1·1·1
 about: [decisions, enforcement]
 uses: ["@questions", "@hard-gate", "@format"]
 focus: now
-built: yes (2026-12-04)
-code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/parse.mjs, ../../../tools/lib/config.mjs, ../../../tools/lib/guard.mjs, ../../../hooks/hooks.json, ../../../tools/anaxi-check.mjs]
+built: yes (2026-12-16)
+code: [../../../tools/lib/decisions.mjs, ../../../tools/lib/parse.mjs, ../../../tools/lib/config.mjs, ../../../tools/lib/guard.mjs, ../../../hooks/hooks.json, ../../../tools/anaxi-check.mjs, ../../../tools/lib/why.mjs]
 ---
 # Who decided
 
@@ -20,7 +20,9 @@ so it warns an agent ticking a person's question on an item the gate holds (sinc
 refuses: @hard-gate), and points to the proposal form (`→
 proposed: …`, box unchecked). The person answers in their editor, from the terminal (`anaxi-check decide`), or in the
 reader (@decide-reader). At commit time, a commit that ticks a person's question and carries an agent's
-`Co-Authored-By:` trailer is flagged, and `anaxi-check decisions --who` lists who answered what, from git blame. Done
+`Co-Authored-By:` trailer is flagged, and `anaxi-check decisions --who` lists who answered what, from git blame. `anaxi why @id` (`anaxi_why`) answers "why
+is it like this?" for one item in one call: its why, each answered question with the answer, who, when and the
+person's words, its decision log, what it replaces and what it leaves for later, read from the item itself. Done
 when an agent's edit ticking `(decide: person)` on a held item is warned about, a person's isn't, and the record shows
 both. Out of scope: proving identity; an agent outside every hook, writing a person's name in a commit, can still
 fake it, and git history shows it.
@@ -93,5 +95,8 @@ The agent trailers are a `Co-Authored-By:` matching `/claude|codex|cursor|copilo
 
 ## Decision log
 
+- 2026-12-16 · `anaxi why @id` added; decisions stay on the question lines and in the item's own Decision log, with no
+  separate file. → decided: Tomasz Michalik 2026-12-16 (in chat): build it; said: "yes build the why @id as well". Why: in
+  the onboarding checks, "who decided the gate should only warn?" took agents one or two calls through `decisions --who`.
 - 2026-12-04: the hook warns instead of refusing, in every agent (@hard-gate's question, the person's words there).
 - 2026-12-01 · "(a): you always tick" (question 2 above) now holds only for answers the person didn't give in the chat. An answer given in the chat is recorded by the agent, with the person's words kept verbatim; no project setting turns that off (@chat-answers, decided by Tomasz Michalik 2026-12-01). The agent still never decides a person's question.

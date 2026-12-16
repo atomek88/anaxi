@@ -310,7 +310,21 @@ const cx = context(ex, ex.byId.get('@polling-sync'));
 ok(cx.item.id === '@scheduler' && /successor/.test(cx.note), 'context: a superseded item is replaced by its successor');
 { const ro = context(ex, ex.byId.get('@recurring'), { uses: 'outline' });
   const own = new Set(ex.byId.get('@recurring').uses.map((u) => u.item?.id));
-  ok(ro.uses.length && ro.uses.every((u) => u.markdown === undefined && u.direct === own.has(u.id) && (u.direct ? Array.isArray(u.outline) : !u.outline)) && ro.item.markdown, 'context --uses outline: the item whole, its direct uses as outlines, the rest named only'); }
+  ok(ro.uses.length && ro.uses.every((u) => u.markdown === undefined && u.direct === own.has(u.id) && (u.direct ? Array.isArray(u.outline) : !u.outline)) && ro.item.markdown, 'context --uses outline: the item whole, its direct uses as outlines, the rest named only');
+  const px = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-')), d10 = 'Words enough to count as an answer for this level of the item.';
+  fs.writeFileSync(path.join(px, 'anaxi.json'), '{}');
+  fs.writeFileSync(path.join(px, 'a.md'), `---\nanaxi: "@a"\ndepth: D1\nrisk: 0·0·0·0\nuses: ["@b"]\n---\n# A\n**Why.** ${d10}\n\n**What.** ${d10}\n`);
+  fs.writeFileSync(path.join(px, 'b.md'), `---\nanaxi: "@b"\ndepth: D1\nrisk: 0·0·0·0\nparts:\n  - "REF.md (D1)"\n---\n# B\n**Why.** ${d10}\n\n**What.** ${d10}\n\n## Open questions\n\n- [x] D1 · Which? → this one\n`);
+  fs.writeFileSync(path.join(px, 'REF.md'), `# Ref\n\n## One\n\n${d10}\n\n## Two\n\n${d10}\n`);
+  const pmx = evaluate(loadConfig(px)), rec = context(pmx, pmx.byId.get('@a'), { uses: 'outline' }).uses.find((u) => u.id === '@b'), pe = rec?.outline?.filter((e) => /\(part\)$/.test(e.label)) || [];
+  ok(pe.length === 1 && /^\d+ sections?, \d+ words: anaxi outline @b lists them$/.test(pe[0].first) && !rec.outline.some((e) => e.level === 'questions'), `context --uses outline: a used item's part is one line, its questions left out (${JSON.stringify(rec?.outline)})`);
+  fs.rmSync(px, { recursive: true }); }
+{ const wy = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'why', '@recurring', '--json', '--dir', path.join(HERE, '..', 'example')], { encoding: 'utf8' }));
+  ok(/re-enter/.test(wy.why) && wy.decided[0]?.answer.startsWith('all future ones') && wy.open.length === 2 && wy.later.length === 1, `why: the item's why, its answered questions with the answer, what's open and what's later (${JSON.stringify(wy)})`);
+  const wt = execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'why', '@task-api', '--dir', path.join(HERE, '..', 'example')], { encoding: 'utf8' });
+  ok(/^Decision log:\n  - Before 2026-09: the server generated task IDs/m.test(wt), `why: the item's decision log, one line an entry (${wt})`);
+  const mw = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', path.join(HERE, '..', 'example')], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_why', arguments: { id: '@recurring' } } })}\n` }));
+  ok(/^Decided \(1\):/m.test(mw.result.content[0].text), 'why: anaxi_why over MCP, as text'); }
 { const u = execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'uses', '@stack', '--dir', path.join(HERE, '..', 'example')], { encoding: 'utf8' });
   ok(/used by \d+ in all: \d+ directly/.test(u) && !/focus now/.test(u), 'uses: a count, and focus only when it is not now'); }
 ok(context(ex, ex.byId.get('@polling-sync'), { history: true }).item.id === '@polling-sync', 'context: history reads the old item itself');
@@ -487,6 +501,7 @@ ok(!evaluate(loadConfig(pl)).untagged.some((u) => u.file.startsWith('plans/')) &
 ok(pcli('plan', 'new', '@nope').code === 1, 'plan new: an unknown item exits 1');
 { const o = pcli('plan', '--open').out, n = pcli('plan', 'xp').out, first = ptext.split('\n').findIndex((l) => /- \[ \]/.test(l)) + 1;
   ok(o.includes('Open (') && o.includes(`plans/${pf}:${first}`) && n.includes(`plans/${pf}:${first}`), 'plan --open and plan NAME list each open task with file:line');
+  ok(o.includes("@x isn't built yet: it stays"), `plan --open: says what a slice's open tasks hold back (${o})`);
   ok(!pcli('plan').out.includes(`plans/${pf}:`) && pcli('plan', 'nope').code === 1, 'plan alone keeps the counts; an unknown plan name exits 1'); }
 ok(!evaluate(loadConfig(pl)).nudges.some((n) => n.code === 'N30' || n.code === 'N31'), 'plan: a fresh plan has no nudges');
 fs.writeFileSync(path.join(pl, 'plans', pf), ptext.replace(/- \[ \]/g, '- [x]'));

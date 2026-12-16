@@ -15,7 +15,7 @@ code: [../../../tools/anaxi-mcp.mjs]
 and build from items that aren't ready. The engine already knows all of that.
 
 **What.** Tools: `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context` (the item to a
-depth plus each use once, at the level needed, and the gate), `anaxi_uses`, `anaxi_related` (@related), `anaxi_outline` (@outline), `anaxi_for_file` and `anaxi_where` (@code-map), `anaxi_tour` (@onboard), `anaxi_batch`, and `anaxi_index`, the one tool that
+depth plus each use once, at the level needed, and the gate), `anaxi_uses`, `anaxi_related` (@related), `anaxi_outline` (@outline), `anaxi_for_file` and `anaxi_where` (@code-map), `anaxi_why` (@decided), `anaxi_tour` (@onboard), `anaxi_batch`, and `anaxi_index`, the one tool that
 writes, and only the generated index. Every call re-reads the docs, except inside `anaxi_batch`: up to 10 read-only calls
 in one, the docs read once, each result under its own heading (JSON compact), an error in one not stopping the rest;
 `anaxi_index` and `anaxi_batch` itself are refused in it. It cuts round trips for an agent that knows what it needs, not

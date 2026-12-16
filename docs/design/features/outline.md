@@ -4,7 +4,7 @@ depth: D2
 risk: 1·0·1·0
 about: [agents, ui]
 uses: ["@engine", "@mcp", "@reader"]
-built: yes (2026-12-15)
+built: yes (2026-12-16)
 code: [../../../tools/lib/read.mjs, ../../../tools/anaxi-mcp.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/watch/app.js]
 ---
 # Outline with anchors (`anaxi_outline`)
@@ -22,7 +22,8 @@ answers a question, which is the reader's call.
 
 The same outline stands in for an item's uses when someone is getting to know it: `anaxi-check context @id --uses
 outline` (`anaxi_context` with `uses: "outline"`) gives the item's text and each item it uses directly as its outline, at
-the level needed, instead of their whole text; what those use in turn is named, one line each. The default stays whole: building needs the contracts.
+the level needed, instead of their whole text, without their questions, and each of their parts as one line (its
+sections and words counted); what those use in turn is named, one line each. The default stays whole: building needs the contracts.
 
 **Shape.** Built on `blocks()` in `lib/read.mjs`, so the outline and the depth reader can't disagree: one entry per
 heading and per lead-in, words counted up to the next entry, the first sentence cut at 160 characters. A lead-in has
