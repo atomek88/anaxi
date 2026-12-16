@@ -28,7 +28,7 @@ node anaxi-check.mjs check                                                     #
 node anaxi-check.mjs new       NAME [--title T] [--small] [--in DIR]          # a TDD (or small item) from the template, @id and title filled
 node anaxi-check.mjs file      <path> [--json]                                 # the code map: which items a code or config file belongs to
 node anaxi-check.mjs outline   @id [--at Dn] [--json]                          # where each answer is: sections, lead-ins, links, words, first sentences
-node anaxi-check.mjs context   @id [--at Dn] [--history] [--json]              # the item to a depth + each use once, at the level needed; the gate
+node anaxi-check.mjs context   @id [--at Dn] [--uses full|outline] [--history] [--json] # the item to a depth + each use once, at the level needed (as its outline with --uses outline); the gate
 node anaxi-check.mjs supersede @old --by @new [--why W]                       # FORMAT.md §10: marks both sides
 node anaxi-check.mjs retire    @id --why W [--date YYYY-MM-DD]                # dropped, no successor
 node anaxi-check.mjs archive   @id [--why W]                                  # whole-file items only; moves to `archive`, rewrites links both ways
@@ -48,7 +48,7 @@ node anaxi-check.mjs heard     (@id SEL | --round SEL) --said "words" [--record]
 node anaxi-check.mjs upkeep    [--write] [--json]                              # fixed (stale index, chat answers), for the agent, for the person (@reverify); --write does the fixes
 node anaxi-check.mjs coverage  [--since REF] [--json]                          # code files no item covers, by folder, with the nearest item; built items' code: that matches nothing (@adopt)
 node anaxi-check.mjs tour      [--area TOPIC] [--json] [--brief]               # the project for someone new to it, in reading order (@onboard, §8.1): exit 2 unknown topic
-node anaxi-check.mjs plan      [--all] [--json]                               # build plans (@plan) and their ticks
+node anaxi-check.mjs plan      [NAME] [--all] [--open] [--json]               # build plans (@plan) and their ticks; --open or NAME: each open task with file:line (exit 1 unknown plan)
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item with its gates ticked; the plan done when all are (@build-state): exit 1 unknown plan
 node anaxi-check.mjs plan reread NAME [--note "…"]                         # made: moves to HEAD, a dated line under Found on the way: exit 1 unknown plan · 2 no git

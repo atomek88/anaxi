@@ -87,7 +87,7 @@ const itemJson = (it) => ({
 // "D1 (D4?)": the text shows D1 of a claimed D4 (N05)
 const depthText = (it) => (!it.depth ? '—' : it.depthN < it.claimedN ? `${it.depthN < 0 ? '—' : LV(it.depthN)} (${it.depth}?)` : it.depth);
 const planJson = (p) => ({ name: p.name, file: p.file, status: p.status, made: p.made, items: p.items,
-  slices: p.slices.map((s) => ({ title: s.title, item: s.item, done: s.done, total: s.total, gates: s.gates, work: s.work, verify: s.verify })), done: p.done, total: p.total, gates: p.gates });
+  slices: p.slices.map((s) => ({ title: s.title, item: s.item, done: s.done, total: s.total, gates: s.gates, work: s.work, verify: s.verify })), done: p.done, total: p.total, gates: p.gates, open: p.open });
 const header = () => `${cfg.profile} profile · stage: ${cfg.stage} · ${model.items.length} items · ${cfg.file ? path.relative(process.cwd(), cfg.file) || 'anaxi.json' : 'no anaxi.json (defaults)'}`;
 
 /** One row of the status table. */
@@ -381,13 +381,20 @@ switch (cmd) {
   case 'context': {
     const it = find(positional[0]);
     if (opt('at') && lv(opt('at')) < 0) die(`--at ${opt('at')}: this project's levels are ${LV(0)}–${LV(topLevel())}`);
-    const c = context(model, it, { at: opt('at'), history: flag('history') });
+    const usesAs = opt('uses') || 'full';
+    if (!['full', 'outline'].includes(usesAs)) die(`--uses ${usesAs}: full (the default) or outline`);
+    const c = context(model, it, { at: opt('at'), history: flag('history'), uses: usesAs });
     c.gate = gate(model, it.successor && !flag('history') && it.lifecycle !== 'current' ? it.successor : it);
     if (flag('json')) { json(c); break; }
     const head = (x) => `# ${x.id || x.title} · ${x.title} · read at ${x.at} (depth ${x.shown && x.shown !== x.depth ? `${x.shown}, claims ${x.depth}` : x.depth || '—'}, target ${x.target || '—'}) · ${x.file}:${x.line}`;
     if (c.note) console.log(`> ${c.note}\n`);
     console.log(`${head(c.item)}\n\n${c.item.markdown}`);
-    for (const u of c.uses) console.log(`\n---\n\n${head(u)} · used by ${u.via}${u.replaces ? ` (replaces ${u.replaces})` : ''}\n\n${u.markdown}`);
+    for (const u of c.uses) {
+      console.log(`\n---\n\n${head(u)} · used by ${u.via}${u.replaces ? ` (replaces ${u.replaces})` : ''}\n`);
+      if (u.outline) for (const e of u.outline) console.log(`  ${pad(e.level || '·', 8)} ${e.label}${e.first ? ` · ${e.first}` : ''} ${dim(`${e.file}:${e.line}`)}`);
+      else console.log(u.markdown);
+    }
+    if (usesAs === 'outline' && c.uses.length) console.log(dim(`\nEach use as its outline. To read one: anaxi outline @id, or context @id --at Dn; to build, context ${name(it)} without --uses.`));
     console.log(`\n---\n${c.gate.ready ? 'N09 READY' : `N09 BLOCKED: ${c.gate.why.join(' · ')}`}`);
     break;
   }
@@ -549,13 +556,24 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
       console.log(`plan "${p.name}": made: ${sha}, noted under Found on the way`);
       break;
     }
-    const list = model.plans.filter((p) => flag('all') || p.status === 'active');
+    const named = positional[0], showOpen = flag('open') || !!named; // a plan by name, or --open: what's left in it, task by task
+    if (named && !model.plans.some((p) => p.name === named)) die(`no plan "${named}" (anaxi-check plan --all lists them)`, 1);
+    const list = model.plans.filter((p) => (named ? p.name === named : flag('all') || p.status === 'active'));
     if (flag('json')) { json({ format: 'anaxi/1', plans: list.map(planJson) }); break; }
     if (!list.length) { console.log(model.plans.length ? `No active plans (${model.plans.length} in ${planDir(cfg)}/; --all lists them).` : `No plans yet. Make one: anaxi-check plan new @a @b (or /anaxi:plan).`); break; }
     for (const p of list) {
       console.log(`▤ ${bold(p.name)} · ${p.status} · ${p.done} of ${p.total} tasks · gates ${p.gates.done}/${p.gates.total} ${dim(`· ${p.file}${p.made ? ` · design at ${p.made}` : ''}`)}`);
       for (const s of p.slices.filter((x) => x.total)) console.log(`    ${pad(s.title.slice(0, 50), 51)} ${pad(`${s.done}/${s.total}`, 6)}${s.gates.total ? dim(` gates ${s.gates.done}/${s.gates.total}`) : ''}`);
+      if (!showOpen) continue;
+      if (!p.open.length) { console.log(green('  Nothing open: every task and gate is ticked.')); continue; }
+      console.log(`  Open (${p.open.length}):`);
+      let sec;
+      for (const t of p.open) {
+        if (t.section !== sec) { sec = t.section; console.log(`    ${bold(sec || '(before the first heading)')}`); }
+        console.log(`${wrap(`${t.sub ? '  ' : ''}- [ ] ${t.text}`, 12, 6)}\n${' '.repeat(12)}${dim(`${p.file}:${t.line}`)}`);
+      }
     }
+    if (!showOpen && list.some((p) => p.open.length)) console.log(dim('\nanaxi plan --open (or plan NAME) lists the open tasks, with file:line.'));
     break;
   }
 

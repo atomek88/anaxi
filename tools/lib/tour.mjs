@@ -188,7 +188,7 @@ export function tourText(t) {
     if (d.length) out.push(`- ${d.length} decision${d.length > 1 ? 's wait' : ' waits'} on a person: ${[...new Set(d.map((c) => c.id))].join(', ')} (anaxi decisions)`);
   } else out.push('- Nothing: every item is built and matches its design.');
   out.push('', '## Going deeper',
-    '- One item: anaxi outline @id (its sections, one line each), then anaxi context @id --at D1 (the item and what it uses).',
+    '- One item: anaxi outline @id (its sections, one line each), then anaxi context @id --at D1 --uses outline (the item, and what it uses a line a section).',
     '- What a file belongs to: anaxi file PATH. What depends on an item: anaxi uses @id.',
     '- In a browser: anaxi watch (Start here, the System page, the map).');
   return out.join('\n');

@@ -106,7 +106,7 @@ hooks: they never stop a commit.
 
 ## Resume
 
-`/anaxi:plan resume [NAME]`: run `plan`, open the active plan, read `## Found on the way`, check N30, N31, N35 and N38
+`/anaxi:plan resume [NAME]`: run `plan --open` (each open task with its `file:line`), open the active plan, read `## Found on the way`, check N30, N31, N35 and N38
 in `nudges --all`, then carry on from the first unticked task (a done slice's verify task first).
 
 ## The file

@@ -308,6 +308,8 @@ ok(outline(ex, ex.byId.get('@recurring'), { at: 'D1' }).every((e) => e.level == 
 ok(outline(ex, ex.byId.get('@settings')).some((e) => e.label === 'Why' && /\w/.test(e.first)), 'outline: a lead-in is an entry with its first sentence');
 const cx = context(ex, ex.byId.get('@polling-sync'));
 ok(cx.item.id === '@scheduler' && /successor/.test(cx.note), 'context: a superseded item is replaced by its successor');
+{ const ro = context(ex, ex.byId.get('@recurring'), { uses: 'outline' });
+  ok(ro.uses.length && ro.uses.every((u) => Array.isArray(u.outline) && u.markdown === undefined) && ro.item.markdown, 'context --uses outline: the item whole, each use as its outline'); }
 ok(context(ex, ex.byId.get('@polling-sync'), { history: true }).item.id === '@polling-sync', 'context: history reads the old item itself');
 const rc = context(ex, ex.byId.get('@recurring'), { at: 'D1' });
 ok(rc.item.at === 'D1' && rc.uses.map((u) => u.id).sort().join() === '@scheduler,@stack,@task-api' && rc.item.words < context(ex, ex.byId.get('@recurring')).item.words, 'context: the item at a depth, plus each use once');
@@ -463,6 +465,7 @@ ok(/^# Plan: \S.* and 2 more$/m.test(skeleton(ex, three, { gate: (it) => gate(ex
 const exs = skeleton(ex, [ex.byId.get('@recurring')], { gate: (it) => gate(ex, it), date: '2026-01-01' });
 ok(exs.rel === 'plans/2026-01-01-recurring.md' && exs.text.includes('⏳ not ready') && /- \[ \] 🛑 gate/.test(exs.text), 'plan: the skeleton marks an unready item and ends its slice with a gate');
 const pp = parsePlan('---\nplan: "x"\nstatus: active\n---\n# Plan\n## Slice 1 · @a A\n- [x] one\n  - [ ] sub\n```\n- [ ] in a fence\n```\n- [x] 🛑 gate unit: `t`\n## Notes\n- [ ] loose\n', 'plans/x.md');
+ok(pp.open.map((t) => `${t.section}|${t.line}|${t.sub}`).join() === 'Slice 1 · @a A|8|true,Notes|14|false', `plan: open tasks keep their section and line (${JSON.stringify(pp.open)})`);
 ok(pp.total === 4 && pp.done === 2 && pp.slices[0].total === 3 && pp.slices[0].gates.done === 1, `plan: tasks at any indent count, fenced ones don't (${pp.done}/${pp.total})`);
 const pl = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
 const pg = (args) => execFileSync('git', args, { cwd: pl, env: { ...process.env, GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' }, stdio: 'ignore' });
@@ -479,6 +482,9 @@ ok(ptext.includes('- [ ] Write test: a user sees four occurrences') && ptext.inc
 ok(pcli('plan', 'new', '@x', '--name', 'xp').code === 1, 'plan new: never overwrites a plan');
 ok(!evaluate(loadConfig(pl)).untagged.some((u) => u.file.startsWith('plans/')) && !pcli('check').out.includes('plans/'), 'plan: with docs **/*.md, the plans folder is still not design');
 ok(pcli('plan', 'new', '@nope').code === 1, 'plan new: an unknown item exits 1');
+{ const o = pcli('plan', '--open').out, n = pcli('plan', 'xp').out, first = ptext.split('\n').findIndex((l) => /- \[ \]/.test(l)) + 1;
+  ok(o.includes('Open (') && o.includes(`plans/${pf}:${first}`) && n.includes(`plans/${pf}:${first}`), 'plan --open and plan NAME list each open task with file:line');
+  ok(!pcli('plan').out.includes(`plans/${pf}:`) && pcli('plan', 'nope').code === 1, 'plan alone keeps the counts; an unknown plan name exits 1'); }
 ok(!evaluate(loadConfig(pl)).nudges.some((n) => n.code === 'N30' || n.code === 'N31'), 'plan: a fresh plan has no nudges');
 fs.writeFileSync(path.join(pl, 'plans', pf), ptext.replace(/- \[ \]/g, '- [x]'));
 const pm3 = evaluate(loadConfig(pl));

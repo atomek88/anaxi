@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [progress, agents]
 uses: ["@progress (D2)", "@stages", "@decided", "@skill"]
 focus: now
-built: yes (2026-11-30)
+built: yes (2026-12-15)
 code: [../../../skills/plan/SKILL.md, ../../../skills/plan/PLAN.md, ../../../tools/lib/plan.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/lib/engine.mjs, ../../../tools/lib/config.mjs]
 ---
 # Build plans: the work, in its own docs
@@ -90,10 +90,12 @@ made: 3f2a91c             # the commit the design was read at
 - `anaxi-check plan new @a [@b …] [--name NAME] [--title TITLE] [--dry-run]` writes the skeleton and prints its path (titled by its items, or by the first and a count past two). Items that
   aren't ready get a `⏳ not ready: <why>` line in their slice; the plan is still written. It never overwrites a file.
   Exit 0, 1 for an unknown item, 2 when the plans folder can't be written.
-- `anaxi-check plan [--all] [--json]` lists active plans (all with `--all`): name, status, items, and `done/total`
-  tasks and breakpoints.
+- `anaxi-check plan [NAME] [--all] [--open] [--json]` lists active plans (all with `--all`, one with `NAME`): name, status,
+  items, and `done/total` tasks and breakpoints. With `--open` or a `NAME`, under each plan, every unticked task and gate,
+  grouped by the heading it's under, each with `file:line`; an unknown `NAME` exits 1. Chosen over a count alone: the
+  onboarding check's agents had to open the plan file to find what was left (2026-12-15).
 - JSON: `{ format, plans: [{ name, file, status, made, items, slices: [{ title, item, done, total, gates: { done,
-  total } }], done, total }] }`.
+  total } }], done, total, open: [{ text, line, gate, sub, section }] }] }`.
 
 *Config.* `plan: { dir: "plans", gates: {} }`, gates as `{ "unit": "npm test", "e2e": "npx playwright test" }`. The
 skeleton uses `gates.unit` (or the item's `checks:`) for each slice's breakpoint and adds `gates.e2e` at the end when

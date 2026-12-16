@@ -25,14 +25,15 @@ export function parsePlan(text, file) {
   }
   const list = (v) => (Array.isArray(v) ? v : v ? [v] : []);
   const plan = { name: fm.plan || path.basename(file, '.md'), file, status: fm.status || 'active', made: fm.made || null,
-    items: list(fm.items), title: null, slices: [], finish: null, done: 0, total: 0, gates: { done: 0, total: 0 } };
-  let slice = null, inFence = false, inFinish = false;
+    items: list(fm.items), title: null, slices: [], finish: null, done: 0, total: 0, gates: { done: 0, total: 0 }, open: [] };
+  let slice = null, inFence = false, inFinish = false, section = null;
   for (let i = body; i < lines.length; i++) {
     const l = lines[i];
     if (/^\s*(```|~~~)/.test(l)) { inFence = !inFence; continue; }
     if (inFence) continue;
     if (!plan.title && /^#\s+/.test(l)) { plan.title = l.replace(/^#\s+/, '').trim(); continue; }
     if (/^##\s/.test(l)) {
+      section = l.replace(/^##\s+/, '').trim();
       const m = l.match(SLICE);
       slice = m ? { title: l.replace(/^##\s+/, '').trim(), item: (m[1].match(/@[\w-]+/) || [null])[0], line: i + 1, done: 0, total: 0,
         gates: { done: 0, total: 0 }, work: { done: 0, total: 0 }, verify: null, openGates: [] } : null;
@@ -44,6 +45,7 @@ export function parsePlan(text, file) {
     const t = l.match(TASK);
     if (!t) continue;
     const done = t[1] !== ' ', gate = t[2].startsWith('🛑'), verify = /^✓\s*verify\b/i.test(t[2]);
+    if (!done) plan.open.push({ text: t[2], line: i + 1, gate, sub: /^\s/.test(l), section }); // plan --open: what's left, where
     for (const c of [plan, slice].filter(Boolean)) {
       c.total++; if (done) c.done++;
       if (gate) { c.gates.total++; if (done) c.gates.done++; }
