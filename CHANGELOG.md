@@ -5,6 +5,7 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-16 · tools · `anaxi where` matches through quotes escaped in the code (`doesn\'t`) · the third onboarding check found 0 hits for a phrase the design quotes
 - 2026-12-16 · tools · `anaxi where "TEXT"` (`anaxi_where`): the code files holding a text, grouped by file, with their items (the one whose design quotes it first) and the design sections that quote it · agents guessed which file holds the gate's warning
 - 2026-12-16 · mcp · `anaxi_batch`: up to 10 read-only tool calls in one, the docs read once, compact JSON · an agent that knows what it needs no longer pays a round trip per question
 - 2026-12-15 · tools · the tour says "nothing drifting" when nothing does; progress counts are named (`▤ slices 1/1 done, 1 verified · tasks 17/18`, `37 of 39 tasks`); `uses` gives a count and drops "focus now"; `context --uses outline` outlines only direct uses and names the rest (@hard-gate: 200 lines to 74) · from the second onboarding check

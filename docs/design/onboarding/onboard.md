@@ -116,6 +116,12 @@ later:
   | after, no brief | this item | 24/24 | 7 | 55k | 54 s |
   | after, with the session brief | this item | 24/24 | 6 | 59k | 54 s |
   Understanding was already near the top before (this project's docs are thorough), so the tour's gain is the time to get there: about half the calls and a third less time, with `anaxi tour` the first or second call in both runs. Both runs said the tour alone answered over half the questions. Why: a project whose docs were thinner would show more in the score; this one shows it in the effort.
+- 2026-12-16 · The check a third time, after `anaxi where`, named progress counts and "nothing drifting" (blind, same key, adjusted for the checkout):
+  | Run | Score | Calls | Tokens | Time |
+  |---|---|---|---|---|
+  | no brief | 24/24 | 6 | 55k | 48 s |
+  | with the session brief | 24/24 | 5 | 57k | 39 s |
+  Both used `anaxi where` for Q4 and named the design to keep in step; both said nothing drifts. Calls are 5–6 now, not the 3–4 hoped for: after the tour, each agent made 4–5 targeted calls, several chaining two or three commands. Tokens hold at 55–57k: an agent's own prompt and reasoning are most of it, tool output about a fifth. `anaxi_batch` wasn't measured: the check uses the CLI, where agents already chain commands. Found: `where` missed text with an escaped quote in the code (`doesn\'t`), fixed the same day.
 - 2026-12-15 · The check again, after `plan --open`, `context --uses outline` and nudges without "enough" (graded blind against the same key, adjusted for the checkout: nothing drifts at this commit):
   | Run | Score | Calls | Tokens | Time |
   |---|---|---|---|---|

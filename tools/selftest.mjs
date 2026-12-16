@@ -930,11 +930,12 @@ ok(JSON.parse(ax('tour', '--json', '--area', 'ui')).groups.every((g) => g.topic 
 ok(/^used directly by: @a$/m.test(ax('uses', '@base')), 'uses: a flat line of the items that use it directly, before the tree');
 ok(/N42/.test(ax('nudges')) && !/N41/.test(ax('nudges')), 'tour: N42 without a Develop section; no N41 below five items with code');
 // anaxi where (@code-map): the code that holds a text, its owners (the describing one first), and the design that quotes it
-w(path.join(tr, 'src', 'base.ts'), 'x\nshow("Welcome Banner text")\nshow("welcome banner again")\n');
+w(path.join(tr, 'src', 'base.ts'), 'x\nshow("Welcome Banner text")\nshow("welcome banner again")\nshow(\'it doesn\\\'t stop\')\n');
 w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Contract.** The page says "Welcome Banner text".\n`);
 { const wj = JSON.parse(ax('where', 'welcome banner', '--json'));
   ok(wj.code.length === 1 && /src\/base\.ts$/.test(wj.code[0].file) && wj.code[0].lines.join() === '2,3' && wj.code[0].items[0] === '@base' && wj.design.some((d) => d.item === '@base' && d.section === 'Contract'), `where: code lines grouped by file with their owner, and the design section that quotes it (${JSON.stringify(wj)})`);
   ok(/src\/base\.ts:2 \(lines 2, 3\)\s+· described by @base/.test(ax('where', 'welcome banner')), 'where: the text form points at the file and says which item describes it');
+  ok(JSON.parse(ax('where', "doesn't stop", '--json')).code[0]?.lines.join() === '4', 'where: matches through a quote escaped in the code');
   let none = null; try { ax('where', 'zz-nowhere-zz'); } catch (e) { none = e; }
   ok(none?.status === 1 && /Nowhere/.test(none.stdout), 'where: nothing found exits 1');
   const call = (name, args) => JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', tr], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })}\n` })).result;

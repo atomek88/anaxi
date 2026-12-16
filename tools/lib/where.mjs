@@ -1,6 +1,6 @@
 // Where a piece of text lives (@code-map): the code files under the roots that contain it, each with the items whose
 // `code:` holds it, and the design sections that quote or describe it. Answers "which file do I edit, and which design
-// changes with it?" without reading the code. Read-only; a literal, case-insensitive match.
+// changes with it?" without reading the code. Read-only; a literal, case-insensitive match, through escaped quotes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { itemsForFile } from './engine.mjs';
@@ -14,6 +14,7 @@ function grep(root, files, needle) {
   const hits = [];
   for (const f of files) {
     let text; try { text = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
+    text = text.replace(/\\(['"`])/g, '$1'); // a quote escaped in a string literal still matches the text as people read it
     if (!text.toLowerCase().includes(needle)) continue;
     text.split('\n').forEach((l, i) => { const at = l.toLowerCase().indexOf(needle); if (at >= 0) hits.push({ file: f, line: i + 1, snippet: snip(l, at, needle.length) }); });
   }
