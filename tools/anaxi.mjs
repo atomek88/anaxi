@@ -42,7 +42,9 @@ else if (cmd === 'guard') {
     'Usage: anaxi <command> [--dir DIR] [args]\n' +
     '  tour      new here? the project in reading order: its parts, how they connect, the code, what not to trust yet\n' +
     '  status    every item: depth, target, built, open questions, uses\n' +
-    '  outline @id · context @id [--at D1]   an item\'s sections, one line each · the item and what it uses\n' +
+    '  outline @id · context @id [--at D1] [--uses outline]   an item\'s sections, one line each · the item and what it uses\n' +
+    '  where "TEXT"   which code file holds a message or name, its items, and the design that quotes it\n' +
+    '  plan --open    what\'s left in the build plans, task by task, with file:line\n' +
     '  uses @id · file PATH · coverage · decisions [--who]   what depends on it · what a file belongs to · code no item covers · who decided what\n' +
     '  nudges, gate, plan, round, heard, upkeep, doctor, index, check, …   the rest (tools/SPEC.md has every command)\n' +
     '  watch     the reader in a browser\n  mcp       the MCP server, for agents\n  init      set up a project; --agent codex|opencode|claude adds that agent\'s files\n' +

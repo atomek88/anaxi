@@ -48,6 +48,7 @@ node anaxi-check.mjs heard     (@id SEL | --round SEL) --said "words" [--record]
 node anaxi-check.mjs upkeep    [--write] [--json]                              # fixed (stale index, chat answers), for the agent, for the person (@reverify); --write does the fixes
 node anaxi-check.mjs coverage  [--since REF] [--json]                          # code files no item covers, by folder, with the nearest item; built items' code: that matches nothing (@adopt)
 node anaxi-check.mjs tour      [--area TOPIC] [--json] [--brief]               # the project for someone new to it, in reading order (@onboard, §8.1): exit 2 unknown topic
+node anaxi-check.mjs where     "TEXT" [--json]                                 # the code files holding a text (lines, owners, the describing item first) and the design that quotes it: exit 1 nowhere · 2 no text
 node anaxi-check.mjs plan      [NAME] [--all] [--open] [--json]               # build plans (@plan) and their ticks; --open or NAME: each open task with file:line (exit 1 unknown plan)
 node anaxi-check.mjs plan new  @a [@b …] [--name NAME] [--title T] [--dry-run] # a plan's skeleton from the design: exit 1 unknown item or file exists · 2 can't write
 node anaxi-check.mjs plan close NAME [--dry-run]                          # built: yes on every verified item with its gates ticked; the plan done when all are (@build-state): exit 1 unknown plan
@@ -388,7 +389,7 @@ under `prefers-reduced-motion`.
 MCP over stdio (JSON-RPC 2.0, one message per line): `initialize`, `tools/list`, `tools/call`,
 `ping`. The project is `--dir`, else `$CLAUDE_PROJECT_DIR`, else the working folder, or a tool's `dir` argument.
 `anaxi_board` includes the active plans, and an item's brief its `plan`. Tools: `anaxi_tour` (the tour as text, or `json: true`; `area`), `anaxi_status`, `anaxi_nudges`, `anaxi_gate`, `anaxi_questions`, `anaxi_context`, `anaxi_outline`, `anaxi_related`,
-`anaxi_uses`, `anaxi_for_file`, `anaxi_index`. Every call re-reads the docs. Errors (no `anaxi.json`, unknown id) come back as tool results with `isError`. `anaxi_related` returns the
+`anaxi_uses`, `anaxi_for_file`, `anaxi_where` (`text`, `json`), `anaxi_batch` (`calls: [{ tool, args }]`, at most 10, read-only: `anaxi_index` and `anaxi_batch` refused in place; one heading per result, JSON compact; the docs read once), `anaxi_index`. Every call re-reads the docs, except within a batch. Errors (no `anaxi.json`, unknown id) come back as tool results with `isError`. `anaxi_related` returns the
 same list as the reader (`related` in `lib/engine.mjs`), each entry with the other item's id, title, file, depth, shown
 depth and status, sorted by kind, plus the item's `role`. Only
 `anaxi_index` writes, and only the configured index file (`check: true` writes nothing; an unset `index` is an error).

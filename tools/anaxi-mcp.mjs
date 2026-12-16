@@ -10,6 +10,7 @@ import { loadConfig, LV } from './lib/config.mjs';
 import { evaluate, gate, dependents, renderIndex, related, roleOf, fileReport, STAGES, underRoot, nearbyItems } from './lib/engine.mjs';
 import { context, outline } from './lib/read.mjs';
 import { tour, tourText } from './lib/tour.mjs';
+import { where, whereText } from './lib/where.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(HERE, '..', '.claude-plugin', 'plugin.json'), 'utf8')).version; } catch { return '0'; } })();
@@ -31,9 +32,19 @@ const TOOLS = [
   { name: 'anaxi_for_file', description: 'Which design items a code or config file belongs to (from each item\'s code: paths, folders and globs), with their depth, built state, whether the design changed after the code, and where their contract is. Call before changing a file\'s behaviour, then read those items.', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'the file, absolute or relative to the project folder' }, ...DIR }, required: ['path'] } },
   { name: 'anaxi_board', description: 'The project at a glance: each item\'s lifecycle stage (idea, designing, ready, building, built, drifting, parked, superseded, retired), derived from its marks; counts per stage; the runway (ready, not built); and the call-outs: decisions waiting on a person (person), complex items, drift.', inputSchema: { type: 'object', properties: { ...DIR } } },
   { name: 'anaxi_uses', description: 'What an item uses, and who uses it (transitively): the blast radius of changing it.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
+  { name: 'anaxi_where', description: 'Where a piece of text lives: the code files that contain it (with the items whose code: holds each, the one whose design describes it first) and the design sections that quote it. Use it to find which file holds a message, a setting or a name, and which design changes with it, without reading code.', inputSchema: { type: 'object', properties: { text: { type: 'string', description: 'literal text, case-insensitive, e.g. Anaxi\'s gate:' }, json: { type: 'boolean', description: 'the data instead of the text' }, ...DIR }, required: ['text'] } },
+  { name: 'anaxi_batch', description: 'Several read-only Anaxi tools in one call, the design read once: when you already know what you need (e.g. anaxi_tour, then anaxi_context and anaxi_uses for two items). Each result comes back under its own heading, errors included. Up to 10 calls; anaxi_index (it writes) and anaxi_batch itself are not allowed.', inputSchema: { type: 'object', properties: { calls: { type: 'array', maxItems: 10, items: { type: 'object', properties: { tool: { type: 'string', description: 'a tool name, e.g. anaxi_context' }, args: { type: 'object', description: 'that tool\'s arguments' } }, required: ['tool'] } }, ...DIR }, required: ['calls'] } },
 ];
 
+let memo = null; // inside anaxi_batch: one model per project folder for the whole batch
 function load(dir) {
+  const key = projectDir(dir);
+  if (memo?.has(key)) return memo.get(key);
+  const m = loadModel(dir);
+  memo?.set(key, m);
+  return m;
+}
+function loadModel(dir) {
   const cfg = loadConfig(projectDir(dir));
   if (!cfg.file) throw new Error(`no anaxi.json in ${projectDir(dir)} or above: not an Anaxi project (run /anaxi:init)`);
   return evaluate(cfg);
@@ -52,6 +63,23 @@ const brief = (it) => ({ id: it.id, title: it.title, file: it.file, line: it.lin
 const notReady = (it, g) => (g.ready || it.built === 'yes' ? {} : { notice: `NOT READY: don't implement ${it.id || it.title}. ${g.why.join('; ')}. Draft the missing design as proposals or ask the user; if they say build anyway, build and keep the design in step in the same change.` });
 
 const CALLS = {
+  anaxi_where: (a) => { const m = load(a.dir); const w = where(m, a.text); return a.json ? w : whereText(w, (f) => path.relative(projectDir(a.dir), path.join(m.cfg.root, f)) || f); },
+  anaxi_batch: (a) => {
+    const calls = Array.isArray(a.calls) ? a.calls : [];
+    if (!calls.length) throw new Error('calls is required: [{ tool, args }]');
+    if (calls.length > 10) throw new Error(`at most 10 calls in a batch (got ${calls.length})`);
+    memo = new Map();
+    try {
+      return calls.map((c, i) => {
+        const args = { ...(a.dir && !c.args?.dir ? { dir: a.dir } : {}), ...(c.args || {}) };
+        let body;
+        if (c.tool === 'anaxi_batch' || c.tool === 'anaxi_index') body = `anaxi: ${c.tool} can't run in a batch`;
+        else if (!CALLS[c.tool]) body = `anaxi: unknown tool ${c.tool}`;
+        else { try { const r = CALLS[c.tool](args); body = typeof r === 'string' ? r : JSON.stringify(r); } catch (e) { body = `anaxi: ${e.message}`; } }
+        return `## ${i + 1}. ${c.tool}${Object.keys(c.args || {}).length ? ` ${JSON.stringify(c.args)}` : ''}\n\n${body}`;
+      }).join('\n\n');
+    } finally { memo = null; }
+  },
   anaxi_tour: (a) => { const m = load(a.dir); const t = tour(m, { area: a.area || null }); return a.json ? t : tourText(t); },
   anaxi_status: (a) => { const m = load(a.dir); return { settings: { profile: m.cfg.profile, stage: m.cfg.stage }, items: m.items.map(brief), inactive: m.inactive.map(brief), deleted: [...m.retired.keys()], errors: m.errors }; },
   anaxi_nudges: (a) => { const m = load(a.dir); const it = a.id ? find(m, a.id) : null, key = it?.key; return { ...(it ? { status: it.status } : {}), nudges: m.nudges.filter((n) => !key || n.item === key).map(({ code, severity, item, message, details }) => ({ code, severity, item, message, ...(details ? { details } : {}) })) }; },
@@ -90,7 +118,7 @@ function handle(msg) {
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
   switch (method) {
     case 'initialize': return ok({ protocolVersion: params.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'anaxi', version: VERSION },
-      instructions: 'Anaxi design-depth tools for this project\'s design docs. New to the project, or asked what it is or how it fits together: call anaxi_tour first. To answer a question about how something is designed or why, call anaxi_status to find the item, then anaxi_outline, and read only the section that answers it, before grepping docs or code. Before changing a code file, anaxi_for_file says which designs it belongs to. Before implementing a design item, call anaxi_gate; to read what to build from, call anaxi_context instead of opening docs one by one. After changing marks, call anaxi_index; never edit the index by hand.' });
+      instructions: 'Anaxi design-depth tools for this project\'s design docs. New to the project, or asked what it is or how it fits together: call anaxi_tour first. To answer a question about how something is designed or why, call anaxi_status to find the item, then anaxi_outline, and read only the section that answers it, before grepping docs or code. Before changing a code file, anaxi_for_file says which designs it belongs to; anaxi_where finds which file holds a text. Knowing several things you need, ask for them in one anaxi_batch. Before implementing a design item, call anaxi_gate; to read what to build from, call anaxi_context instead of opening docs one by one. After changing marks, call anaxi_index; never edit the index by hand.' });
     case 'ping': return ok({});
     case 'tools/list': return ok({ tools: TOOLS });
     case 'tools/call': {

@@ -190,7 +190,7 @@ export function tourText(t) {
   } else out.push('- Nothing: every item is built and matches its design.');
   out.push('', '## Going deeper',
     '- One item: anaxi outline @id (its sections, one line each), then anaxi context @id --at D1 --uses outline (the item, and what it uses a line a section).',
-    '- What a file belongs to: anaxi file PATH. What depends on an item: anaxi uses @id.',
+    '- What a file belongs to: anaxi file PATH. Which file holds a message or name: anaxi where "TEXT". What depends on an item: anaxi uses @id.',
     '- In a browser: anaxi watch (Start here, the System page, the map).');
   return out.join('\n');
 }

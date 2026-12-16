@@ -27,6 +27,7 @@
 //   anaxi-check upkeep    [--write] [--json]                        routine fixes, the agent's list, the person's (@reverify)
 //   anaxi-check coverage  [--since REF] [--json]                    code no item covers, by folder (@adopt)
 //   anaxi-check tour      [--area TOPIC] [--json] [--brief]         the project for someone new to it (@onboard)
+//   anaxi-check where     "TEXT" [--json]                            the code and design that hold a piece of text (@code-map)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -46,6 +47,7 @@ import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
 import { upkeep, upkeepLine } from './lib/upkeep.mjs';
 import { coverage } from './lib/coverage.mjs';
 import { tour, tourText, orientation } from './lib/tour.mjs';
+import { where, whereText } from './lib/where.mjs';
 import { questionsOf } from './lib/decisions.mjs';
 
 const argv = process.argv.slice(2);
@@ -682,6 +684,13 @@ ${' '.repeat(23)}${dim(`by ${q.by || '?'}${q.day ? ` ${q.day}` : ''}${q.commit ?
     console.log(bold(`Fixed${flag('write') ? '' : ' (with --write)'}`)); console.log(u.fixed.length ? u.fixed.map(line).join('\n') : dim('  nothing to fix'));
     console.log(bold('\nFor the agent, without asking')); console.log(u.agent.length ? u.agent.map((x) => wrap(line(x).trim(), 9, 2)).join('\n') : dim('  nothing'));
     console.log(bold('\nFor the person')); console.log(u.person.length ? u.person.map(line).join('\n') : dim('  nothing waits on a person'));
+    break;
+  }
+
+  case 'where': { // @code-map: which code and which design hold a piece of text
+    let w; try { w = where(model, positional.join(' ')); } catch (e) { die(e.message, e.code || 2); }
+    if (flag('json')) json(w); else console.log(whereText(w, (f) => path.relative(process.cwd(), path.join(cfg.root, f)) || f));
+    process.exitCode = w.code.length || w.design.length ? 0 : 1;
     break;
   }
 

@@ -929,6 +929,18 @@ ok(bad?.status === 2 && /Topics: infra, ui/.test(bad.stderr), 'tour: an unknown 
 ok(JSON.parse(ax('tour', '--json', '--area', 'ui')).groups.every((g) => g.topic === 'ui'), 'tour: --area narrows it to one topic');
 ok(/^used directly by: @a$/m.test(ax('uses', '@base')), 'uses: a flat line of the items that use it directly, before the tree');
 ok(/N42/.test(ax('nudges')) && !/N41/.test(ax('nudges')), 'tour: N42 without a Develop section; no N41 below five items with code');
+// anaxi where (@code-map): the code that holds a text, its owners (the describing one first), and the design that quotes it
+w(path.join(tr, 'src', 'base.ts'), 'x\nshow("Welcome Banner text")\nshow("welcome banner again")\n');
+w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Contract.** The page says "Welcome Banner text".\n`);
+{ const wj = JSON.parse(ax('where', 'welcome banner', '--json'));
+  ok(wj.code.length === 1 && /src\/base\.ts$/.test(wj.code[0].file) && wj.code[0].lines.join() === '2,3' && wj.code[0].items[0] === '@base' && wj.design.some((d) => d.item === '@base' && d.section === 'Contract'), `where: code lines grouped by file with their owner, and the design section that quotes it (${JSON.stringify(wj)})`);
+  ok(/src\/base\.ts:2 \(lines 2, 3\)\s+· described by @base/.test(ax('where', 'welcome banner')), 'where: the text form points at the file and says which item describes it');
+  let none = null; try { ax('where', 'zz-nowhere-zz'); } catch (e) { none = e; }
+  ok(none?.status === 1 && /Nowhere/.test(none.stdout), 'where: nothing found exits 1');
+  const call = (name, args) => JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', tr], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } })}\n` })).result;
+  const b = call('anaxi_batch', { calls: [{ tool: 'anaxi_where', args: { text: 'welcome banner' } }, { tool: 'anaxi_outline', args: { id: '@base' } }, { tool: 'anaxi_index' }, { tool: 'nope' }] }).content[0].text;
+  ok(/^## 1\. anaxi_where/m.test(b) && /described by @base/.test(b) && /^## 2\. anaxi_outline/m.test(b) && /"item":"@base"/.test(b) && /anaxi_index can't run in a batch/.test(b) && /unknown tool nope/.test(b), `anaxi_batch: each call under its heading, compact JSON, writers and unknown tools refused in place (${b.slice(0, 300)})`);
+  ok(call('anaxi_batch', { calls: Array.from({ length: 11 }, () => ({ tool: 'anaxi_tour' })) }).isError, 'anaxi_batch: at most 10 calls'); }
 w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Develop.** (how to run it)\n`);
 ok(/N42/.test(ax('nudges')), 'tour: a placeholder Develop section still counts as missing');
 w(path.join(D, 'shared', 'base.md'), `${item('@base', { about: 'infra', built: 'yes', code: ['../../../src/base.ts'] })}\n**Develop.** Tests: \`make test\`.\n`);
