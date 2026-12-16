@@ -128,7 +128,7 @@ export function tour(model, { area = null, read } = {}) {
   for (const it of pick('building')) { // the plan's own task count for the item, not its slice count: a slice can be ticked with a gate still open
     const p = it.plan;
     caution.push({ kind: 'building', id: it.id, text: !p ? 'being built: part of what the doc says isn\'t there yet'
-      : p.done < p.total ? `being built: ${p.done} of ${p.total} of its tasks done in plan ${p.name} (anaxi plan); part of what the doc says isn't there yet`
+      : p.done < p.total ? `being built: ${p.done} of ${p.total} of its tasks done in plan ${p.name} (anaxi plan --open); part of what the doc says isn't there yet`
       : `every task done in plan ${p.name}, not closed yet (anaxi plan close ${p.name})` });
   }
   for (const s of ['ready', 'designing', 'idea']) for (const it of pick(s)) caution.push({ kind: 'unbuilt', id: it.id, text: s === 'ready' ? 'designed, not built' : 'still being designed, not built' });
@@ -182,6 +182,7 @@ export function tourText(t) {
   out.push('', '## Don\'t rely on yet');
   if (t.caution.length) {
     const by = (k) => t.caution.filter((c) => c.kind === k);
+    if (!by('drifting').length) out.push('- Nothing drifting: no built item\'s design changed after its code.');
     for (const c of [...by('drifting'), ...by('building')]) out.push(`- ${c.id}: ${c.text}`);
     for (const [k, label] of [['unbuilt', 'Designed or in design, not built'], ['parked', 'Parked']]) if (by(k).length) out.push(`- ${label}: ${by(k).map((c) => c.id).join(', ')}`);
     const d = by('decision');
@@ -203,6 +204,7 @@ export function orientation(t) {
   if (t.code.roots.length) out.push(`Code: ${t.code.roots.join(', ')} · ${t.code.covered}/${t.code.files} files described${t.code.outside.length ? ` · outside the roots: ${t.code.outside.join(', ')}` : ''}`);
   const by = (k) => t.caution.filter((c) => c.kind === k);
   const warn = [...by('drifting'), ...by('building')].map((c) => `${c.id} ${c.kind}`);
+  if (!by('drifting').length) warn.unshift('nothing drifting');
   if (warn.length || by('unbuilt').length) out.push(`Don't rely on yet: ${[...warn, by('unbuilt').length ? `${by('unbuilt').length} not built (${by('unbuilt').map((c) => c.id).join(', ')})` : ''].filter(Boolean).join('; ')}`);
   if (t.develop) out.push(`Run it: see ${t.develop.item} "${t.develop.heading}" (${t.develop.file}:${t.develop.line})`);
   return out;

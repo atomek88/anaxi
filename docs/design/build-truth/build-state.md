@@ -28,7 +28,7 @@ are ticked. Nothing here blocks.
 Without a plan, `built:` is written by hand, as now. An old `built: partly` reads as `yes` and raises N40 (split the item).
 
 Done when, in a fixture plan with one item over two slices: ticking slice 1's work tasks makes the after-edit hook say
-"verify @x" once; status shows `@x ▤ 1/2 slices, 0 verified`; deleting a folder in @x's `code:` raises N25; ticking the
+"verify @x" once; status shows `@x ▤ slices 1/2 done, 0 verified · tasks 4/9`; deleting a folder in @x's `code:` raises N25; ticking the
 verify task clears N38; after slice 2, `plan close` writes `built: yes (<day>)` on @x and `status: done` on the plan.
 
 **Shape.**

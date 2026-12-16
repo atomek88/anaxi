@@ -21,8 +21,8 @@ answer "how does @x handle retries?" by reading the outline and one section. Out
 answers a question, which is the reader's call.
 
 The same outline stands in for an item's uses when someone is getting to know it: `anaxi-check context @id --uses
-outline` (`anaxi_context` with `uses: "outline"`) gives the item's text and each item it uses as its outline, at the
-level needed, instead of their whole text. The default stays whole: building needs the contracts.
+outline` (`anaxi_context` with `uses: "outline"`) gives the item's text and each item it uses directly as its outline, at
+the level needed, instead of their whole text; what those use in turn is named, one line each. The default stays whole: building needs the contracts.
 
 **Shape.** Built on `blocks()` in `lib/read.mjs`, so the outline and the depth reader can't disagree: one entry per
 heading and per lead-in, words counted up to the next entry, the first sentence cut at 160 characters. A lead-in has
@@ -32,4 +32,4 @@ hundreds of words, and its first sentence is all the outline can say about it.
 
 ## Decision log
 - 2026-12-15 · `context --uses outline` is an option, not the default. → decided: Tomasz Michalik 2026-12-15 (in chat): an option; said: "Have --uses outline be an option." Why: the onboarding check's agents got @onboard's context as 1,862 lines, most of it the full text of what it uses; with the option it is 384. Building still needs the whole contracts, so the default doesn't change.
-
+- 2026-12-15 · Only direct uses are outlined; the rest are named. Why: the second onboarding check's agent got about 200 lines for @hard-gate, most of it the outlines of METHOD, NUDGES and SPEC reached through other items; now 74.

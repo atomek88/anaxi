@@ -22,13 +22,13 @@ node anaxi-check.mjs nudges    [@id | --all] [--diff BASE] [--json]            #
 node anaxi-check.mjs gate      @id                                             # exit 0 ready · 1 blocked (N09)
 node anaxi-check.mjs questions @id [--level Dn]                                # core + project + item questions for this item
 node anaxi-check.mjs questions --repeated | --skips                            # inputs for promoting and relaxing questions
-node anaxi-check.mjs uses      @id                                             # what it uses; who uses it directly (one line), then who depends on it, transitively (a tree, each item once)
+node anaxi-check.mjs uses      @id                                             # what it uses; who uses it directly (one line); how many in all; then the tree (each item once; focus shown only when not now)
 node anaxi-check.mjs index     [--out docs/INDEX.md] [--check | --path]        # write the index (TOOLING.md §4.2)
 node anaxi-check.mjs check                                                     # syntax, settings and references; for CI
 node anaxi-check.mjs new       NAME [--title T] [--small] [--in DIR]          # a TDD (or small item) from the template, @id and title filled
 node anaxi-check.mjs file      <path> [--json]                                 # the code map: which items a code or config file belongs to
 node anaxi-check.mjs outline   @id [--at Dn] [--json]                          # where each answer is: sections, lead-ins, links, words, first sentences
-node anaxi-check.mjs context   @id [--at Dn] [--uses full|outline] [--history] [--json] # the item to a depth + each use once, at the level needed (as its outline with --uses outline); the gate
+node anaxi-check.mjs context   @id [--at Dn] [--uses full|outline] [--history] [--json] # the item to a depth + each use once, at the level needed (--uses outline: direct uses as outlines, the rest named); the gate
 node anaxi-check.mjs supersede @old --by @new [--why W]                       # FORMAT.md §10: marks both sides
 node anaxi-check.mjs retire    @id --why W [--date YYYY-MM-DD]                # dropped, no successor
 node anaxi-check.mjs archive   @id [--why W]                                  # whole-file items only; moves to `archive`, rewrites links both ways
@@ -111,7 +111,7 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   line outside code fences, at any indent; a breakpoint is a task starting `🛑`; a verify task starts `✓ verify`. Work
   tasks are the others. A slice is done when its work tasks are all ticked, and verified when its verify task is (one
   without a verify task, from before 0.13, is verified once done). `status` adds `▤ N plan(s) active: name done of
-  total` under the stage line and `▤ d/n slices, v verified` on each item in one; INDEX.md's Built column shows
+  total tasks` under the stage line and `▤ slices d/n done, v verified · tasks t/T` on each item in one (each count named, 2026-12-15); INDEX.md's Built column shows
   `▤ d/n` for an item building from a plan, and the plan line with links.
 - `plan close NAME` (@build-state) sets `built: yes (<today>)` on each item of the plan whose slices are all verified
   and whose slice gates are all ticked, and says why for the others. It sets the plan's `status: done` only when every

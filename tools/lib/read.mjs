@@ -157,8 +157,8 @@ const asMarkdown = (bs) => bs.map((b) => (b.kind === 'heading' ? `${'#'.repeat(b
  * The bounded context for building or reviewing an item: the item at depth `at` (default: its target), plus each
  * item it uses, transitively and once each, at the level asked for (`uses: @x (D3)`) or the used item's target.
  * A superseded or retired item is replaced by its successor unless `history` is asked for. `uses: 'outline'` gives each
- * used item as its outline at that level (one line a section) instead of its text: for getting to know an item, not
- * for building it.
+ * used item as its outline at that level (one line a section) instead of its text, and only the item's direct uses
+ * get one: what they use in turn is listed (`direct: false`, no outline). For getting to know an item, not building it.
  */
 export function context(model, start, { at, history = false, read, uses: usesAs = 'full' } = {}) {
   let it = start, note = null;
@@ -174,14 +174,16 @@ export function context(model, start, { at, history = false, read, uses: usesAs 
   };
   const main = take(it, level);
   const seen = new Set([it]), uses = [];
+  const mine = new Set((it.uses || []).map((u) => u.item && (u.item.lifecycle && u.item.lifecycle !== 'current' && !history && u.item.successor ? u.item.successor : u.item)).filter(Boolean));
   const walk = (x) => {
     for (const u of x.uses || []) {
       const d = u.item && (u.item.lifecycle && u.item.lifecycle !== 'current' && !history && u.item.successor ? u.item.successor : u.item);
       if (!d || seen.has(d)) continue;
       seen.add(d);
       const l = u.level ? lv(u.level) : d.targetN ?? d.claimedN ?? 0, t = take(d, l);
-      if (usesAs === 'outline') { delete t.markdown; t.outline = outline(model, d, { at: l, read }).filter((e) => e.level !== 'canvas' && (history || e.level !== 'history')); }
-      uses.push({ ...t, via: x.id || x.title, ...(d !== u.item ? { replaces: u.item.id } : {}) });
+      const direct = mine.has(d); // in the item's own uses:, however the walk reached it
+      if (usesAs === 'outline') { delete t.markdown; if (direct) t.outline = outline(model, d, { at: l, read }).filter((e) => e.level !== 'canvas' && (history || e.level !== 'history')); }
+      uses.push({ ...t, direct, via: direct ? it.id || it.title : x.id || x.title, ...(d !== u.item ? { replaces: u.item.id } : {}) });
       walk(d);
     }
   };

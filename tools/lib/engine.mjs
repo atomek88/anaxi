@@ -634,13 +634,14 @@ export function stageLine(model) {
     ...(s.debt ? [`${s.debt} built ahead of the design`] : []), ...(s.person ? [`⚑ ${s.person} for a person`] : []), ...(s.complex ? [`◆ ${s.complex} complex`] : [])].join(' · ');
 }
 
-/** "▤ 1/2 slices, 0 verified" for an item building from a plan (@build-state), or "". */
-export const buildLine = (it) => (it.build ? `▤ ${it.build.done}/${it.build.slices} slice${it.build.slices > 1 ? 's' : ''}, ${it.build.verified} verified` : '');
+/** "▤ slices 1/2 done, 0 verified · tasks 7/9" for an item building from a plan (@build-state), or "". Units named:
+ * slices, verified slices and the item's tasks are three counts a newcomer otherwise mixes up. */
+export const buildLine = (it) => (it.build ? `▤ slices ${it.build.done}/${it.build.slices} done, ${it.build.verified} verified${it.plan ? ` · tasks ${it.plan.done}/${it.plan.total}` : ''}` : '');
 
 /** "▤ 1 plan active: recurring 7 of 12" (@plan), or "" with none. */
 export function planLine(model) {
   const a = (model.plans || []).filter((p) => p.status === 'active');
-  return a.length ? `▤ ${a.length} plan${a.length > 1 ? 's' : ''} active: ${a.map((p) => `${p.name} ${p.done} of ${p.total}`).join(', ')}` : '';
+  return a.length ? `▤ ${a.length} plan${a.length > 1 ? 's' : ''} active: ${a.map((p) => `${p.name} ${p.done} of ${p.total} tasks`).join(', ')}` : '';
 }
 
 /** "superseded by @new", "retired 2026-11-02 (why)", "archived". */

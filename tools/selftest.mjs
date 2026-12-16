@@ -309,7 +309,10 @@ ok(outline(ex, ex.byId.get('@settings')).some((e) => e.label === 'Why' && /\w/.t
 const cx = context(ex, ex.byId.get('@polling-sync'));
 ok(cx.item.id === '@scheduler' && /successor/.test(cx.note), 'context: a superseded item is replaced by its successor');
 { const ro = context(ex, ex.byId.get('@recurring'), { uses: 'outline' });
-  ok(ro.uses.length && ro.uses.every((u) => Array.isArray(u.outline) && u.markdown === undefined) && ro.item.markdown, 'context --uses outline: the item whole, each use as its outline'); }
+  const own = new Set(ex.byId.get('@recurring').uses.map((u) => u.item?.id));
+  ok(ro.uses.length && ro.uses.every((u) => u.markdown === undefined && u.direct === own.has(u.id) && (u.direct ? Array.isArray(u.outline) : !u.outline)) && ro.item.markdown, 'context --uses outline: the item whole, its direct uses as outlines, the rest named only'); }
+{ const u = execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'uses', '@stack', '--dir', path.join(HERE, '..', 'example')], { encoding: 'utf8' });
+  ok(/used by \d+ in all: \d+ directly/.test(u) && !/focus now/.test(u), 'uses: a count, and focus only when it is not now'); }
 ok(context(ex, ex.byId.get('@polling-sync'), { history: true }).item.id === '@polling-sync', 'context: history reads the old item itself');
 const rc = context(ex, ex.byId.get('@recurring'), { at: 'D1' });
 ok(rc.item.at === 'D1' && rc.uses.map((u) => u.id).sort().join() === '@scheduler,@stack,@task-api' && rc.item.words < context(ex, ex.byId.get('@recurring')).item.words, 'context: the item at a depth, plus each use once');
@@ -508,7 +511,7 @@ const bp = (ticks) => { let n = 0; fs.writeFileSync(bplan, `---\nplan: "bp"\nite
 fs.mkdirSync(path.dirname(bplan)); bp([0, 1]);
 const bm1 = evaluate(loadConfig(bs)), bx = bm1.byId.get('@x');
 ok(JSON.stringify(bx.build) === JSON.stringify({ plan: 'bp', slices: 2, done: 1, verified: 0, started: true }), `build-state: derived from the plan's ticks (${JSON.stringify(bx.build)})`);
-ok(/▤ 1\/2 slices, 0 verified/.test(bcli('status').out), 'build-state: status shows slices and verified');
+ok(/▤ slices 1\/2 done, 0 verified · tasks \d+\/\d+/.test(bcli('status').out), 'build-state: status shows slices, verified and tasks, each named');
 ok(bm1.nudges.some((n) => n.code === 'N38' && n.item === '@x' && /slice 1/.test(n.message)) && bm1.nudges.some((n) => n.code === 'N35' && /gate unit/.test(n.message)), 'build-state: a done slice not verified is N38; its unticked gate is N35');
 fs.rmSync(path.join(bs, 'src', 'x'), { recursive: true });
 ok(evaluate(loadConfig(bs)).nudges.some((n) => n.code === 'N25' && n.item === '@x'), 'build-state: a started item whose code is gone is N25, before built: is set');
@@ -920,6 +923,7 @@ ok(tj.code.roots.join() === 'src' && tj.code.files === 2 && tj.code.covered === 
 ok(tj.caution.filter((c) => c.kind === 'unbuilt').map((c) => c.id).sort().join() === '@a,@b' && tj.missing.includes('develop') && tj.missing.includes('walks'), `tour: what not to rely on, and what's missing (${JSON.stringify(tj.caution)})`);
 const tt = ax('tour');
 ok(['The parts, in reading order', 'How it works together', 'Where the code is', 'How to run it', "Don't rely on yet"].every((h, i, a) => tt.indexOf(`## ${h}`) >= 0 && (!i || tt.indexOf(`## ${h}`) > tt.indexOf(`## ${a[i - 1]}`))), 'tour: the text sections, in order');
+ok(/- Nothing drifting/.test(tt), 'tour: says so when nothing drifts');
 let bad = null; try { ax('tour', '--area', 'nope'); } catch (e) { bad = e; }
 ok(bad?.status === 2 && /Topics: infra, ui/.test(bad.stderr), 'tour: an unknown area exits 2 and lists the topics');
 ok(JSON.parse(ax('tour', '--json', '--area', 'ui')).groups.every((g) => g.topic === 'ui'), 'tour: --area narrows it to one topic');

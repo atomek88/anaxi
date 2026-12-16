@@ -296,8 +296,8 @@ switch (cmd) {
     const deps = dependents(model, it);
     const direct = model.items.filter((x) => x.uses.some((u) => u.item === it));
     if (direct.length) console.log(`used directly by: ${direct.map(name).join(', ')}`);
-    console.log(`used by${deps.length ? ' (each item once, under the first path that reaches it)' : ': nobody'}`);
-    for (const d of deps) console.log(`  ${'  '.repeat(d.hop - 1)}${name(d.item)} — ${d.item.title} (${d.item.depth}, focus ${d.item.focus || 'now'})`);
+    console.log(deps.length ? `used by ${deps.length} in all: ${direct.length} directly, the rest through them (each item once, under the first path that reaches it)` : 'used by: nobody');
+    for (const d of deps) console.log(`  ${'  '.repeat(d.hop - 1)}${name(d.item)} — ${d.item.title} (${d.item.depth}${d.item.focus && d.item.focus !== 'now' ? `, focus ${d.item.focus}` : ''})`);
     break;
   }
 
@@ -389,11 +389,13 @@ switch (cmd) {
     const head = (x) => `# ${x.id || x.title} · ${x.title} · read at ${x.at} (depth ${x.shown && x.shown !== x.depth ? `${x.shown}, claims ${x.depth}` : x.depth || '—'}, target ${x.target || '—'}) · ${x.file}:${x.line}`;
     if (c.note) console.log(`> ${c.note}\n`);
     console.log(`${head(c.item)}\n\n${c.item.markdown}`);
-    for (const u of c.uses) {
+    const further = c.uses.filter((u) => usesAs === 'outline' && !u.direct);
+    for (const u of c.uses.filter((x) => !further.includes(x))) {
       console.log(`\n---\n\n${head(u)} · used by ${u.via}${u.replaces ? ` (replaces ${u.replaces})` : ''}\n`);
       if (u.outline) for (const e of u.outline) console.log(`  ${pad(e.level || '·', 8)} ${e.label}${e.first ? ` · ${e.first}` : ''} ${dim(`${e.file}:${e.line}`)}`);
       else console.log(u.markdown);
     }
+    if (further.length) console.log(`\n---\n\nWhat those use in turn (${further.length}), not outlined:\n${further.map((u) => `  ${u.id || u.title} — ${u.title} (via ${u.via})`).join('\n')}`);
     if (usesAs === 'outline' && c.uses.length) console.log(dim(`\nEach use as its outline. To read one: anaxi outline @id, or context @id --at Dn; to build, context ${name(it)} without --uses.`));
     console.log(`\n---\n${c.gate.ready ? 'N09 READY' : `N09 BLOCKED: ${c.gate.why.join(' · ')}`}`);
     break;
