@@ -3,8 +3,8 @@
 Anaxi is a **markup convention** for technical design docs. Any epic, story, feature, component or shared
 part of a system gets a small mark: front matter, a tag line, a heading badge, or a comment. The mark says how
 deep the item has been taken, how deep it needs to go, what it uses, and what is deliberately left for later.
-An agent skill and a small zero-dependency script read the marks and **nudge**: go deeper, enough, blocked by a
-dependency, over-engineered, out of focus.
+An agent skill and a small zero-dependency script read the marks and **nudge**: go deeper, blocked by a
+dependency, over-engineered, out of focus; and they say when an item is designed enough, so you stop.
 
 It replaces nothing you already write. Your TDDs keep their usual layout, because common TDD headings map to
 levels on their own. The design documentation *is* those markdown docs, linked to each other; this folder is the

@@ -32,7 +32,7 @@ ok(ex.byId.get('@recurring').openList.length === 2, '@recurring has 2 open (chec
 ok(ex.byId.get('@recurring').sections.find((s) => s.heading === 'Appendix: sketches')?.level === 'canvas', 'appendix is canvas');
 ok(ex.byId.get('@recurring').sections.find((s) => s.heading === 'Rule grammar')?.level === 'D2', 'Rule grammar inherits D2');
 ok(ex.items.some((it) => it.parent && it.title === 'Upgrade policy'), 'badge sub-item found');
-ok(!ex.nudges.some((n) => n.code === 'N04') && !ex.nudges.some((n) => n.item === '@task-api'), 'enough is a status, not a nudge (N04 retired)');
+ok(!ex.nudges.some((n) => n.code === 'N04') && !ex.nudges.some((n) => n.item === '@task-api'), 'enough is a status, not a nudge');
 { const exDir = path.join(HERE, '..', 'example'), run = (a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', exDir], { encoding: 'utf8' }); } catch (e) { return e.stdout; } }; // a block nudge exits 1
   ok(/@task-api D\d 🎯 enough.*nothing to do, stop/.test(run(['nudges', '@task-api'])), 'nudges @id says enough when an item has nothing to do');
   ok(!/enough/.test(run(['nudges'])), 'nudges for the project leaves designed-enough items out');

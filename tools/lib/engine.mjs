@@ -334,7 +334,7 @@ function nudges(model) {
     if (n) n.message += ` · ${who.length} item${who.length > 1 ? 's' : ''} wait on it: ${who.join(', ')}`;
     else add('N02', 'info', it, `waited on by ${who.join(', ')}`);
   }
-  // enough (depth at its effective target, nothing open) is the item's status, not a nudge: N04 retired 2026-12-15
+  // enough (depth at its effective target, nothing open) is the item's status, not a nudge
   lifecycleNudges(model, add);
   planNudges(model, add);
   const chat = items.reduce((n, it) => n + it.checklist.filter((q) => !q.checked && chatAnswer(q.answer)).length, 0); // @chat-answers

@@ -238,7 +238,7 @@ restructuring. How the index and rendering work is in [TOOLING.md](TOOLING.md).
    Put unbound thinking in the canvas.
 3. **Deepen one level at a time.** Answer the next level's required questions. Record what you leave out as
    `skip:`, `caveats:` or `later:`.
-4. **Stop at the target.** When the nudge says *enough*, stop. Going further triggers *over-documented*.
+4. **Stop at the target.** When the item's status says *enough*, stop. Going further triggers *over-documented*.
 5. **Share** what others depend on: give it an `@id`, and have its users list it in `uses:`.
 6. **Gate** before building: an item is ready to implement when it reaches its target with nothing open, and
    everything it `uses` is deep enough.
@@ -268,7 +268,7 @@ boards are unchanged.
 |---|---|
 | **Author** | writes answers, claims depth, scores risk, adds item questions |
 | **Reviewer** | checks the claimed depth against the questions; can lower it |
-| **Scripts** | `anaxi-check` parses tags and reports structural nudges (gaps, blocked, enough, revisit, over-documented); `anaxi-render` composes TDDs ([TOOLING.md](TOOLING.md)) |
+| **Scripts** | `anaxi-check` parses tags and reports structural nudges (gaps, blocked, revisit, over-documented) and which items are enough; `anaxi-render` composes TDDs ([TOOLING.md](TOOLING.md)) |
 | **Agent skill** | everything the script does, plus semantic checks: which questions are really answered, over-engineering, content outside the item's focus ([skills/anaxi/SKILL.md](skills/anaxi/SKILL.md)) |
 | **Project team** | keeps `anaxi-questions.md` short and current |
 | **Method owner** | reviews proposed and challenged core questions and principles; updates [CHANGELOG.md](CHANGELOG.md) |
