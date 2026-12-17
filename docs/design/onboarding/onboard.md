@@ -4,7 +4,7 @@ depth: D3
 risk: 2·0·1·1
 about: [visibility, agents]
 uses: ["@engine", "@system-view", "@reader", "@mcp", "@adapters", "@code-roots", "@build-state"]
-built: yes (2026-12-14)
+built: yes (2026-12-16)
 code: [../../../tools/lib/tour.mjs, ../../../tools/watch/tour.js, ../../../tools/watch/app.css, ../../../tools/watch/index.html, ../../../tools/anaxi-check.mjs, ../../../tools/anaxi-mcp.mjs, ../../../tools/anaxi-watch.mjs, ../../../tools/lib/guard.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi.mjs]
 ---
 # Onboarding: a tour of the project for a new engineer or agent
@@ -72,6 +72,24 @@ Chosen over: a person-written tour or `ONBOARDING.md` (it goes stale, and the pe
 Anaxi already holds); a new reader landing page (the overview stays home for the people who use it daily; Start here
 is one click and the first link); a third nudge for code no item covers (`anaxi coverage` and the tour already say it,
 and @adopt fixes it).
+
+A session, from its start (the same brief in every agent):
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant S as Session-start hook (@adapters)
+  participant B as The brief (@onboard)
+  participant E as Engine (@engine)
+  participant X as MCP server (@mcp)
+  A->>S: a session starts in the project
+  S->>B: anaxi tour --brief
+  B->>E: evaluate the design
+  E-->>B: items, stages, plans, the code map
+  B-->>S: what it is, its parts, the code, what not to rely on, 40 lines at most
+  S-->>A: the brief as context, with the commands to go further
+  A->>X: anaxi_tour, the whole project in reading order
+```
 
 **Contract.**
 *Command.* `anaxi tour [--area TOPIC] [--json] [--brief] [--dir DIR]`; exit 0, or 2 for a topic no item has (the

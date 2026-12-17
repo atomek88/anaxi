@@ -5,7 +5,7 @@ risk: 2·1·1·0
 about: [enforcement]
 uses: ["@hard-gate", "@code-map", "@check"]
 focus: now
-built: yes (2026-11-09)
+built: yes (2026-12-16)
 code: [../../../tools/anaxi-check.mjs, ../../../tools/hooks/pre-commit, ../../../tools/lib/engine.mjs]
 ---
 # The gate everywhere (at commit, through git)
@@ -35,6 +35,22 @@ what's missing. It calls `gateFor` and nothing else, so it can't disagree with t
 on staged non-markdown files on every commit. Chosen over checking in the editor only, which was the problem. The
 risky part is speed on every commit, so only staged files that some item maps are checked, and the model is built
 once.
+
+A commit, end to end (any tool, any agent, or a person):
+
+```mermaid
+sequenceDiagram
+  participant P as Person or agent
+  participant K as pre-commit hook (@gate-everywhere)
+  participant C as Checker (@check)
+  participant T as Truth check (@shared-hook)
+  P->>K: git commit
+  K->>C: markdown staged, check the docs, regenerate and stage INDEX.md
+  K->>C: code staged, gate-files --staged
+  C-->>K: held files, a warning, or a stopped commit with gate.commit block
+  K->>T: truth --staged
+  T-->>P: a missing code path, a file no item owns, a slice not verified, warned, or stopped with gate.truth block
+```
 
 **Contract.** *Command.* `anaxi-check gate-files [--staged | FILE…] [--json] [--dir DIR]`.
 - Which files: `--staged` takes `git diff --cached --name-only --diff-filter=ACMR`. Markdown and `anaxi.json` are

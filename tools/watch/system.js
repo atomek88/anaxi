@@ -1,11 +1,12 @@
 // anaxi watch · the system view (@system-view): how the parts work together. Two layers:
 // - the parts, generated from the model: items in zones by topic (`about:`), `uses:` as lines, coloured by build state,
-//   ⚑ where a person's decision is open, ✎ where there are as-built notes. Past 40 items, zones fold to a count.
+//   ⚑ where a person's decision is open, ✎ where there are as-built notes. Past 12 items it opens at topic level:
+//   zones shut to a count, one line per pair of topics that connect, labelled with how many uses: it stands for.
 // - walk-throughs, written: a mermaid sequence or flow diagram that names items. Played, it goes step by step: the step
 //   lights up in the diagram, its items light up in the parts, and a panel shows each one's summary and build state.
 // Route: #/system, and #/system?walk=<file>:<line> opens a walk-through. Read-only, like the rest of the reader.
 (() => {
-  const FOLD = 40, STEP_MS = 1500;
+  const FOLD = 12, STRONG = 3, STEP_MS = 1500;
   let openZones = new Set(), walkKey = null, step = 0, playing = false, timer = null;
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -20,7 +21,7 @@
     const fold = items.length > FOLD;
     return [...zones.entries()].sort((a, b) => b[1].length - a[1].length).map(([t, list]) => {
       const shut = fold && !openZones.has(t) && !list.some((it) => lit.has(it.id));
-      return `<section class="zone ${shut ? 'shut' : ''}"><h3><button data-zone="${h.esc(t)}">${h.esc(t)}</button> <span class="t">${list.length}</span></h3>${shut ? '' : `<div class="zone-items">${list.map((it) => {
+      return `<section class="zone ${shut ? 'shut' : ''}" data-keys="${h.esc(list.map((it) => it.key).join(' '))}"><h3><button data-zone="${h.esc(t)}">${h.esc(t)}</button> <span class="t">${list.length}</span></h3>${shut ? '' : `<div class="zone-items">${list.map((it) => {
         const [k, word] = stateOf(it), d = it.decisions || {};
         return `<button class="part b-${k} ${lit.has(it.id) ? 'lit' : ''}" data-part="${h.esc(it.key)}" ${h.go(h.itemHash(it))} data-peek="${h.esc(it.key)}" title="${h.esc(`${h.name(it)}: ${word}${d.person ? ` · ${d.person} for a person` : ''}${it.asBuilt?.length ? ` · ${it.asBuilt.length} as built` : ''}`)}">${h.esc(h.name(it))}${d.person ? ' <span class="hl person">⚑</span>' : ''}${it.asBuilt?.length ? ` <span class="ab">✎${it.asBuilt.length}</span>` : ''}</button>`; }).join('')}</div>`}</section>`;
     }).join('');
@@ -46,22 +47,36 @@
     const lit = new Set(w ? w.steps[step].items : []);
     return `<div class="sys"><div class="crumb">${h.crumbs([{ label: M.root, hash: '#/' }, { label: 'System' }])}</div>
       <h1>How it works together</h1>
-      <p class="legend">Items by topic, lines for what each uses. <span class="part b-yes">built</span> <span class="part b-building">building</span> <span class="part b-ready">ready</span> <span class="part b-design">designing</span> · ⚑ a decision waits on a person · ✎ as-built notes. ${M.items.length > FOLD ? 'Click a topic to open it.' : ''}</p>
-      <div class="sys-grid"><div class="sys-parts"><svg class="sys-lines"></svg>${parts(M, h, lit)}</div><aside class="sys-side">${side(M, h, w)}</aside></div></div>`;
+      <p class="legend">${M.items.length > FOLD ? 'Topics, with a line where one uses another often (the number: how many uses). Point at a topic for all its links; click it to see its items.' : 'Items by topic, lines for what each uses.'} <span class="part b-yes">built</span> <span class="part b-building">building</span> <span class="part b-ready">ready</span> <span class="part b-design">designing</span> · ⚑ a decision waits on a person · ✎ as-built notes.</p>
+      <div class="sys-grid"><div class="sys-parts ${M.items.filter((it) => !it.parent).length > FOLD ? 'topics' : ''}"><svg class="sys-lines"></svg>${parts(M, h, lit)}</div><aside class="sys-side">${side(M, h, w)}</aside></div></div>`;
   }
 
   // ---------- after render: lines between parts, the lit step in the diagram, the player ----------
   function lines(root, M) {
     const box = root.querySelector('.sys-parts'), svg = root.querySelector('.sys-lines');
     if (!box || !svg) return;
-    const o = box.getBoundingClientRect(), at = (k) => { const el = box.querySelector(`[data-part="${CSS.escape(k)}"]`); if (!el) return null; const r = el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }; };
+    const o = box.getBoundingClientRect(), mid = (el) => { const r = el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }; };
+    // each item's end: its own box when its zone is open, else its zone's box
+    const end = (k) => box.querySelector(`[data-part="${CSS.escape(k)}"]`) || [...box.querySelectorAll('.zone.shut')].find((z) => z.dataset.keys.split(' ').includes(k)) || null;
+    const topics = box.classList.contains('topics');
     svg.setAttribute('width', box.scrollWidth); svg.setAttribute('height', box.scrollHeight);
-    let s = '';
+    const pairs = new Map(), idx = new Map([...box.querySelectorAll('[data-part], .zone.shut')].map((el, i) => [el, i]));
     for (const it of M.items) for (const u of it.uses) {
-      const a = at(it.key), b = u.key && at(u.key);
-      if (!a || !b) continue;
-      const lit = box.querySelector(`[data-part="${CSS.escape(it.key)}"].lit`) && box.querySelector(`[data-part="${CSS.escape(u.key)}"].lit`);
-      s += `<path d="M${a.x} ${a.y} C ${a.x} ${(a.y + b.y) / 2}, ${b.x} ${(a.y + b.y) / 2}, ${b.x} ${b.y}" class="${lit ? 'lit' : ''}"/>`;
+      const a = end(it.key), b = u.key && end(u.key);
+      if (!a || !b || a === b) continue;
+      const [x, y] = [a, b].sort((p, q) => idx.get(p) - idx.get(q)), id = `${idx.get(x)}-${idx.get(y)}`;
+      const p = pairs.get(id) || { a: x, b: y, n: 0 };
+      p.n++; pairs.set(id, p);
+    }
+    let s = '';
+    for (const { a, b, n } of pairs.values()) {
+      // a gentle bow, so lines between boxes in one row don't run through the boxes between them; heavier for more uses
+      const p = mid(a), q = mid(b), lit = a.classList.contains('lit') && b.classList.contains('lit');
+      const dx = q.x - p.x, dy = q.y - p.y, c = { x: (p.x + q.x) / 2 - dy * 0.22, y: (p.y + q.y) / 2 + dx * 0.22 };
+      // at topic level only the strong links (STRONG uses or more) show; pointing at a topic shows all of its own
+      const weak = topics && n < STRONG && !lit ? ' weak' : '', ends = `data-ends="${idx.get(a)} ${idx.get(b)}"`;
+      s += `<path d="M${p.x} ${p.y} Q ${c.x} ${c.y}, ${q.x} ${q.y}" class="${lit ? 'lit' : ''}${weak}" ${ends} style="stroke-width:${Math.min(1 + Math.log2(n), 4)}"/>`;
+      if (n > 1) s += `<text x="${(p.x + 2 * c.x + q.x) / 4}" y="${(p.y + 2 * c.y + q.y) / 4}" class="n${weak}" ${ends}>${n}</text>`;
     }
     svg.innerHTML = s;
   }
@@ -104,6 +119,15 @@
     const M = window.anaxiModel?.(); if (!M) return;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); playing = false; play(M); go(step + (e.key === 'ArrowRight' ? 1 : -1), M); }
     if (e.key === ' ' && !still()) { e.preventDefault(); playing = !playing; play(M); rerender?.(); }
+  });
+  // pointing at a topic (or an item): every link of its own shows, the rest fade
+  document.addEventListener('mouseover', (e) => {
+    const box = document.querySelector('.sys-parts'), svg = box?.querySelector('.sys-lines');
+    if (!svg) return;
+    const el = e.target.closest('.sys-parts [data-part], .sys-parts .zone.shut'), all = [...box.querySelectorAll('[data-part], .zone.shut')];
+    const i = el ? String(all.indexOf(el)) : null;
+    svg.classList.toggle('focus', !!el);
+    svg.querySelectorAll('[data-ends]').forEach((p) => p.classList.toggle('on', !!el && p.dataset.ends.split(' ').includes(i)));
   });
   window.addEventListener('resize', () => { const r = document.querySelector('.sys'); const M = window.anaxiModel?.(); if (r && M) lines(r, M); });
 

@@ -4,7 +4,7 @@ depth: D3
 risk: 2·0·1·1
 about: [agents]
 uses: ["@code-map", "@built", "@skill"]
-built: yes (2026-12-04)
+built: yes (2026-12-16)
 code: [../../../tools/lib/guard.mjs, ../../../hooks/before-edit.mjs, ../../../hooks/hooks.json, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-mcp.mjs]
 caveats: a file written through a shell command (echo > file, node -e) isn't seen; code in folders no item lists in code: isn't guarded; it warns, so an agent that ignores the warning still builds (the commit check, with gate.commit block, is the only hard stop)
 ---
@@ -44,6 +44,22 @@ an existing file a built item also maps is never held (a new file in a built ite
 plans on it are a note (the code-map hook says "not ready: it plans changes here"). A path that a ready item plans is
 open, even while another item planning it isn't ready. The warning for the same set of items comes once per session
 (`$TMPDIR/anaxi-gate-<session>.txt`), so twenty edits in a held folder don't bury the agent in the same text.
+
+An edit, end to end (the same in Codex and OpenCode, through their own hooks):
+
+```mermaid
+sequenceDiagram
+  participant A as Agent
+  participant H as Edit hook (@adapters)
+  participant G as Gate (@hard-gate)
+  participant M as Code map (@code-map)
+  A->>H: writes or edits src/x.ts
+  H->>G: anaxi guard edit, the event as files and their text
+  G->>M: which items list this file in code?
+  M-->>G: the item it belongs to, not built, its gate not ready
+  G-->>H: a warning, once a session for these items
+  H-->>A: the edit runs, with the warning: what is missing, keep the design in step
+```
 
 **Contract.** Input: the agent's hook event, read into `{ cwd, session, files: [{ path, after }] }`. Silent when: the
 project has no `anaxi.json`; `hooks.gate` is `false`; the file is markdown and nothing below applies; no current item

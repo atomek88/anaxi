@@ -5,6 +5,8 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-16 · reader · the System page opens at topic level past 12 items: one box per topic, a line only where one topic uses another 3 times or more (pointing at a topic shows all its links), weighted and counted; a walk-through step opens the topics it lights · 48 items and 137 lines drew as one graph nobody reads
+- 2026-12-16 · design · three walk-throughs of Anaxi itself: an agent's edit through the gate (@hard-gate), a commit through the pre-commit hook (@gate-everywhere), a session's start through the brief (@onboard) · one walk-through (@engine) explained little of how Anaxi runs
 - 2026-12-16 · tools · `decisions --who` lists only the answers to check (agent-ticked, agent-recorded, unrecorded), one line each after a count; `--all` or `@id` for every answer · it printed 139 answers on 278 lines for 29 that needed a look
 - 2026-12-16 · tools · `anaxi why @id` (`anaxi_why`): why an item is the way it is in one call: its why, each answered question with who, when and their words, its decision log, what it replaces, `later:` · "why" questions took a pass through every decision in the project
 - 2026-12-16 · tools · `plan --open` says under each slice what its open tasks hold back: a built item's only hold closing the plan · a built item with an open task read as unfinished
