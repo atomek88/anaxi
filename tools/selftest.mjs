@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadConfig, lv } from './lib/config.mjs';
+import { loadConfig, lv, findRoot } from './lib/config.mjs';
 import { evaluate, builtText, itemsForFile, gate, gateFor, fileReport, stageLine, unmapped } from './lib/engine.mjs';
 import { decidedReport, openDecisions, answerLine, chatAnswer } from './lib/decisions.mjs';
 import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
@@ -764,7 +764,7 @@ const iehook = execFileSync('bash', [path.join(HERE, 'anaxi-init.sh'), ie, '--pl
 ok(/node mine\.mjs/.test(fs.readFileSync(path.join(ie, 'tools', 'hooks', 'pre-commit'), 'utf8')) && /kept .*not truth --staged/.test(iehook), 'init-existing: a hook with Anaxi\'s lines but no markers is never rewritten, and init says what it lacks');
 fs.rmSync(ie, { recursive: true });
 
-// 0.15: draft first (@infer), decision rounds (@decision-round), upkeep (@reverify), coverage (@adopt)
+// 0.15: draft first (@infer), decision rounds (@decision-round), upkeep (@upkeep), coverage (@adopt)
 const sm = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-'));
 const smenv = { ...process.env, GIT_AUTHOR_NAME: 'Tess', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 'Tess', GIT_COMMITTER_EMAIL: 't@t' };
 execFileSync('git', ['init', '-q'], { cwd: sm }); execFileSync('git', ['config', 'user.name', 'Tess'], { cwd: sm });
@@ -891,6 +891,10 @@ fs.writeFileSync(path.join(seed, 'f.txt'), '1\n'); g(seed, 'add', '-A'); g(seed,
 fs.mkdirSync(F); for (const r of ['a', 'b', 'c']) g(F, 'clone', '-q', origin, r);
 const gone = path.join(smf, 'gone.git'); g(smf, 'clone', '-q', '--bare', origin, gone); g(F, 'clone', '-q', gone, 'e'); fs.rmSync(gone, { recursive: true });
 fs.mkdirSync(path.join(F, 'd')); g(path.join(F, 'd'), 'init', '-q');
+const plain = path.join(smf, 'p.git'), pseed = path.join(smf, 'pseed'); g(smf, 'init', '-q', '--bare', plain); g(smf, 'clone', '-q', plain, pseed);
+fs.writeFileSync(path.join(pseed, 'f.txt'), '1\n'); g(pseed, 'add', '-A'); g(pseed, 'commit', '-qm', 'one'); g(pseed, 'push', '-q', 'origin', 'HEAD');
+g(F, 'clone', '-q', plain, 'n'); fs.writeFileSync(path.join(pseed, 'f.txt'), '2\n'); g(pseed, 'commit', '-qam', 'two'); g(pseed, 'push', '-q', 'origin', 'HEAD');
+const nHead = g(path.join(F, 'n'), 'rev-parse', 'HEAD');
 fs.mkdirSync(path.join(F, 'x', 'node_modules', 'z'), { recursive: true }); g(path.join(F, 'x', 'node_modules', 'z'), 'init', '-q');
 fs.writeFileSync(path.join(seed, 'f.txt'), '2\n'); g(seed, 'commit', '-qam', 'two'); g(seed, 'push', '-q', 'origin', 'HEAD');
 for (const r of ['a', 'b', 'c']) g(path.join(F, r), 'fetch', '-q');
@@ -900,11 +904,12 @@ const setup = (...a) => { try { return { code: 0, out: execFileSync('bash', [pat
 const heads = () => ['a', 'b', 'c'].map((r) => g(path.join(F, r), 'rev-parse', 'HEAD')).join(' ');
 const h0 = heads(), dry = setup('F', '--pull', '--dry-run');
 const L = (re) => dry.out.split('\n').some((l) => re.test(l));
-ok(L(/^✓ node/) && L(/^! F\/a .*doctor: \d+ to fix.*↓ would pull 1/) && L(/^! F\/b · not pulled: local changes/) && L(/^! F\/c · not pulled: diverged/) && L(/^· F\/d · no anaxi\.json/) && !/node_modules/.test(dry.out) && dry.code === 1 && heads() === h0, `setup-machine: --dry-run says what it would do and touches nothing (${dry.out})`);
+ok(L(/^✓ node/) && L(/^! F\/a .*doctor: \d+ to fix.*↓ would pull 1/) && L(/^! F\/b · not pulled: local changes/) && L(/^! F\/c · not pulled: diverged/) && L(/^· 2 other git repos without anaxi\.json, left alone/) && !/F\/d|F\/n/.test(dry.out) && !/node_modules/.test(dry.out) && dry.code === 1 && heads() === h0, `setup-machine: --dry-run says what it would do and touches nothing (${dry.out})`);
 const run1 = setup('F', '--pull'), h1 = heads();
 ok(/F\/a .*↓ pulled 1/.test(run1.out) && /F\/e .*fetch failed/.test(run1.out) && g(path.join(F, 'a'), 'rev-parse', 'HEAD') === g(seed, 'rev-parse', 'HEAD') && h1.split(' ')[1] === h0.split(' ')[1] && h1.split(' ')[2] === h0.split(' ')[2] && fs.readFileSync(path.join(F, 'b', 'f.txt'), 'utf8') === 'mine\n', `setup-machine: --pull fast-forwards the clean repo only (${run1.out})`);
 const run2 = setup('F', '--pull');
 ok(!/↓ pulled|would pull/.test(run2.out) && heads() === h1, `setup-machine: a second run pulls nothing (${run2.out})`);
+ok(g(path.join(F, 'n'), 'rev-parse', 'HEAD') === nHead && !/F\/n/.test(run1.out) && !fs.existsSync(path.join(F, 'n', 'anaxi.json')), `setup-machine: a repo without anaxi.json is never pulled or set up, even with --pull (${run1.out})`);
 const noNode = (() => { try { execFileSync('/bin/bash', [path.join(HERE, 'setup-machine.sh'), '--dry-run'], { cwd: smf, encoding: 'utf8', env: { PATH: '/usr/bin:/bin', HOME: smf }, stdio: ['ignore', 'pipe', 'pipe'] }); return { code: 0 }; } catch (e) { return { code: e.status, out: e.stdout }; } })();
 if (!fs.existsSync('/usr/bin/node')) ok(noNode.code === 2 && /node: not found.*brew install node/.test(noNode.out), `setup-machine: no Node: says how to install it, and stops with 2 (${JSON.stringify(noNode)})`);
 fs.rmSync(smf, { recursive: true });
@@ -976,6 +981,14 @@ ok(/^# .* · ui: a tour/.test(mt.result.content[0].text), 'tour: anaxi_tour over
 fs.rmSync(tr, { recursive: true });
 }
 ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s model carries the tour, for Start here');
+
+{ // a stray anaxi.json above a repo never claims it: the search stops at the repo's root (@engine)
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-root-'));
+  fs.writeFileSync(path.join(top, 'anaxi.json'), '{}'); fs.mkdirSync(path.join(top, 'repo', '.git'), { recursive: true }); fs.mkdirSync(path.join(top, 'repo', 'src'));
+  ok(findRoot(path.join(top, 'repo', 'src')).file === null, 'findRoot: stops at the git root, so an anaxi.json above the repo is not this project\'s');
+  fs.writeFileSync(path.join(top, 'repo', 'anaxi.json'), '{}');
+  ok(findRoot(path.join(top, 'repo', 'src')).file === path.join(top, 'repo', 'anaxi.json'), 'findRoot: the repo\'s own anaxi.json is found from below');
+  fs.rmSync(top, { recursive: true }); }
 
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

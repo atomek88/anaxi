@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [portability, cli]
 uses: ["@install", "@doctor", "@init-existing", "@core"]
 focus: now
-built: yes (2026-12-04)
+built: yes (2026-12-18)
 code: [../../../tools/setup-machine.sh]
 ---
 # Setting up a machine in one command
@@ -32,9 +32,11 @@ same steps).
 **Contract.**
 *`setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]`*: FOLDER defaults to the current folder; repos are the
 git working trees up to 3 levels below each FOLDER (not inside `node_modules`). Per repo, one line:
-`✓ path · anaxi 0.16 · doctor ok`, `! path · doctor: 2 to fix (anaxi doctor)`, `· path · no anaxi.json`, plus
-`↓ 3 behind` (from `git fetch`; a fetch that fails, e.g. the NAS is offline, says so and goes on). With `--pull`: a
-repo with a clean tree that is only behind gets `git pull --ff-only` (`↓ pulled 3`); dirty or diverged: `! not
+`✓ path · anaxi 0.16 · doctor ok`, `! path · doctor: 2 to fix (anaxi doctor)`, plus `↓ 3 behind` (from `git fetch`;
+a fetch that fails, e.g. the NAS is offline, says so and goes on). A repo without an `anaxi.json` in git isn't an Anaxi
+project: it is never fetched, pulled or set up, only counted, in one line at the end (`· 4 other git repos without
+anaxi.json, left alone (to use Anaxi in one: cd there, anaxi init)`). A folder becomes an Anaxi project only by
+`anaxi init` in it. With `--pull`: an Anaxi project with a clean tree that is only behind gets `git pull --ff-only` (`↓ pulled 3`); dirty or diverged: `! not
 pulled: local changes` or `! not pulled: diverged`, untouched. `--dry-run` says what it would do and changes nothing.
 Exit 0 when everything is ✓ or ·, 1 when a project needs a fix, 2 on a missing prerequisite. Running twice in a row:
 the second run installs nothing and pulls nothing. A dry run doesn't fetch (that would move the remote-tracking refs):
@@ -51,3 +53,10 @@ well. A hidden `ANAXI_SETUP_NO_INSTALL=1` skips the install steps, for the self-
 - [x] D1 · (decide: person) Released plugin or the working copy of Anaxi? → decided: Tomasz Michalik 2026-12-03 (in chat): the released plugin by default; `--dev` clones `atomek88/anaxi` and links `~/.claude/skills/anaxi` to it, for the machine Anaxi is developed on (from @install); said: "A. The released plugin by default; --dev links a clone"
 - [x] D2 · What if Node or the claude CLI is missing? → decided: Tomasz Michalik 2026-12-03 (in chat): no Node: say how to install it (`brew install node`) and stop; no claude CLI: install the core and skip the plugin step, with a note; it never installs system software itself; said: "A, refined: no Node → say how to install it, and stop. No Claude CLI → install the core and skip the plugin step, with a note"
 - [x] D2 · How does it update a machine later? → decided: Tomasz Michalik 2026-12-03 (in chat): run it again: it's idempotent, updates the core and the plugin (`npm i -g anaxi`; `claude plugin marketplace update anaxi`, `claude plugin update anaxi@anaxi`), pulls with `--pull`, and runs doctor on each Anaxi project; said: "A. Run it again: it's safe to repeat, updates the core and the plugin, pulls with --pull, and runs doctor"
+
+## Decision log
+
+- 2026-12-18 (in chat, Tomasz Michalik): repos without `anaxi.json` are counted in one line and never fetched or
+  pulled, `--pull` included (it used to pull any clean repo that was behind, against "the rest are … never touched").
+  Said: "Make sure this doesnt just assign every directory/subdirectory anaxi. We should easily choose when to enable
+  anaxi in a directory."

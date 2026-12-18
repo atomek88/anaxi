@@ -68,7 +68,8 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
   that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
   (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a
   branch to approve, a commit, or auto (mechanical committed, model-written for approval). Moved from 0.16 on
-  2026-12-04, as planned: it needs @reverify at D3, which needs @drift-both's diffs.
+  2026-12-04, as planned: it needs @drift-both built, with its `verify --bundle` (@reverify was folded into
+  it on 2026-12-18).
 
 The pilot decides the rest of [PHASE_2.md](PHASE_2.md). Projects set up before 0.13 keep their old pre-commit hook in
 `.git/hooks`; run `anaxi-init` again (it never overwrites docs) to get the shared one in `tools/hooks/`.
@@ -327,4 +328,4 @@ After the pilot, ask:
   landed on items, count them per project to see where the method pays off.
 - Did anyone who doesn't write code use it to decide something? If yes, the decisions inbox and the writable
   reader (@hub, @decide-reader), and kinds of project (@project-kinds).
-- Did the docs fall behind the code? Then drift both ways and re-verify (@drift-both, @reverify).
+- Did the docs fall behind the code? Then drift both ways, and verify with the bundle (@drift-both).

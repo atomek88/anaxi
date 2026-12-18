@@ -31,7 +31,7 @@ a hook that writes (changes behind the person's back mid-turn) and over a daemon
   the chat recorded (N37, as `decide --pending --accept`).
 - **for the agent** (routine; the skill does them without asking): N33 files to map (`/anaxi:adopt`), N25 `code:`
   paths that match nothing, N24 built ahead of its design (write the levels from the code, `→ from code <day>`), N23
-  the design changed after the code (`reverify`: check the code against it; fix the code, or write the day on
+  the design changed after the code (check the code against it, from `verify @id --bundle`; fix the code, or write the day on
   `built:`), N38 a done slice to verify, N30 a finished plan's item not marked built, N15 and N18–N21 references to
   fix, open anyone's questions (D2+) with no proposal (`infer`).
 - **for the person**: the round (open questions with a proposal, @decision-round), with the held items it would
@@ -48,14 +48,15 @@ upkeep)`. The opt-in Stop hook adds the same line when the agent's list grew sin
 it brings the person one round, not a question at a time.
 
 Split from @reverify on 2026-12-02: one item, one built mark. Upkeep was built; the re-verify bundle wasn't, and
-`built: partly` hid which (decided 2026-11-30, @build-state: `partly` is never suggested).
+`built: partly` hid which (decided 2026-11-30, @build-state: `partly` is never suggested). The bundle went into @drift-both's
+`verify --bundle` on 2026-12-18, and @reverify is superseded.
 
 ## Open questions
 
 - [x] D1 · (decide: person) Should routine upkeep happen without asking, with only behaviour and decisions brought to the person? → decided: Tomasz Michalik 2026-12-02 (in chat): yes, the watcher does the upkeep, not just reports it; asked only about drift that changes behaviour; said: "do this … as 0.15 first, test and verify the improvements dogfooding anaxi own repo"
 - [x] D2 · May `upkeep --write` record chat answers? → decided: Claude (agent) 2026-12-02: yes; they carry the person's words, and the agent already records them (@chat-answers)
 - [x] D2 · Should a hook write files? → decided: Claude (agent) 2026-12-02: no; hooks only say what's there, the agent runs `upkeep --write`, so nothing changes behind the person's back mid-turn
-- [x] D3 · The upkeep contract → decided: Claude (agent) 2026-12-02: written above; the re-verify bundle's contract stays as its Shape says, built later
+- [x] D3 · The upkeep contract → decided: Claude (agent) 2026-12-02: written above; the re-verify bundle's contract stays as its Shape says, built later (now @drift-both's `verify --bundle`)
 
 ## As built
 - 2026-12-02 · `tools/lib/upkeep.mjs`, `anaxi-check upkeep`, the session-start and Stop lines; built in plan smarter (slice 2)

@@ -7,6 +7,7 @@ uses: ["@drift-both", "@mcp", "@engine"]
 focus: now
 built: no
 code: [../../../tools/lib/reverify.mjs]
+superseded-by: "@drift-both (its one idea, the bounded bundle for whoever checks, is verify @id --bundle in @drift-both; the routine part is @upkeep)"
 ---
 # The re-verify loop
 

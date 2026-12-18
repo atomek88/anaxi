@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**5 designing · 1 ready · 1 building · 38 built · 3 parked · runway 1 · ◆ 4 complex**
+**4 designing · 1 ready · 1 building · 38 built · 3 parked · runway 1 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -20,7 +20,7 @@
 | 🎯 | [Code → design lookup (code: as the map)](features/code-map.md) `@code-map` | D2 | D2 | ✓ | [@built](features/built.md), [@engine](shared/engine.md), [@mcp](features/mcp.md) | @code-roots, @hard-gate, @adopt, @gate-everywhere | 0 |
 | 🎯 | [The gate in the agent (a hook that warns before building what isn't designed)](features/hard-gate.md) `@hard-gate` | D3 | D3 | ✓ | [@code-map](features/code-map.md), [@built](features/built.md), [@skill](features/skill.md) | @code-roots, @cross-repo, @decided, @gate-everywhere, @adapters | 0 |
 | 🎯 | [Setting up a project (/anaxi:init)](features/init.md) `@init` | D1 | D1 | ✓ | [@check](features/check.md) | @shared-hook, @init-existing, @version-pin | 0 |
-| 🎯 | [The MCP server (anaxi-mcp)](features/mcp.md) `@mcp` · parts: [8.3 anaxi-mcp](../../tools/SPEC.md#83-anaxi-mcp) | D3 | D3 | ✓ | [@engine](shared/engine.md) | @code-map, @outline, @related, @skill, @onboard, @reverify, @stages, @adapters, @core | 0 |
+| 🎯 | [The MCP server (anaxi-mcp)](features/mcp.md) `@mcp` · parts: [8.3 anaxi-mcp](../../tools/SPEC.md#83-anaxi-mcp) | D3 | D3 | ✓ | [@engine](shared/engine.md) | @code-map, @outline, @related, @skill, @onboard, @drift-both, @stages, @adapters, @core | 0 |
 | 🎯 | [Outline with anchors (anaxi_outline)](features/outline.md) `@outline` | D2 | D2 | ✓ | [@engine](shared/engine.md), [@mcp](features/mcp.md), [@reader](features/reader.md) | — | 0 |
 | 🎯 | [The reader (anaxi watch)](features/reader.md) `@reader` · parts: [8.2 anaxi-watch](../../tools/SPEC.md#82-anaxi-watch) | D3 | D3 | ✓ | [@engine](shared/engine.md) | @reader-visuals, @system-view, @outline, @onboard, @decide-reader, @stages | 0 |
 | 🎯 | [Related items for agents (anaxi_related)](features/related.md) `@related` | D2 | D2 | ✓ | [@mcp](features/mcp.md), [@engine](shared/engine.md) | — | 0 |
@@ -31,13 +31,12 @@
 | ⏸️ | [Cross-repo projects and a portfolio](phase-2/cross-repo.md) `@cross-repo` | D1 | D4 (now D1) | · | [@engine](shared/engine.md), [@hard-gate](features/hard-gate.md) | — | 0 |
 | 🎯 | [A writable reader, for decisions only](phase-2/decide-reader.md) `@decide-reader` | D2 | D3 (now D2) | · | [@reader](features/reader.md), [@decided](phase-2/decided.md) | — | 0 |
 | 🎯 | [Who decided](phase-2/decided.md) `@decided` | D3 | D3 | ✓ | [@questions](shared/questions.md), [@hard-gate](features/hard-gate.md), [@format](shared/format.md) | @as-built, @chat-answers, @reader-visuals, @adopt, @decide-reader, @hub, @plan, @upkeep, @decision-round, @infer | 0 |
-| ✂️ | [Drift in both directions](phase-2/drift-both.md) `@drift-both` | D3 | D3 (now D2) | · | [@built](features/built.md), [@engine](shared/engine.md), [@check](features/check.md) | @reverify, @time-machine, @overseer | 0 |
+| ✂️ | [Drift in both directions](phase-2/drift-both.md) `@drift-both` | D3 | D3 (now D2) | · | [@built](features/built.md), [@engine](shared/engine.md), [@check](features/check.md), [@mcp](features/mcp.md) | @hub, @time-machine, @overseer | 0 |
 | 🎯 | [The gate everywhere (at commit, through git)](phase-2/gate-everywhere.md) `@gate-everywhere` | D3 | D3 | ✓ | [@hard-gate](features/hard-gate.md), [@code-map](features/code-map.md), [@check](features/check.md) | @shared-hook | 0 |
-| ⏸️ | [The hub loop](phase-2/hub.md) `@hub` | D1 | D3 (now D1) | — | [@decided](phase-2/decided.md), [@stages](phase-2/stages.md), [@reverify](phase-2/reverify.md) | — | 0 |
+| ⏸️ | [The hub loop](phase-2/hub.md) `@hub` | D1 | D3 (now D1) | — | [@decided](phase-2/decided.md), [@stages](phase-2/stages.md), [@drift-both](phase-2/drift-both.md) | — | 0 |
 | 🎯 | [Build plans: the work, in its own docs](phase-2/plan.md) `@plan` | D3 | D3 | ✓ | [@progress](phase-2/progress.md), [@stages](phase-2/stages.md), [@decided](phase-2/decided.md), [@skill](features/skill.md) | @build-state | 0 |
 | 🎯 | [Progress: what must be true in the docs, the work in a tracker](phase-2/progress.md) `@progress` | D2 | D3 (now D2) | · | [@built](features/built.md), [@stages](phase-2/stages.md) | @plan | 0 |
 | ⏸️ | [Kinds of project, and stages of a project's life](phase-2/project-kinds.md) `@project-kinds` | D1 | D4 (now D1) | · | [@method](shared/method.md), [@stages](phase-2/stages.md) | — | 0 |
-| ⬇️ | [The re-verify loop](phase-2/reverify.md) `@reverify` | D2 | D3 | · | [@drift-both](phase-2/drift-both.md), [@mcp](features/mcp.md), [@engine](shared/engine.md) | @hub, @overseer | 0 |
 | 🎯 | [Lifecycle stages, a board, and the design runway](phase-2/stages.md) `@stages` | D2 | D2 | ✓ | [@built](features/built.md), [@engine](shared/engine.md), [@reader](features/reader.md), [@mcp](features/mcp.md) | @build-state, @hub, @plan, @progress, @project-kinds, @time-machine | 0 |
 | 🎯 | [A time machine](phase-2/time-machine.md) `@time-machine` | D2 | D3 (now D2) | · | [@engine](shared/engine.md), [@drift-both](phase-2/drift-both.md), [@stages](phase-2/stages.md) | — | 0 |
 | 🎯 | [Upkeep: the routine part, done without asking](phase-2/upkeep.md) `@upkeep` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md), [@decision-round](smarter/decision-round.md), [@infer](smarter/infer.md) | @overseer | 0 |
@@ -50,8 +49,8 @@
 | 🎯 | [Version pin: a project says which Anaxi it needs](portable/version-pin.md) `@version-pin` | D3 | D3 | ✓ | [@engine](shared/engine.md), [@init](features/init.md), [@release](features/release.md) | @core, @doctor, @init-existing | 0 |
 | 🎯 | [Decision rounds: the big choices first, then the rest in one sheet](smarter/decision-round.md) `@decision-round` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md), [@infer](smarter/infer.md) | @upkeep, @overseer | 0 |
 | 🎯 | [Infer: draft the answers, then ask once](smarter/infer.md) `@infer` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md) | @adopt, @upkeep, @decision-round, @overseer | 0 |
-| ⛔ | [The overseer (experimental): docs kept up after every commit](smarter/overseer.md) `@overseer` | D1 | D4 | · | [@core](portable/core.md), [@upkeep](phase-2/upkeep.md), [@infer](smarter/infer.md), [@decision-round](smarter/decision-round.md), [@drift-both](phase-2/drift-both.md), [@reverify](phase-2/reverify.md) | — | 0 |
-| 🎯 | [The engine](shared/engine.md) `@engine` · parts: [Anaxi nudges](../../NUDGES.md), [3. Parsing](../../tools/SPEC.md#3-parsing), [4. Structural rules](../../tools/SPEC.md#4-structural-rules), [5. JSON output](../../tools/SPEC.md#5-json-output), [8.1 Reading an item](../../tools/SPEC.md#81-reading-an-item) | D3 | D3 | ✓ | [@format](shared/format.md), [@method](shared/method.md), [@questions](shared/questions.md) | @build-state, @code-roots, @system-view, @built, @check, @code-map, @mcp, @outline, @reader, @related, @onboard, @cross-repo, @drift-both, @reverify, @stages, @time-machine, @version-pin | 0 |
+| ⬇️ | [The overseer (experimental): docs kept up after every commit](smarter/overseer.md) `@overseer` | D1 | D4 | · | [@core](portable/core.md), [@upkeep](phase-2/upkeep.md), [@infer](smarter/infer.md), [@decision-round](smarter/decision-round.md), [@drift-both](phase-2/drift-both.md) | — | 0 |
+| 🎯 | [The engine](shared/engine.md) `@engine` · parts: [Anaxi nudges](../../NUDGES.md), [3. Parsing](../../tools/SPEC.md#3-parsing), [4. Structural rules](../../tools/SPEC.md#4-structural-rules), [5. JSON output](../../tools/SPEC.md#5-json-output), [8.1 Reading an item](../../tools/SPEC.md#81-reading-an-item) | D3 | D3 | ✓ | [@format](shared/format.md), [@method](shared/method.md), [@questions](shared/questions.md) | @build-state, @code-roots, @system-view, @built, @check, @code-map, @mcp, @outline, @reader, @related, @onboard, @cross-repo, @drift-both, @stages, @time-machine, @version-pin | 0 |
 | 🎯 | [The markup](shared/format.md) `@format` · parts: [Anaxi format: marking up ordinary markdown](../../FORMAT.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @as-built, @built, @decided, @engine | 0 |
 | 🎯 | [The method](shared/method.md) `@method` · parts: [Anaxi method](../../METHOD.md) | D3 | D3 | ✓ | — | @skill, @project-kinds, @engine, @format, @questions | 0 |
 | 🎯 | [The questions](shared/questions.md) `@questions` · parts: [Anaxi questions and principles](../../QUESTIONS.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @skill, @decided, @engine | 0 |
@@ -60,9 +59,7 @@
 ## Nudges
 
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
-- ⬇️ **The re-verify loop** D2 → D3. Questions for D3: D3.contracts, D3.failure · 2 items wait on it: @hub (later), @overseer (now)
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
-- ⛔ **The overseer (experimental): docs kept up after every commit** uses @reverify, which is at D2 of its target D3
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D1 → D4. Questions for D2: D2.shape, D2.decisions
 
 ## Later
@@ -77,4 +74,8 @@
 - **Kinds of project, and stages of a project's life**: when the pilot and a second kind of project show which kinds and signals matter
 - **The method**: role marks and role-aware questions, ROADMAP §7.4 (when two pilot projects ask for them)
 
-<sub>🎯 enough · ⬇️ go deeper · ⛔ blocked · ❓ open · ✂️ over-documented · ⏸️ later · built ✓ yes, · no, k/n of its parts. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>
+## Superseded and retired
+
+- ↪️ [The re-verify loop](phase-2/reverify.md) `@reverify`: superseded by @drift-both (its one idea, the bounded bundle for whoever checks, is verify @id --bundle in @drift-both; the routine part is @upkeep) → [@drift-both](phase-2/drift-both.md)
+
+<sub>🎯 enough · ⬇️ go deeper · ⛔ blocked · ❓ open · ✂️ over-documented · ⏸️ later · built ✓ yes, · no, k/n of its parts · ↪️ superseded · ⏹️ retired · 🗄️ archived. Structural nudges only; the skill and reviewers add the ones that need reading (N05, N07, N08, N12, N16, N17).</sub>

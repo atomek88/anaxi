@@ -1,4 +1,4 @@
-// Upkeep (@reverify): every nudge sorted by who acts on it. What the tool fixes itself (a stale index, answers given
+// Upkeep (@upkeep): every nudge sorted by who acts on it. What the tool fixes itself (a stale index, answers given
 // in the chat), what the agent does without asking, and what waits on the person, brought to them as one round.
 import fs from 'node:fs';
 import path from 'node:path';

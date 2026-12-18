@@ -84,13 +84,15 @@ export function loadProfile(name) {
 export const DESIGN_DIRS = ['docs/design', 'docs', 'design', 'doc', '.anaxi'];
 
 /** Find anaxi.json searching upward from `start`, then in `start`'s design folder (DESIGN_DIRS, first match). The project
- *  root is its folder (or `start` if none). */
+ *  root is its folder (or `start` if none). The search stops at the git repo's root, and outside a repo below the home
+ *  folder: a stray anaxi.json higher up never makes every folder under it an Anaxi project. */
 export function findRoot(start) {
   let dir = path.resolve(start);
+  const home = path.resolve(process.env.HOME || process.env.USERPROFILE || '/');
   for (;;) {
     if (fs.existsSync(path.join(dir, 'anaxi.json'))) return { root: dir, file: path.join(dir, 'anaxi.json') };
     const up = path.dirname(dir);
-    if (up === dir) break;
+    if (up === dir || fs.existsSync(path.join(dir, '.git')) || up === home) break;
     dir = up;
   }
   for (const d of DESIGN_DIRS) {

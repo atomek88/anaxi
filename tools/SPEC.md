@@ -9,8 +9,9 @@
 Zero-dependency Node (≥ 18) scripts. They handle what is **structural**, which needs only the marks and the
 settings. They never judge content: the semantic checks (N05, N07, N08, N12, N16, N17) belong to the agent.
 
-Every command finds `anaxi.json` by searching upward from the working directory (defaults apply if there is
-none), then layers profile → `anaxi.json` → folder files → item marks ([PROFILES.md §1](../PROFILES.md#1-where-settings-come-from)).
+Every command finds `anaxi.json` by searching upward from the working directory, stopping at the git repo's root
+(outside a repo, below the home folder), so a stray `anaxi.json` higher up never claims the folders under it (defaults
+apply if there is none), then layers profile → `anaxi.json` → folder files → item marks ([PROFILES.md §1](../PROFILES.md#1-where-settings-come-from)).
 The docs are the markdown files matching `docs`, minus `ignore`, the questions file, the index, the output
 folder, `node_modules`, `.git`, `.claude`, and any folder holding its own `anaxi.json` (a separate project).
 
@@ -46,7 +47,7 @@ node anaxi-check.mjs decide    --pending (--accept | --dry-run) [--as NAME]     
 node anaxi-check.mjs infer     @id [--json]                                    # what to draft an item's answers from: open questions, the project's decisions, its code, tests and README (@infer)
 node anaxi-check.mjs round     [--theme T] [--all] [--json]                    # every open question with a proposal on one numbered sheet, project choices first; the numbering is kept in the git folder (@decision-round)
 node anaxi-check.mjs heard     (@id SEL | --round SEL) --said "words" [--record] [--dry-run]  # the person's reply onto each chosen question (SEL: all, 1,3-5, all,-3); --record records them: exit 2 no words or no proposal
-node anaxi-check.mjs upkeep    [--write] [--json]                              # fixed (stale index, chat answers), for the agent, for the person (@reverify); --write does the fixes
+node anaxi-check.mjs upkeep    [--write] [--json]                              # fixed (stale index, chat answers), for the agent, for the person (@upkeep); --write does the fixes
 node anaxi-check.mjs coverage  [--since REF] [--json]                          # code files no item covers, by folder, with the nearest item; built items' code: that matches nothing (@adopt)
 node anaxi-check.mjs tour      [--area TOPIC] [--json] [--brief]               # the project for someone new to it, in reading order (@onboard, §8.1): exit 2 unknown topic
 node anaxi-check.mjs where     "TEXT" [--json]                                 # the code files holding a text (lines, owners, the describing item first) and the design that quotes it: exit 1 nowhere · 2 no text

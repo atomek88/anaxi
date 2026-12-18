@@ -24,7 +24,7 @@
 //   anaxi-check infer     @id [--json]                              what to draft an item's answers from (@infer)
 //   anaxi-check round     [--theme T] [--all] [--json]              every proposal on one numbered sheet (@decision-round)
 //   anaxi-check heard     (@id SEL | --round SEL) --said "words" [--record] [--dry-run]   the person's reply, onto the questions
-//   anaxi-check upkeep    [--write] [--json]                        routine fixes, the agent's list, the person's (@reverify)
+//   anaxi-check upkeep    [--write] [--json]                        routine fixes, the agent's list, the person's (@upkeep)
 //   anaxi-check coverage  [--since REF] [--json]                    code no item covers, by folder (@adopt)
 //   anaxi-check tour      [--area TOPIC] [--json] [--brief]         the project for someone new to it (@onboard)
 //   anaxi-check where     "TEXT" [--json]                            the code and design that hold a piece of text (@code-map)
@@ -183,7 +183,7 @@ switch (cmd) {
     for (const n of model.nudges.filter((x) => x.code === 'N39')) console.log(yellow(`⚠️ ${n.message} (N39)`)); // @version-pin
     console.log(stageLine(model));
     if (planLine(model)) console.log(planLine(model));
-    if (flag('upkeep')) { // the session-start hook, near the top so it isn't cut (@decision-round, @reverify): what's ready to settle, and the routine work
+    if (flag('upkeep')) { // the session-start hook, near the top so it isn't cut (@decision-round, @upkeep): what's ready to settle, and the routine work
       const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
       if (ready) console.log(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);
       const l = upkeepLine(u); if (l) console.log(l);
@@ -690,7 +690,7 @@ switch (cmd) {
     break;
   }
 
-  case 'upkeep': { // @reverify: what the tool fixes, what the agent does without asking, what waits on the person
+  case 'upkeep': { // @upkeep: what the tool fixes, what the agent does without asking, what waits on the person
     const u = upkeep(model, { write: flag('write') });
     if (flag('json')) { json(u); break; }
     const line = (x) => `  ${pad(x.code, 6)} ${x.item ? `${x.item} ` : ''}${x.text}`;

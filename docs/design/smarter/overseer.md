@@ -3,7 +3,7 @@ anaxi: "@overseer"
 depth: D1
 risk: 2·2·1·1
 about: [living-docs, agents, experimental]
-uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both", "@reverify"]
+uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
 code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs]

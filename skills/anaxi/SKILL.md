@@ -232,7 +232,7 @@ design), write the missing levels from what the code actually does, and say whic
   yourself (`anaxi-render` isn't built yet) and say so.
 - Prefer pointing people (and yourself) at the docs and the index over generating a copy.
 
-### 7.1 Upkeep (@reverify)
+### 7.1 Upkeep (@upkeep)
 
 After a change, and before saying a task is done, run `anaxi-check upkeep --write`. It regenerates a stale index and
 records answers given in the chat, then lists the rest in two: **for the agent** (unmapped files, `code:` paths that

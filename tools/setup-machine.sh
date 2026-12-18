@@ -5,8 +5,9 @@
 #   setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]
 #   curl -fsSL https://raw.githubusercontent.com/atomek88/anaxi/main/tools/setup-machine.sh | bash -s -- ~/code --pull
 #
-#   FOLDER     where the projects are: every git repo up to 3 levels below it (default: the current folder)
-#   --pull     bring each project up to date from its remote: git pull --ff-only, only on a clean tree that is behind
+#   FOLDER     where the projects are: every git repo up to 3 levels below it with an anaxi.json in git (default: the
+#              current folder). Other repos are counted, never touched: anaxi init in one makes it an Anaxi project
+#   --pull     bring each Anaxi project up to date from its remote: git pull --ff-only, only on a clean tree that is behind
 #   --dev      for the machine Anaxi is developed on: npm link a clone of atomek88/anaxi, and link the Claude Code skill
 #              to it, instead of the released package and plugin
 #   --dry-run  say what it would do, and change nothing
@@ -20,7 +21,7 @@ while [ $# -gt 0 ]; do
     --pull) PULL=1 ;;
     --dev) DEV=1 ;;
     --dry-run) DRY=1 ;;
-    -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]:-$0}" 2>/dev/null || echo "setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]:-$0}" 2>/dev/null || echo "setup-machine.sh [FOLDER…] [--pull] [--dev] [--dry-run]"; exit 0 ;;
     -*) echo "setup-machine: unknown option $1" >&2; exit 2 ;;
     *) FOLDERS+=("$1") ;;
   esac
@@ -102,11 +103,16 @@ fi
 repos() {
   find "$1" -maxdepth 4 \( -name node_modules -o -name .Trash \) -prune -o -name .git -print 2>/dev/null | sed 's#/\.git$##' | sort -u
 }
+OTHER=0
 for top in "${FOLDERS[@]}"; do
   [ -d "$top" ] || { line "!" "$top: no such folder"; continue; }
   while IFS= read -r repo; do
     [ -n "$repo" ] || continue
     show="${repo#./}"; [ -n "$show" ] || show="."
+    # an Anaxi project has an anaxi.json in git (the shallowest one, not a vendored copy's); any other repo is only
+    # counted: never fetched, pulled or set up (a folder becomes an Anaxi project only by anaxi init in it)
+    cfg="$(git -C "$repo" ls-files 'anaxi.json' '*/anaxi.json' 2>/dev/null | grep -v -e '^tools/anaxi/' -e '/templates/' -e '^templates/' -e '^example/' | awk -F/ '{ print NF "\t" $0 }' | sort -n | head -1 | cut -f2)"
+    if [ -z "$cfg" ]; then OTHER=$((OTHER + 1)); continue; fi
     # behind/ahead of the upstream, after a fetch (not in a dry run: that would change the remote-tracking refs)
     sync=""; behind=0; ahead=0
     if git -C "$repo" rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
@@ -123,9 +129,6 @@ for top in "${FOLDERS[@]}"; do
       elif git -C "$repo" pull -q --ff-only 2>/dev/null; then sync=" · ↓ pulled $behind"
       else line "!" "$show · not pulled: git pull --ff-only failed"; continue; fi
     fi
-    # an Anaxi project has an anaxi.json in git (the shallowest one, not a vendored copy's)
-    cfg="$(git -C "$repo" ls-files 'anaxi.json' '*/anaxi.json' 2>/dev/null | grep -v -e '^tools/anaxi/' -e '/templates/' -e '^templates/' -e '^example/' | awk -F/ '{ print NF "\t" $0 }' | sort -n | head -1 | cut -f2)"
-    if [ -z "$cfg" ]; then line "·" "$show · no anaxi.json$sync"; continue; fi
     dir="$repo/$(dirname "$cfg")"
     pin="$(node -e 'try { const v = require(process.argv[1]).anaxi; console.log(v ? "anaxi " + v : "no pin") } catch { console.log("?") }' "$(cd "$dir" && pwd)/anaxi.json" 2>/dev/null || true)"
     if ! ax --version >/dev/null 2>&1; then line "·" "$show · $pin · doctor skipped (anaxi isn't installed yet)$sync"; continue; fi
@@ -137,4 +140,5 @@ for top in "${FOLDERS[@]}"; do
     else line "✓" "$show · $pin · doctor ok$sync"; fi
   done < <(repos "$top")
 done
+[ "$OTHER" -gt 0 ] && line "·" "$OTHER other git repo$([ "$OTHER" = 1 ] || echo s) without anaxi.json, left alone (to use Anaxi in one: cd there, anaxi init)"
 exit "$FIX"

@@ -11,7 +11,7 @@ parts:
   - "../../../tools/SPEC.md#4-structural-rules (D3)"
   - "../../../tools/SPEC.md#5-json-output (D3)"
   - "../../../tools/SPEC.md#81-reading-an-item (D3)"
-built: yes (2026-12-01)
+built: yes (2026-12-18)
 code: [../../../tools/lib]
 ---
 # The engine
@@ -19,7 +19,7 @@ code: [../../../tools/lib]
 **Why.** The CLI, CI, the reader, the MCP server and the skill all have to give the same answer about an item:
 its depth, its target, what blocks it. Five surfaces with their own logic would drift within a release.
 
-**What.** Finds `anaxi.json` (upward, else in the repo's design folder: `docs/design`, `docs`, `design`, `doc`,
+**What.** Finds `anaxi.json` (upward, no further than the git repo's root, or outside a repo no higher than below the home folder; else in the repo's design folder: `docs/design`, `docs`, `design`, `doc`,
 `.anaxi`) and its profile; finds the doc files, and the parts items list outside the folder; finds items in all four forms and their
 sections, checklists, parts and uses; measures what the text shows at each level (words per level, and the
 deepest level with nothing missing before it); works out targets and caps; raises the structural nudges; answers
@@ -48,3 +48,10 @@ flowchart LR
 ```
 
 Contracts: [NUDGES.md](../../../NUDGES.md) and [tools/SPEC.md](../../../tools/SPEC.md) §3–§5 and §8.1.
+
+## Decision log
+
+- 2026-12-18 (in chat, Tomasz Michalik): the search for `anaxi.json` stops at the git repo's root, and outside a
+  repo below the home folder, so a stray `anaxi.json` higher up can't make every folder under it an Anaxi project. A
+  folder becomes one only by `anaxi init` in it. Said: "Make sure this doesnt just assign every
+  directory/subdirectory anaxi. We should easily choose when to enable anaxi in a directory."

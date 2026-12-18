@@ -3,7 +3,7 @@ anaxi: "@hub"
 depth: D1
 risk: 1·0·1·2
 about: [living-docs, decisions]
-uses: ["@decided", "@stages", "@reverify"]
+uses: ["@decided", "@stages", "@drift-both"]
 focus: later
 later: after the pilot, picked one at a time; each becomes its own item
 ---

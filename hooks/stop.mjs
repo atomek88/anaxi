@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Stop, opt-in ("hooks": { "stop": true }): at the end of a turn, a slice of an active plan that is done but not verified
-// (@build-state) is shown to the person, once per slice per session; and the upkeep line (@reverify) when the agent's
+// (@build-state) is shown to the person, once per slice per session; and the upkeep line (@upkeep) when the agent's
 // routine list grew this turn. Only `systemMessage`: never `decision`, so the agent is never made to continue.
 import fs from 'node:fs';
 import os from 'node:os';

@@ -5,6 +5,9 @@ Newest first. Format: `date · area · change · why`.
 
 ## Unreleased
 
+- 2026-12-18 · design · @reverify is superseded by @drift-both: its bounded bundle for whoever checks drift is `verify @id --bundle`; @hub and @overseer use @drift-both · re-verify was a second name for verify (called code smell 2026-12-03)
+- 2026-12-18 · tools · `anaxi.json` is looked for no higher than the git repo's root (outside a repo, below the home folder) · a stray anaxi.json in a parent folder made every repo under it an Anaxi project
+- 2026-12-18 · setup · `setup-machine.sh` never fetches or pulls a repo without `anaxi.json`, `--pull` included; such repos are counted in one line that says `anaxi init` makes one an Anaxi project · `--pull` pulled any clean repo that was behind
 - 2026-12-16 · reader · the System page opens at topic level past 12 items: one box per topic, a line only where one topic uses another 3 times or more (pointing at a topic shows all its links), weighted and counted; a walk-through step opens the topics it lights · 48 items and 137 lines drew as one graph nobody reads
 - 2026-12-16 · design · three walk-throughs of Anaxi itself: an agent's edit through the gate (@hard-gate), a commit through the pre-commit hook (@gate-everywhere), a session's start through the brief (@onboard) · one walk-through (@engine) explained little of how Anaxi runs
 - 2026-12-16 · tools · `decisions --who` lists only the answers to check (agent-ticked, agent-recorded, unrecorded), one line each after a count; `--all` or `@id` for every answer · it printed 139 answers on 278 lines for 29 that needed a look
