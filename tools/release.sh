@@ -14,6 +14,9 @@ V="${1:?usage: tools/release.sh VERSION [--push]}"; PUSH="${2:-}"
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "release: version must be X.Y.Z" >&2; exit 2; }
 [ -z "$(git status --porcelain)" ] || { echo "release: commit or stash your changes first" >&2; exit 2; }
 grep -Eq "^## ($V|${V%.0})( |$)" CHANGELOG.md || { echo "release: add a '## $V' entry to CHANGELOG.md first" >&2; exit 2; }
+# what a project does after upgrading (@upgrade): a release with nothing for projects says so by leaving it out, on purpose
+awk -v v="$V" -v s="${V%.0}" '/^## /{ on = ($2 == v || $2 == s) } on && /^### For your project/{ f = 1 } END { exit !f }' CHANGELOG.md \
+  || echo "release: warning: '## $V' has no '### For your project' list; anaxi upgrade will say there's nothing for projects" >&2
 node tools/selftest.mjs
 bash tools/anaxi-ci.sh --dir example
 bash tools/anaxi-ci.sh --dir .                   # Anaxi's own design (found in docs/design)

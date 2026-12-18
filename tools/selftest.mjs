@@ -990,5 +990,28 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(findRoot(path.join(top, 'repo', 'src')).file === path.join(top, 'repo', 'anaxi.json'), 'findRoot: the repo\'s own anaxi.json is found from below');
   fs.rmSync(top, { recursive: true }); }
 
+{ // upgrading a project (@upgrade): the changelog's For your project lists since the pin, old marks found, --done
+  const { releases } = await import('./lib/upgrade.mjs');
+  const rs = releases('## Unreleased\n### For your project\n- do: skip me\n## 0.9 · d\nintro\n### For your project\n- do: one\n  wrapped\n- old: `x` (N40)\n- optional: two\n### Changes\n- do: not this\n## 0.8 · d\n- nothing\n');
+  ok(rs.length === 2 && rs[0].version === '0.9' && rs[0].lines.length === 3 && rs[0].lines[0].text === 'one wrapped' && rs[0].lines[1].code === 'N40' && rs[0].lines[2].kind === 'optional' && !rs[1].lines.length, `upgrade: releases() reads each release's For your project list and nothing else (${JSON.stringify(rs)})`);
+  const up = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-up-'));
+  const prev = `${VERSION.split('.')[0]}.${+VERSION.split('.')[1] - 1}`;
+  fs.writeFileSync(path.join(up, 'anaxi.json'), `{\n  "anaxi": ">=${prev}",\n  "docs": ["**/*.md"]\n}\n`);
+  fs.writeFileSync(path.join(up, 'c.md'), `---\nanaxi: "@c"\ndepth: D0\nrisk: 0·0·0·0\nbuilt: partly\n---\n# C\n**Why.** ${ten}\n`);
+  const ucli = (...a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a, '--dir', up], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `${e.stdout}${e.stderr}`; } };
+  ok(evaluate(loadConfig(up)).nudges.some((n) => n.code === 'N43') && /⤴ this project is pinned to Anaxi >=/.test(ucli('status')), 'upgrade: N43 when the pin is older than the running version, at the head of status');
+  const u = JSON.parse(ucli('upgrade', '--json'));
+  ok(u.from === prev && u.releases.every((r) => r.version !== prev) && (u.releases.at(-1)?.version.startsWith(VERSION.split('.').slice(0, 2).join('.')) ?? true), `upgrade: the releases after the pin up to this one (${JSON.stringify(u.releases.map((r) => r.version))})`);
+  const t = ucli('upgrade');
+  if (u.releases.some((r) => r.lines.some((l) => l.code === 'N40'))) ok(/- old: `built: partly`[^\n]*\n  found: @c \(c\.md:\d+\)/.test(t), `upgrade: an old mark is found where it is (${t})`);
+  ok(/When done: anaxi upgrade --done/.test(t), 'upgrade: says how to finish');
+  const d = ucli('upgrade', '--done');
+  ok(JSON.parse(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')).anaxi === `>=${VERSION.split('.').slice(0, 2).join('.')}` && /"docs"/.test(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')) && /still old: N40 on @c/.test(d), `upgrade --done: writes the running version's pin, only that key, and says what's still old (${d})`);
+  ok(!evaluate(loadConfig(up)).nudges.some((n) => n.code === 'N43') && /Up to date/.test(ucli('upgrade')), 'upgrade: after --done, no N43 and nothing to do');
+  fs.writeFileSync(path.join(up, 'anaxi.json'), '{}');
+  ucli('upgrade', '--done');
+  ok(JSON.parse(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')).anaxi, 'upgrade --done: adds the pin to an anaxi.json with none');
+  fs.rmSync(up, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**4 designing · 1 ready · 1 building · 38 built · 3 parked · runway 1 · ◆ 4 complex**
+**4 designing · 1 ready · 1 building · 39 built · 3 parked · runway 1 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -24,7 +24,7 @@
 | 🎯 | [Outline with anchors (anaxi_outline)](features/outline.md) `@outline` | D2 | D2 | ✓ | [@engine](shared/engine.md), [@mcp](features/mcp.md), [@reader](features/reader.md) | — | 0 |
 | 🎯 | [The reader (anaxi watch)](features/reader.md) `@reader` · parts: [8.2 anaxi-watch](../../tools/SPEC.md#82-anaxi-watch) | D3 | D3 | ✓ | [@engine](shared/engine.md) | @reader-visuals, @system-view, @outline, @onboard, @decide-reader, @stages | 0 |
 | 🎯 | [Related items for agents (anaxi_related)](features/related.md) `@related` | D2 | D2 | ✓ | [@mcp](features/mcp.md), [@engine](shared/engine.md) | — | 0 |
-| 🎯 | [Releasing the plugin](features/release.md) `@release` | D2 | D2 | ✓ | [@check](features/check.md) | @core, @install, @version-pin | 0 |
+| 🎯 | [Releasing the plugin](features/release.md) `@release` | D2 | D2 | ✓ | [@check](features/check.md) | @core, @install, @upgrade, @version-pin | 0 |
 | 🎯 | [The skill](features/skill.md) `@skill` · parts: [SKILL.md](../../skills/anaxi/SKILL.md) | D3 | D3 | ✓ | [@mcp](features/mcp.md), [@check](features/check.md), [@method](shared/method.md), [@questions](shared/questions.md) | @hard-gate, @adopt, @plan, @adapters | 0 |
 | 🎯 | [Onboarding: a tour of the project for a new engineer or agent](onboarding/onboard.md) `@onboard` | D3 | D3 | ✓ | [@engine](shared/engine.md), [@system-view](build-truth/system-view.md), [@reader](features/reader.md), [@mcp](features/mcp.md), [@adapters](portable/adapters.md), [@code-roots](build-truth/code-roots.md), [@build-state](build-truth/build-state.md) | — | 0 |
 | 🎯 | [Adopt: an agent maps a project into its docs](phase-2/adopt.md) `@adopt` | D3 | D3 | ✓ | [@code-map](features/code-map.md), [@code-roots](build-truth/code-roots.md), [@decided](phase-2/decided.md), [@skill](features/skill.md), [@infer](smarter/infer.md) | — | 0 |
@@ -39,18 +39,19 @@
 | ⏸️ | [Kinds of project, and stages of a project's life](phase-2/project-kinds.md) `@project-kinds` | D1 | D4 (now D1) | · | [@method](shared/method.md), [@stages](phase-2/stages.md) | — | 0 |
 | 🎯 | [Lifecycle stages, a board, and the design runway](phase-2/stages.md) `@stages` | D2 | D2 | ✓ | [@built](features/built.md), [@engine](shared/engine.md), [@reader](features/reader.md), [@mcp](features/mcp.md) | @build-state, @hub, @plan, @progress, @project-kinds, @time-machine | 0 |
 | 🎯 | [A time machine](phase-2/time-machine.md) `@time-machine` | D2 | D3 (now D2) | · | [@engine](shared/engine.md), [@drift-both](phase-2/drift-both.md), [@stages](phase-2/stages.md) | — | 0 |
-| 🎯 | [Upkeep: the routine part, done without asking](phase-2/upkeep.md) `@upkeep` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md), [@decision-round](smarter/decision-round.md), [@infer](smarter/infer.md) | @overseer | 0 |
+| 🎯 | [Upkeep: the routine part, done without asking](phase-2/upkeep.md) `@upkeep` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md), [@decision-round](smarter/decision-round.md), [@infer](smarter/infer.md) | @upgrade, @overseer | 0 |
 | 🎯 | [Adapters: Anaxi in Codex and OpenCode, as in Claude Code](portable/adapters.md) `@adapters` | D3 | D3 | ▤ 1/1 | [@core](portable/core.md), [@hard-gate](features/hard-gate.md), [@skill](features/skill.md), [@mcp](features/mcp.md), [@shared-hook](build-truth/shared-hook.md) | @onboard | 0 |
 | 🎯 | [The core: Anaxi without Claude Code](portable/core.md) `@core` | D3 | D3 | ✓ | [@check](features/check.md), [@mcp](features/mcp.md), [@release](features/release.md), [@version-pin](portable/version-pin.md) | @adapters, @setup-machine, @overseer | 0 |
 | 🎯 | [Doctor: is Anaxi set up right on this machine?](portable/doctor.md) `@doctor` | D3 | D3 | ✓ | [@check](features/check.md), [@version-pin](portable/version-pin.md), [@code-roots](build-truth/code-roots.md), [@shared-hook](build-truth/shared-hook.md) | @install, @setup-machine | 0 |
 | 🎯 | [Init on a project that already has docs, and code roots suggested](portable/init-existing.md) `@init-existing` | D3 | D3 | ✓ | [@init](features/init.md), [@code-roots](build-truth/code-roots.md), [@shared-hook](build-truth/shared-hook.md), [@version-pin](portable/version-pin.md) | @setup-machine | 0 |
 | 🎯 | [Installing Anaxi on every machine](portable/install.md) `@install` | D1 | D1 | ✓ | [@release](features/release.md), [@doctor](portable/doctor.md) | @setup-machine | 0 |
 | 🎯 | [Setting up a machine in one command](portable/setup-machine.md) `@setup-machine` | D3 | D3 | ✓ | [@install](portable/install.md), [@doctor](portable/doctor.md), [@init-existing](portable/init-existing.md), [@core](portable/core.md) | — | 0 |
-| 🎯 | [Version pin: a project says which Anaxi it needs](portable/version-pin.md) `@version-pin` | D3 | D3 | ✓ | [@engine](shared/engine.md), [@init](features/init.md), [@release](features/release.md) | @core, @doctor, @init-existing | 0 |
+| 🎯 | [Upgrading a project to a newer Anaxi](portable/upgrade.md) `@upgrade` | D3 | D3 | ✓ | [@version-pin](portable/version-pin.md), [@upkeep](phase-2/upkeep.md), [@engine](shared/engine.md), [@release](features/release.md) | — | 0 |
+| 🎯 | [Version pin: a project says which Anaxi it needs](portable/version-pin.md) `@version-pin` | D3 | D3 | ✓ | [@engine](shared/engine.md), [@init](features/init.md), [@release](features/release.md) | @core, @doctor, @init-existing, @upgrade | 0 |
 | 🎯 | [Decision rounds: the big choices first, then the rest in one sheet](smarter/decision-round.md) `@decision-round` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md), [@infer](smarter/infer.md) | @upkeep, @overseer | 0 |
 | 🎯 | [Infer: draft the answers, then ask once](smarter/infer.md) `@infer` | D3 | D3 | ✓ | [@decided](phase-2/decided.md), [@chat-answers](build-truth/chat-answers.md) | @adopt, @upkeep, @decision-round, @overseer | 0 |
 | ⬇️ | [The overseer (experimental): docs kept up after every commit](smarter/overseer.md) `@overseer` | D1 | D4 | · | [@core](portable/core.md), [@upkeep](phase-2/upkeep.md), [@infer](smarter/infer.md), [@decision-round](smarter/decision-round.md), [@drift-both](phase-2/drift-both.md) | — | 0 |
-| 🎯 | [The engine](shared/engine.md) `@engine` · parts: [Anaxi nudges](../../NUDGES.md), [3. Parsing](../../tools/SPEC.md#3-parsing), [4. Structural rules](../../tools/SPEC.md#4-structural-rules), [5. JSON output](../../tools/SPEC.md#5-json-output), [8.1 Reading an item](../../tools/SPEC.md#81-reading-an-item) | D3 | D3 | ✓ | [@format](shared/format.md), [@method](shared/method.md), [@questions](shared/questions.md) | @build-state, @code-roots, @system-view, @built, @check, @code-map, @mcp, @outline, @reader, @related, @onboard, @cross-repo, @drift-both, @stages, @time-machine, @version-pin | 0 |
+| 🎯 | [The engine](shared/engine.md) `@engine` · parts: [Anaxi nudges](../../NUDGES.md), [3. Parsing](../../tools/SPEC.md#3-parsing), [4. Structural rules](../../tools/SPEC.md#4-structural-rules), [5. JSON output](../../tools/SPEC.md#5-json-output), [8.1 Reading an item](../../tools/SPEC.md#81-reading-an-item) | D3 | D3 | ✓ | [@format](shared/format.md), [@method](shared/method.md), [@questions](shared/questions.md) | @build-state, @code-roots, @system-view, @built, @check, @code-map, @mcp, @outline, @reader, @related, @onboard, @cross-repo, @drift-both, @stages, @time-machine, @upgrade, @version-pin | 0 |
 | 🎯 | [The markup](shared/format.md) `@format` · parts: [Anaxi format: marking up ordinary markdown](../../FORMAT.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @as-built, @built, @decided, @engine | 0 |
 | 🎯 | [The method](shared/method.md) `@method` · parts: [Anaxi method](../../METHOD.md) | D3 | D3 | ✓ | — | @skill, @project-kinds, @engine, @format, @questions | 0 |
 | 🎯 | [The questions](shared/questions.md) `@questions` · parts: [Anaxi questions and principles](../../QUESTIONS.md) | D3 | D3 | ✓ | [@method](shared/method.md) | @skill, @decided, @engine | 0 |
@@ -60,6 +61,7 @@
 
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
+- ▤ **Setting up a machine in one command** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D1 → D4. Questions for D2: D2.shape, D2.decisions
 
 ## Later

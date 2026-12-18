@@ -7,13 +7,13 @@ import { parseFile, SECTION_NAMES, slug, sectionByName } from './parse.mjs';
 import { questionSet, questionsFor } from './questions.mjs';
 import { blocks } from './read.mjs';
 import { readPlans, itemProgress, planNudges, buildOf, bookkeeping, bookkeepingCommit } from './plan.mjs';
-import { VERSION, satisfies } from './version.mjs';
+import { VERSION, satisfies, pinFor, pinned } from './version.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 import { walks } from './read.mjs'; // the same
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
-const ORDER = ['N39', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
+const ORDER = ['N39', 'N43', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
   'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42'];
 
 /**
@@ -343,6 +343,8 @@ function nudges(model) {
     const ok = satisfies(VERSION, cfg.anaxi);
     if (!ok) add('N39', 'warn', null, ok === null ? `anaxi.json's "anaxi": "${cfg.anaxi}" isn't a version range Anaxi reads: use ">=X.Y" or an exact "X.Y.Z"`
       : `this project expects Anaxi ${cfg.anaxi}, and this is ${VERSION}: update it (/plugin marketplace update anaxi, then restart Claude Code; or replace tools/anaxi)`, { range: cfg.anaxi, version: VERSION });
+    const at = pinned(cfg.anaxi); // @upgrade: a newer Anaxi than the project was brought up to
+    if (ok && at && pinFor() !== `>=${at}` && satisfies(VERSION, `>=${at}`)) add('N43', 'info', null, `this project is pinned to Anaxi >=${at} and this is ${VERSION}: anaxi upgrade lists what to do since, then anaxi upgrade --done`, { from: at, version: VERSION });
   }
   const un = unmapped(model); // @code-roots
   if (un.length) add('N33', cfg.code?.unmapped === 'block' ? 'block' : 'warn', null, `${un.length} file${un.length > 1 ? 's' : ''} under the code roots belong${un.length > 1 ? '' : 's'} to no item: ${un.slice(0, 3).join(', ')}${un.length > 3 ? ' …' : ''}; add them to the code: of the item they implement, or to code.ignore`, { files: un });

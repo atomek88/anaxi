@@ -28,5 +28,8 @@ export function satisfies(version, range) {
   return m[2].split('.').length === 3 && cmp(version, m[2]) === 0;
 }
 
+/** The X.Y a `>=X.Y[.Z]` pin brings the project up to (@upgrade); null for an exact pin or none. */
+export const pinned = (range) => String(range ?? '').trim().match(/^>=\s*(\d+\.\d+)/)?.[1] || null;
+
 /** The pin a new project gets: >= this major.minor. */
 export const pinFor = (v = VERSION) => `>=${v.split('.').slice(0, 2).join('.')}`;

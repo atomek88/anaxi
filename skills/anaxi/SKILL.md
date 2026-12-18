@@ -242,6 +242,15 @@ asking; it's routine. A fix that changes behaviour or decides something isn't ro
 proposal. Bring the person's list as one round (5.0), not a question at a time. To map a project's code into items,
 `/anaxi:adopt`.
 
+### 7.2 After Anaxi is updated (@upgrade)
+
+When the brief or status says N43 (the project is pinned to an older Anaxi), run `anaxi upgrade`. It lists, per
+release since the pin, what to do (`do:`), old marks with where they are in this project (`old:`), and what's
+optional; then the setup doctor finds. Do the `do:` and `old:` tasks as routine work (an old mark that needs judgment,
+like which part of a `built: partly` item is built, goes to the person as a proposal); mention the `optional:` ones in
+a line. Then `anaxi upgrade --done` writes the new pin; commit it with the changes. A project with no pin: ask which
+version it was set up with and pass `--from X.Y`.
+
 ### 8. Improve the questions
 
 - Item questions that keep recurring: suggest moving them to `anaxi-questions.md`. Edit it if the user agrees.

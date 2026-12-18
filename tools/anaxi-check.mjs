@@ -29,6 +29,7 @@
 //   anaxi-check tour      [--area TOPIC] [--json] [--brief]         the project for someone new to it (@onboard)
 //   anaxi-check where     "TEXT" [--json]                            the code and design that hold a piece of text (@code-map)
 //   anaxi-check why       @id [--json]                              why it's like this: its why, who decided what, its log (@decided)
+//   anaxi-check upgrade   [--from X.Y] [--done] [--json]             what to do since the project's Anaxi version, then the new pin (@upgrade)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -42,6 +43,7 @@ import { context, outline } from './lib/read.mjs';
 import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan.mjs';
 import { VERSION } from './lib/version.mjs';
 import { doctor } from './lib/doctor.mjs';
+import { upgrade, upgradeText, upgradeDone } from './lib/upgrade.mjs';
 import { suggestRoots } from './lib/roots.mjs';
 import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
@@ -181,6 +183,7 @@ switch (cmd) {
     }
     console.log(header());
     for (const n of model.nudges.filter((x) => x.code === 'N39')) console.log(yellow(`⚠️ ${n.message} (N39)`)); // @version-pin
+    for (const n of model.nudges.filter((x) => x.code === 'N43')) console.log(`⤴ ${n.message} (N43)`); // @upgrade
     console.log(stageLine(model));
     if (planLine(model)) console.log(planLine(model));
     if (flag('upkeep')) { // the session-start hook, near the top so it isn't cut (@decision-round, @upkeep): what's ready to settle, and the routine work
@@ -338,6 +341,20 @@ switch (cmd) {
     break;
   }
 
+  case 'upgrade': { // @upgrade: what each release since the project's pin asks of it, then --done writes the new pin
+    const from = opt('from');
+    if (from && !/^\d+\.\d+$/.test(from)) die('--from takes a version as X.Y, e.g. --from 0.14');
+    const u = upgrade(model, { from });
+    if (flag('done')) {
+      let d; try { d = upgradeDone(model, u); } catch (e) { die(e.message, e.code ?? 2); }
+      console.log(`${path.relative(process.cwd(), model.cfg.file) || 'anaxi.json'}: "anaxi": ${d.before ? `"${d.before}"` : '(none)'} → "${d.after}"`);
+      for (const p of d.still) console.log(`still old: ${p.code} on ${p.found.map((f) => f.item || 'the project').join(', ')}: they stay in nudges until fixed`);
+      break;
+    }
+    if (flag('json')) { json(u); break; }
+    console.log(upgradeText(u));
+    break;
+  }
   case 'doctor': { // @doctor: is Anaxi set up right here? Read-only; exit 1 when something is broken
     const checks = doctor(cfg, model);
     if (flag('json')) json({ format: 'anaxi/1', checks });
@@ -733,7 +750,7 @@ switch (cmd) {
     if (flag('json')) { json(t); break; }
     if (!flag('brief')) { console.log(tourText(t)); break; }
     // the session brief (@onboard): the orientation, then the status head and only the items that aren't built
-    const out = [header(), ...model.nudges.filter((x) => x.code === 'N39').map((n) => `⚠️ ${n.message} (N39)`), stageLine(model)];
+    const out = [header(), ...model.nudges.filter((x) => x.code === 'N39').map((n) => `⚠️ ${n.message} (N39)`), ...model.nudges.filter((x) => x.code === 'N43').map((n) => `⤴ ${n.message} (N43)`), stageLine(model)];
     if (planLine(model)) out.push(planLine(model));
     const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
     if (ready) out.push(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);

@@ -1,10 +1,20 @@
 # Anaxi changelog
 
 How the method changes, and why. One line per change to the ladder, the question bank, nudges or profiles.
-Newest first. Format: `date · area · change · why`.
+Newest first. Format: `date · area · change · why`. Each release opens with **For your project**: what a project
+using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
+and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
 ## Unreleased
 
+### For your project
+- do: `anaxi upgrade` lists, from now on, what each release since the project's pin asks of it; `anaxi upgrade --done` then writes the new pin
+- old: an `anaxi.json` above the git repo's root no longer applies to the repo: move it into the repo, or into its design folder
+- old: @-references to a superseded item point at its successor (N18)
+
+### Changes
+
+- 2026-12-18 · tools · `anaxi upgrade [--from X.Y] [--done]` (@upgrade): for each release since the project's pin, what to do, the old marks with where they are in the project, what's optional, then doctor's setup lines; `--done` writes the new pin. N43 (info) when the project is pinned to an older Anaxi, at the head of status and the brief. Each release here opens with a For your project list (0.14 to 0.16 written back) · old docs kept working, so nothing ever moved a project off old marks, and the changelog spoke to Anaxi's makers, not its users
 - 2026-12-18 · design · @reverify is superseded by @drift-both: its bounded bundle for whoever checks drift is `verify @id --bundle`; @hub and @overseer use @drift-both · re-verify was a second name for verify (called code smell 2026-12-03)
 - 2026-12-18 · tools · `anaxi.json` is looked for no higher than the git repo's root (outside a repo, below the home folder) · a stray anaxi.json in a parent folder made every repo under it an Anaxi project
 - 2026-12-18 · setup · `setup-machine.sh` never fetches or pulls a repo without `anaxi.json`, `--pull` included; such repos are counted in one line that says `anaxi init` makes one an Anaxi project · `--pull` pulled any clean repo that was behind
@@ -33,8 +43,15 @@ Newest first. Format: `date · area · change · why`.
 
 Any agent, any machine. Anaxi installs on its own (`npm i -g anaxi`), works the same in Claude Code, Codex and
 OpenCode, and sets a machine up with one line. The gate warns and never refuses an agent; the pre-commit hook is the
-only hard stop, where a project asks for it. Upgrading: update the plugin as usual; for Codex or OpenCode, `npm i -g
-anaxi`, then `anaxi init --agent codex,opencode` in the project and commit what it writes.
+only hard stop, where a project asks for it.
+
+### For your project
+- do: update the plugin as usual (`/plugin marketplace update anaxi`); on a machine with Codex or OpenCode, `npm i -g anaxi`, then `anaxi init --agent codex,opencode` in the project, and commit what it writes
+- old: `built: partly` → split the item: the built part one item with `built: yes`, the rest another with `built: no` and what it waits on (N40)
+- optional: `"gate": { "commit": "block" }` in `anaxi.json` makes the pre-commit hook the one hard stop; the agent's gate only warns now
+- optional: `tools/setup-machine.sh` sets up another machine and checks the projects on it
+
+### Changes
 
 - 2026-12-04 · gate · the agent's hook warns and never refuses, in every agent (@hard-gate): an edit that goes ahead of the design runs, and the agent is told, once per session for those items, what's missing and to bring the design up to date in the same change; the same for a person's decisions and for `anaxi decide` · an agent that can't work around a held file stops being useful, and agents that can't block would behave differently. A hard stop stays available at commit (`gate.commit: block`)
 - 2026-12-04 · agents · Codex and OpenCode (@adapters): `anaxi init --agent codex|opencode|claude` writes each agent's hooks, MCP server, skill (`.agents/skills/anaxi`) and an `AGENTS.md` section, merging into existing files; `anaxi guard edit|bash|brief --agent …` is the one set of rules every agent's hook calls (Claude Code's hooks too); `doctor` has a line per agent; the pre-commit hook also finds the npm package · the same project was kept up in one agent and drifted in another
@@ -50,6 +67,12 @@ anaxi`, then `anaxi init --agent codex,opencode` in the project and commit what 
 
 Fewer questions, decisions where they matter. Most answers are already in the code, the stack or the chat; the agent
 drafts them, and the person answers once.
+
+### For your project
+- optional: `"project": ["@stack"]` in `anaxi.json` names the items every item's decisions inherit from
+- optional: `/anaxi:adopt` maps code that no item covers yet (`anaxi-check coverage` lists it)
+
+### Changes
 
 - plugin · `anaxi-check infer @id` (@infer): an item's open questions, the project's decisions and the evidence (its
   code, tests, README) in one bundle; the skill drafts a proposal on every question and shows the person one scenario
@@ -69,6 +92,13 @@ drafts them, and the person answers once.
 
 Anaxi on many projects and machines (a laptop, a Mac mini, repos kept on a NAS), and what Carpe Diem's 0.13 migration
 found. Nothing new blocks.
+
+### For your project
+- do: add `"anaxi": ">=0.14"` to `anaxi.json`, so an older copy of Anaxi says it's old (new projects get it from init)
+- optional: `anaxi-check roots --write` sets `code.roots` from git's files, if the project has none
+- optional: run `/anaxi:doctor` once on each machine that works on the project
+
+### Changes
 
 - plugin · `anaxi-check doctor` and `/anaxi:doctor` (@doctor): Node, every copy of Anaxi the hook or CI could use and
   its version, the project's pin, settings, the hook, code roots, speed and the disk, each `!` or ✗ with its fix;
