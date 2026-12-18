@@ -59,11 +59,21 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 - [x] **One command per machine** (@setup-machine): installs the core and the plugin, checks every project, and pulls
   with `--pull`.
 
-## Next · 0.17
+## 0.17 · 2026-12-18
 
 - [x] **Onboarding: a tour for a new engineer or agent** (@onboard, built 2026-12-14): `anaxi tour`, `anaxi_tour`,
   Start here in the reader, and a session brief that orients first; all generated from the design. On this repo a
   fresh agent reached the same answers in about half the calls (the check is on the item).
+- [x] **Answers in one call**: `anaxi why @id` (who decided what, in their words), `anaxi where "TEXT"` (the file and
+  the design that hold a message), `anaxi_batch` (several read-only tools at once).
+- [x] **The System page at topic level** (@system-view): one box per topic past 12 items, only strong links, and
+  three walk-throughs of Anaxi itself.
+- [x] **Upgrading a project** (@upgrade): a For your project list per release, and `anaxi upgrade` to walk through it.
+- [x] **Anaxi only where `anaxi init` put it**: `anaxi.json` is found no higher than the repo root; setup-machine
+  never touches a repo without one.
+
+## Next · 0.18
+
 - [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
   that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
   (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a

@@ -5,7 +5,11 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.17 · 2026-12-18
+
+Getting to know a project, and keeping one up to date. A tour and a session brief that orient a new engineer or
+agent; `why`, `where` and `anaxi_batch` answer in one call what took a pass through the docs; the System page reads
+at topic level; and `anaxi upgrade` walks a project through what each release asks of it.
 
 ### For your project
 - do: `anaxi upgrade` lists, from now on, what each release since the project's pin asks of it; `anaxi upgrade --done` then writes the new pin
