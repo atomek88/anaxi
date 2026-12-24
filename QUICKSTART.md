@@ -52,7 +52,8 @@ curl -fsSL https://raw.githubusercontent.com/atomek88/anaxi/main/tools/setup-mac
 ```
 
 It needs Node 18+ and git, installs the npm package and (where Claude Code is) the plugin, and prints one line per
-repo: `✓ doctor ok`, `! … to fix`, `· no anaxi.json`, `↓ 3 behind`. `--dry-run` changes nothing; `--dev` links a clone
+Anaxi project: `✓ doctor ok`, `! … to fix`, `↓ 3 behind`. Repos without `anaxi.json` are counted and left alone:
+only `anaxi init` in a folder makes it an Anaxi project. `--dry-run` changes nothing; `--dev` links a clone
 of Anaxi instead, for the machine Anaxi is developed on. What it does, step by step:
 1. Install the plugin with the two commands above. It's a released copy that changes only when you update it:
    `claude plugin marketplace update anaxi && claude plugin update anaxi@anaxi`, then restart Claude Code. Link your
@@ -95,7 +96,11 @@ of Anaxi instead, for the machine Anaxi is developed on. What it does, step by s
    init prints the command that installs it. It warns; `"gate": { "commit": "block" }` in `anaxi.json` makes it stop
    the commit.
 4. Updating: `npm i -g anaxi@latest`, and `claude plugin marketplace update anaxi && claude plugin update
-   anaxi@anaxi`, then restart. Or run the curl line again. Projects need nothing.
+   anaxi@anaxi`, then restart. Or run the curl line again. Nothing updates on its own: the plugin's marketplace
+   isn't Anthropic's, so Claude Code doesn't auto-update it unless you turn that on for it in `/plugin`.
+   Then, in each project, `anaxi upgrade` lists what each release since the project's pin asks of it (steps, old
+   marks and where they are, what's optional); do them (or let the agent: the session brief says N43 when a project
+   is behind), then `anaxi upgrade --done` writes the new pin. Commit both.
 
 **Codex, OpenCode, or no agent:** install the npm package, then set up the project and the agents you use.
 
