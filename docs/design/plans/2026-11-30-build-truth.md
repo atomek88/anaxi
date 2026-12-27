@@ -32,7 +32,7 @@ depend on them.
 
 ## Slice 1 · @build-state Build state from the plan: state, verify, close · ③
 
-> files: `tools/lib/plan.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `skills/plan/SKILL.md`, `skills/plan/PLAN.md` · design: ../build-truth/build-state.md (D3)
+> files: `tools/lib/plan.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `skills/plan/SKILL.md`, `skills/plan/PLAN.md` · design: ../progress/build-state.md (D3)
 
 - [x] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
 - [x] Write test: a fixture plan, one item over two slices: ticking slice 1's work tasks gives `build: { slices: 2, done: 1, verified: 0, started: true }` and status `▤ 1/2 slices, 0 verified`
@@ -52,7 +52,7 @@ depend on them.
 
 ## Slice 2 · @build-state Build state from the plan: drift and reminders · ③
 
-> files: `tools/lib/plan.mjs`, `tools/anaxi-check.mjs`, `hooks/after-edit.mjs`, `hooks/stop.mjs`, `hooks/hooks.json`, `NUDGES.md` · design: ../build-truth/build-state.md (D3)
+> files: `tools/lib/plan.mjs`, `tools/anaxi-check.mjs`, `hooks/after-edit.mjs`, `hooks/stop.mjs`, `hooks/hooks.json`, `NUDGES.md` · design: ../progress/build-state.md (D3)
 
 - [x] Contain the blast radius: every new message is context or a nudge, never a denial; the Stop hook is off unless `hooks.stop: true`; nudges can be turned off per code (`nudges.off`)
 - [x] Write test: the after-edit hook on the plan file says "verify @x" once when slice 1 becomes done, and not again in the same session
@@ -68,7 +68,7 @@ depend on them.
 
 ## Slice 3 · @code-roots Code roots: every source file has an owner · ③
 
-> files: `tools/lib/engine.mjs`, `tools/lib/config.mjs`, `hooks/after-edit.mjs`, `hooks/before-bash.mjs`, `tools/anaxi-check.mjs`, `tools/anaxi-mcp.mjs` · design: ../build-truth/code-roots.md (D3)
+> files: `tools/lib/engine.mjs`, `tools/lib/config.mjs`, `hooks/after-edit.mjs`, `hooks/before-bash.mjs`, `tools/anaxi-check.mjs`, `tools/anaxi-mcp.mjs` · design: ../agents/code-roots.md (D3)
 
 - [x] Write test: with `code.roots: ["src/"]`, a new `src/y/new.ts` is listed by `unmapped()` and raises one N33 with the count; with no roots, nothing
 - [x] Write test: `code.ignore` and git-ignored files are left out
@@ -85,7 +85,7 @@ depend on them.
 
 ## Slice 4 · @chat-answers Answers given in the chat · ③
 
-> files: `tools/lib/decisions.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `hooks/before-edit.mjs` · design: ../build-truth/chat-answers.md (D3)
+> files: `tools/lib/decisions.mjs`, `tools/lib/engine.mjs`, `tools/anaxi-check.mjs`, `hooks/before-edit.mjs` · design: ../decisions/chat-answers.md (D3)
 
 Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on one question.
 - [x] Write test: the edit hook allows an agent adding `→ answered in chat: …` to a person's question on a held item, box unchecked
@@ -101,7 +101,7 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 ## Slice 5 · @as-built As built: notes where the build left the design · ③
 
-> files: `tools/lib/parse.mjs`, `tools/lib/engine.mjs`, `skills/plan/SKILL.md`, `skills/anaxi/SKILL.md`, `FORMAT.md` · design: ../build-truth/as-built.md (D3)
+> files: `tools/lib/parse.mjs`, `tools/lib/engine.mjs`, `skills/plan/SKILL.md`, `skills/anaxi/SKILL.md`, `FORMAT.md` · design: ../living-docs/as-built.md (D3)
 
 - [x] Build against @build-state's contract (D3), not its internals
 - [x] Write test: a note under `## As built` leaves the item's depth, its questions and N31 unchanged
@@ -116,7 +116,7 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 ## Slice 6 · @shared-hook A pre-commit hook every clone shares · ③
 
-> files: `tools/anaxi-init.sh`, `tools/hooks/pre-commit`, `tools/anaxi-check.mjs`, `tools/lib/config.mjs`, `QUICKSTART.md` · design: ../build-truth/shared-hook.md (D3)
+> files: `tools/anaxi-init.sh`, `tools/hooks/pre-commit`, `tools/anaxi-check.mjs`, `tools/lib/config.mjs`, `QUICKSTART.md` · design: ../enforcement/shared-hook.md (D3)
 
 - [x] Build against @code-roots's contract (D3), not its internals
 - [x] Build against @build-state's contract (D3), not its internals
@@ -133,7 +133,7 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 ## Slice 7 · @reader-visuals The reader: a build card, and diagrams in the docs · ②
 
-> files: `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/diagrams.js`, `tools/watch/vendor`, `tools/anaxi-watch.mjs` · design: ../build-truth/reader-visuals.md (D3)
+> files: `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/diagrams.js`, `tools/watch/vendor`, `tools/anaxi-watch.mjs` · design: ../ui/reader-visuals.md (D3)
 
 - [x] Build against @build-state's contract (D3), not its internals
 - [x] Build against @as-built's contract (D3), not its internals
@@ -149,7 +149,7 @@ Already built (8ac33c7): `chatAnswer()`, `answerLine()` and `decide --accept` on
 
 ## Slice 8 · @system-view The system view: how the parts work together · ③
 
-> files: `tools/watch/system.js`, `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/index.html`, `tools/anaxi-watch.mjs` · design: ../build-truth/system-view.md (D3)
+> files: `tools/watch/system.js`, `tools/watch/app.js`, `tools/watch/app.css`, `tools/watch/index.html`, `tools/anaxi-watch.mjs` · design: ../ui/system-view.md (D3)
 
 - [x] Spike first, time-boxed (an hour): light up the n-th message of a drawn Mermaid sequence diagram and the n-th edge of a flowchart from its index; if Mermaid's SVG can't be matched reliably, that's a finding for @system-view, before anything else here
 - [x] Build against @reader-visuals's contract (D3), not its internals

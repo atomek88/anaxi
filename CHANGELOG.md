@@ -8,11 +8,14 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 ## Unreleased
 
 ### For your project
+- optional: lay your design folder out however suits it, e.g. one folder per topic; moving files no longer shows items as drifting
 - optional: `"other": false` in `anaxi.json` keeps `where`, `outline` and the tour to the design; `"other": { "ignore": ["vendor/**"] }` leaves some docs out
 - optional: N44 (info) points at contracts written twice in the design; keep each in its reference doc and link it as a part
 
 ### Changes
 
+- 2026-12-27 · engine · moving a design file isn't a design change: a pure rename (git's R100), staged or committed, raises no drift, and a file's history follows it across the move · laying Anaxi's design out by topic made 32 built items read as drifting
+- 2026-12-27 · design · Anaxi's own design is laid out one folder per topic (the item's first `about:`, the tour's groups) instead of by the release that designed it; `archive/` holds @reverify · the folders mapped our history, not the system
 - 2026-12-27 · tools · the project's other docs (@other-docs): `where` lists the markdown outside the design that holds a text, `outline FILE` outlines one, the tour lists them; always marked "not part of the design: Anaxi reads it to point you there, and doesn't keep it up to date" · a project's README, guides and ADRs explain the system too, and Anaxi never pointed there
 - 2026-12-27 · nudges · N44 (info, @one-place): an item's contract (D3+) says again what a reference doc the design owns says, paragraph against paragraph; keep it once and link it. Never compares the other docs. Ten of this repo's thirteen are fixed: the exact nudge messages moved to NUDGES.md, command details to SPEC, and the items link them · `anaxi upgrade` went into six places, three saying the same thing
 - 2026-12-27 · tools · `anaxi cost [--last N]` (@change-cost): per change, files and lines in the design, other docs and code, how many code changes also changed the design, newer half against older; a line in the tour (`## Keeping it up`) · nothing measured whether Anaxi saves upkeep or adds it

@@ -9,6 +9,7 @@
   ],
   "shared": "shared",
   "index": "INDEX.md",
+  "archive": "archive",
   "code": {
     "roots": [
       "../../tools",

@@ -1050,5 +1050,24 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(!JSON.parse(oc('where', 'outbox table', '--json')).other.length, 'other docs: "other": false turns them off');
   fs.rmSync(od, { recursive: true }); }
 
+{ // moving a design file isn't designing (@engine): a pure rename, staged or committed, raises no drift
+  const mr = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-mv-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: mr, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  g('init', '-q'); fs.mkdirSync(path.join(mr, 'old')); fs.mkdirSync(path.join(mr, 'src'));
+  fs.writeFileSync(path.join(mr, 'anaxi.json'), '{ "docs": ["**/*.md"] }\n');
+  fs.writeFileSync(path.join(mr, 'old', 'a.md'), `---\nanaxi: "@a"\ndepth: D1\nrisk: 0·0·0·0\nbuilt: yes (2000-01-01)\ncode: [../src/a.ts]\n---\n# A\n**Why.** ${ten}\n**What.** ${ten}\n`);
+  fs.writeFileSync(path.join(mr, 'src', 'a.ts'), 'x\n');
+  g('add', '-A'); g('commit', '-qm', 'one', '--date', '2000-01-01T00:00:00');
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--amend', '--no-edit', '--date', '2000-01-01T00:00:00'], { cwd: mr, env: { ...process.env, GIT_COMMITTER_DATE: '2000-01-01T00:00:00' }, stdio: 'ignore' });
+  const drift = () => evaluate(loadConfig(mr)).nudges.some((n) => n.code === 'N23');
+  ok(!drift(), 'move: no drift before the move');
+  fs.mkdirSync(path.join(mr, 'new')); g('mv', 'old/a.md', 'new/a.md');
+  ok(!drift(), 'move: a staged rename is not a design change');
+  g('commit', '-qm', 'move');
+  ok(!drift(), 'move: a committed rename is not a design change');
+  fs.appendFileSync(path.join(mr, 'new', 'a.md'), '\nA real change.\n'); g('commit', '-qam', 'edit');
+  ok(drift(), 'move: an edit after the move still is');
+  fs.rmSync(mr, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

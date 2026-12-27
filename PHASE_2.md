@@ -32,19 +32,19 @@ the source of truth. Phase 1's record and the smaller follow-ups are in [ROADMAP
 
 | Item | What | Focus |
 |---|---|---|
-| [@drift-both](docs/design/phase-2/drift-both.md) | drift in both directions, opt-in: the code moving on without the design is flagged too (N26) | next |
-| [@gate-everywhere](docs/design/phase-2/gate-everywhere.md) | the gate at commit, for every tool and person | now |
-| [@decided](docs/design/phase-2/decided.md) | questions say who decides; an agent can't tick a person's decision | now |
-| [@stages](docs/design/phase-2/stages.md) | a derived lifecycle stage per item, a board, the design runway | now |
-| [@time-machine](docs/design/phase-2/time-machine.md) | the project as of any date; what changed since; timelines and burn-up | next |
-| [@plan](docs/design/phase-2/plan.md) | build plans beside the design: the order, slices, tasks and gate breakpoints, ticked as the code lands | built (0.12) |
-| [@progress](docs/design/phase-2/progress.md) | acceptance criteria with evidence in the docs; the work in a plan (or a tracker) | next |
-| [@reverify](docs/design/phase-2/reverify.md) | one bounded call that settles drift, or leaves proposals | next |
-| [@adopt](docs/design/phase-2/adopt.md) | an agent maps a project's code, tests and tracker into its docs, as proposals | next |
-| [@decide-reader](docs/design/phase-2/decide-reader.md) | the reader can answer a decision, and nothing else | next |
-| [@project-kinds](docs/design/phase-2/project-kinds.md) | kinds of project and stages of a project's life; work that isn't software | later |
-| [@cross-repo](docs/design/phase-2/cross-repo.md) | uses across repos, and a portfolio | later |
-| [@hub](docs/design/phase-2/hub.md) | the loop from building back to design, and the ideas it holds | later |
+| [@drift-both](docs/design/living-docs/drift-both.md) | drift in both directions, opt-in: the code moving on without the design is flagged too (N26) | next |
+| [@gate-everywhere](docs/design/enforcement/gate-everywhere.md) | the gate at commit, for every tool and person | now |
+| [@decided](docs/design/decisions/decided.md) | questions say who decides; an agent can't tick a person's decision | now |
+| [@stages](docs/design/visibility/stages.md) | a derived lifecycle stage per item, a board, the design runway | now |
+| [@time-machine](docs/design/history/time-machine.md) | the project as of any date; what changed since; timelines and burn-up | next |
+| [@plan](docs/design/progress/plan.md) | build plans beside the design: the order, slices, tasks and gate breakpoints, ticked as the code lands | built (0.12) |
+| [@progress](docs/design/progress/progress.md) | acceptance criteria with evidence in the docs; the work in a plan (or a tracker) | next |
+| [@reverify](docs/design/archive/reverify.md) | one bounded call that settles drift, or leaves proposals | next |
+| [@adopt](docs/design/agents/adopt.md) | an agent maps a project's code, tests and tracker into its docs, as proposals | next |
+| [@decide-reader](docs/design/decisions/decide-reader.md) | the reader can answer a decision, and nothing else | next |
+| [@project-kinds](docs/design/kinds/project-kinds.md) | kinds of project and stages of a project's life; work that isn't software | later |
+| [@cross-repo](docs/design/scale/cross-repo.md) | uses across repos, and a portfolio | later |
+| [@hub](docs/design/living-docs/hub.md) | the loop from building back to design, and the ideas it holds | later |
 
 ## Built (0.13, 2026-12-01): docs that stay true during the build
 
@@ -55,13 +55,13 @@ are in [docs/design/build-truth/](docs/design/build-truth/). Nothing in them blo
 
 | Item | What |
 |---|---|
-| [@build-state](docs/design/build-truth/build-state.md) | the plan is the build state: derived, a verify task per slice, a reminder when a slice lands, `plan close` writes `built: yes`; N31 ignores bookkeeping, `plan reread` |
-| [@as-built](docs/design/build-truth/as-built.md) | an `## As built` section on the item, for where the build left the design; never overrides a person's decision |
-| [@code-roots](docs/design/build-truth/code-roots.md) | every file under a source root has an owner (N33); a moved folder names the items to update |
-| [@chat-answers](docs/design/build-truth/chat-answers.md) | answers given in the chat, recorded by the person with one command (N37) |
-| [@shared-hook](docs/design/build-truth/shared-hook.md) | the pre-commit hook versioned and shared by every clone, with the truth checks; warn by default |
-| [@reader-visuals](docs/design/build-truth/reader-visuals.md) | a build card on each item, and mermaid diagrams drawn in the reader, with an enlarge view |
-| [@system-view](docs/design/build-truth/system-view.md) | how the parts work together: items in topic zones, and walk-throughs that play step by step |
+| [@build-state](docs/design/progress/build-state.md) | the plan is the build state: derived, a verify task per slice, a reminder when a slice lands, `plan close` writes `built: yes`; N31 ignores bookkeeping, `plan reread` |
+| [@as-built](docs/design/living-docs/as-built.md) | an `## As built` section on the item, for where the build left the design; never overrides a person's decision |
+| [@code-roots](docs/design/agents/code-roots.md) | every file under a source root has an owner (N33); a moved folder names the items to update |
+| [@chat-answers](docs/design/decisions/chat-answers.md) | answers given in the chat, recorded by the person with one command (N37) |
+| [@shared-hook](docs/design/enforcement/shared-hook.md) | the pre-commit hook versioned and shared by every clone, with the truth checks; warn by default |
+| [@reader-visuals](docs/design/ui/reader-visuals.md) | a build card on each item, and mermaid diagrams drawn in the reader, with an enlarge view |
+| [@system-view](docs/design/ui/system-view.md) | how the parts work together: items in topic zones, and walk-throughs that play step by step |
 
 ## Built (0.12, 2026-11-12)
 

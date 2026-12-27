@@ -8,6 +8,7 @@ focus: now
 built: no
 code: [../../../tools/lib/reverify.mjs]
 superseded-by: "@drift-both (its one idea, the bounded bundle for whoever checks, is verify @id --bundle in @drift-both; the routine part is @upkeep)"
+archived-from: "phase-2/reverify.md"
 ---
 # The re-verify loop
 

@@ -11,7 +11,7 @@ parts:
   - "../../../tools/SPEC.md#4-structural-rules (D3)"
   - "../../../tools/SPEC.md#5-json-output (D3)"
   - "../../../tools/SPEC.md#81-reading-an-item (D3)"
-built: yes (2026-12-18)
+built: yes (2026-12-27)
 code: [../../../tools/lib]
 ---
 # The engine
@@ -55,3 +55,7 @@ Contracts: [NUDGES.md](../../../NUDGES.md) and [tools/SPEC.md](../../../tools/SP
   repo below the home folder, so a stray `anaxi.json` higher up can't make every folder under it an Anaxi project. A
   folder becomes one only by `anaxi init` in it. Said: "Make sure this doesnt just assign every
   directory/subdirectory anaxi. We should easily choose when to enable anaxi in a directory."
+- 2026-12-27 (in chat, Tomasz Michalik): moving a design file isn't designing. The git clock reads a pure rename
+  (R100, staged or committed) as no change, and follows a file's history across it, so the design folder can be laid
+  out by topic without every moved item showing as drifting. Said: "yes review and confirm the best design choice for
+  evolving" (the move to one folder per topic).

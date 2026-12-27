@@ -555,14 +555,37 @@ function gitClock(cfg) {
   const changed = () => {
     if (!dirty) {
       dirty = new Map();
+      // a file only moved (staged as a rename, content the same, R100) hasn't changed: moving the docs isn't designing
+      const moved = new Set();
+      try { const d = run(['diff', '--cached', '-M', '--name-status', '-z']).split('\0'); for (let i = 0; i < d.length; i++) if (/^R/.test(d[i])) { if (d[i] === 'R100') moved.add(d[i + 2]); i += 2; } } catch {}
       const f = run(['status', '--porcelain=v1', '-z', '--untracked-files=all']).split('\0');
-      for (let i = 0; i < f.length; i++) if (f[i]) { dirty.set(f[i].slice(3), f[i].slice(0, 2)); if (/^[RC]/.test(f[i])) dirty.set(f[++i], 'R '); }
+      for (let i = 0; i < f.length; i++) {
+        if (!f[i]) continue;
+        const st = f[i].slice(0, 2), name = f[i].slice(3);
+        if (/^[RC]/.test(st)) i++; // the old name follows
+        if (st === 'R ' && moved.has(name)) continue;
+        dirty.set(name, st);
+      }
     }
     return dirty;
   };
   const DEPTH = 3000;
-  const commits = () => (history ||= run(['log', '-n', String(DEPTH), '--format=%x01%ct', '--name-only', '--no-renames', '--cc'])
-    .split('\x01').filter(Boolean).map((c) => { const [t, ...fs] = c.split('\n'); return { t: Number(t), files: fs.filter(Boolean) }; }));
+  // each commit's files under their current names: a pure rename (R100) isn't a change, and the commits before it
+  // count for the file where it is now
+  const commits = () => {
+    if (history) return history;
+    const now = new Map(); // an old name → the file's name today
+    history = run(['log', '-n', String(DEPTH), '--format=%x01%ct', '--name-status', '-M', '--cc']).split('\x01').filter(Boolean).map((c) => {
+      const [t, ...ls] = c.split('\n'), files = [];
+      for (const l of ls.filter(Boolean)) {
+        const [st, a, b] = l.split('\t');
+        if (/^R/.test(st) && b) { const cur = now.get(b) || b; now.set(a, cur); if (st !== 'R100') files.push(cur); }
+        else if (a) files.push(now.get(a) || a);
+      }
+      return { t: Number(t), files };
+    });
+    return history;
+  };
   const matcher = (p) => { // git's pathspecs: plain (a file, a folder, or * across folders) or :(glob) (* within one, ** across)
     const glob = p.startsWith(':(glob)'), r = toRepo(glob ? p.slice(7) : p);
     if (/[*?[]/.test(r)) {
