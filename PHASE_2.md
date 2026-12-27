@@ -36,14 +36,14 @@ the source of truth. Phase 1's record and the smaller follow-ups are in [ROADMAP
 | [@gate-everywhere](docs/design/enforcement/gate-everywhere.md) | the gate at commit, for every tool and person | now |
 | [@decided](docs/design/decisions/decided.md) | questions say who decides; an agent can't tick a person's decision | now |
 | [@stages](docs/design/visibility/stages.md) | a derived lifecycle stage per item, a board, the design runway | now |
-| [@time-machine](docs/design/history/time-machine.md) | the project as of any date; what changed since; timelines and burn-up | next |
+| [@time-machine](docs/design/living-docs/time-machine.md) | the project as of any date; what changed since; timelines and burn-up | next |
 | [@plan](docs/design/progress/plan.md) | build plans beside the design: the order, slices, tasks and gate breakpoints, ticked as the code lands | built (0.12) |
 | [@progress](docs/design/progress/progress.md) | acceptance criteria with evidence in the docs; the work in a plan (or a tracker) | next |
 | [@reverify](docs/design/archive/reverify.md) | one bounded call that settles drift, or leaves proposals | next |
 | [@adopt](docs/design/agents/adopt.md) | an agent maps a project's code, tests and tracker into its docs, as proposals | next |
 | [@decide-reader](docs/design/decisions/decide-reader.md) | the reader can answer a decision, and nothing else | next |
-| [@project-kinds](docs/design/kinds/project-kinds.md) | kinds of project and stages of a project's life; work that isn't software | later |
-| [@cross-repo](docs/design/scale/cross-repo.md) | uses across repos, and a portfolio | later |
+| [@project-kinds](docs/design/visibility/project-kinds.md) | kinds of project and stages of a project's life; work that isn't software | later |
+| [@cross-repo](docs/design/portability/cross-repo.md) | uses across repos, and a portfolio | later |
 | [@hub](docs/design/living-docs/hub.md) | the loop from building back to design, and the ideas it holds | later |
 
 ## Built (0.13, 2026-12-01): docs that stay true during the build

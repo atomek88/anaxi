@@ -2,7 +2,7 @@
 anaxi: "@time-machine"
 depth: D2
 risk: 1·0·2·2
-about: [history]
+about: [living-docs, history]
 uses: ["@engine", "@drift-both", "@stages"]
 focus: next
 built: no

@@ -2,7 +2,7 @@
 anaxi: "@project-kinds"
 depth: D1
 risk: 2·1·2·2
-about: [kinds]
+about: [visibility, kinds]
 uses: ["@method", "@stages"]
 focus: later
 later: when the pilot and a second kind of project show which kinds and signals matter

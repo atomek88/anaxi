@@ -44,6 +44,15 @@ checker and the commands (`/anaxi:status`, `/anaxi:assess`, `/anaxi:gate`). Upda
 A project that already has Anaxi docs (an `anaxi.json` anywhere) keeps them: `/anaxi:init` only installs the hook,
 never rewrites one you edited, and suggests `code.roots` from the code it finds, which it writes when you agree.
 
+A project with its own docs (a README, API docs, ADRs, guides) keeps them as they are, and can stop at any step:
+1. **Alongside.** After init, `anaxi tour`, `anaxi where "TEXT"` and `anaxi outline FILE` already read those docs,
+   marked as not part of the design: Anaxi points to them and never edits or checks them.
+2. **Mark in place.** Put a tag line (`> depth: D2 …`) under the headings that describe a part of the system; nothing
+   moves.
+3. **Map the code.** `/anaxi:adopt` shows the code no item covers and drafts items for it, as proposals.
+4. **Link, don't copy.** Where a doc already is a contract (an API reference), make it the item's part (`parts:`)
+   instead of writing it again; N44 points at contracts written twice. `anaxi cost` shows what each change costs.
+
 **Every machine.** On each computer you work on (a laptop, a Mac mini, …), one line sets Anaxi up and checks the
 projects in a folder; run it again to update the machine (`--pull` also fast-forwards projects with no local changes):
 

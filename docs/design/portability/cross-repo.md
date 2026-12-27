@@ -2,7 +2,7 @@
 anaxi: "@cross-repo"
 depth: D1
 risk: 2·1·2·1
-about: [scale]
+about: [portability, scale]
 uses: ["@engine", "@hard-gate"]
 focus: later
 later: when a pilot product spans more than one repo

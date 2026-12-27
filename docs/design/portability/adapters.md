@@ -3,7 +3,7 @@ anaxi: "@adapters"
 depth: D3
 risk: 2·1·1·1
 about: [portability, agents]
-uses: ["@core", "@hard-gate", "@skill", "@mcp", "@shared-hook"]
+uses: ["@core", "@hard-gate", "@skill", "@mcp", "@shared-hook", "@decided"]
 focus: now
 built: no
 code: [../../../adapters/, ../../../tools/lib/guard.mjs, ../../../tools/lib/agents.mjs, ../../../hooks/before-edit.mjs, ../../../hooks/before-bash.mjs, ../../../hooks/session-start.mjs, ../../../tools/anaxi.mjs]
