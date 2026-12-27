@@ -34,17 +34,14 @@ said: "<words>"`. Single-question `decide` gets a warning: it carries no words. 
 (0.13 before release); changed the same day when the person said it defeats the tool (see the question below).
 
 **Contract.**
-*Syntax.* `- [ ] Dn · (decide: person) question → proposed: <answer> → answered in chat: <name> <YYYY-MM-DD>:
-"<words>"[ (to record)]`. Recorded: `- [x] … → decided: <name> <day> (in chat): <answer>; said: "<words>"`, where
-`<day>` is the chat answer's day.
+*Syntax.* As in [FORMAT.md §5](../../../FORMAT.md#5-item-questions); ` (to record)` may follow the words.
 *Commands.*
 - `anaxi-check decisions --pending [--json]`: the questions with a chat answer, each with its item, number, proposal
   and the words.
 - `anaxi-check decide --pending (--accept | --dry-run) [--as NAME]`: records every one of them, taking the proposal
   as the answer; prints each line before and after. The agent runs it (not with `--as`: the name is the repo's
   git user).
-*Nudge.* N37 (info): `<n> answer(s) given in the chat wait to be recorded: run anaxi-check decide --pending --accept
-(the agent may), then commit`.
+*Nudge.* N37, as in [NUDGES.md](../../../NUDGES.md#readiness-and-change).
 
 ## Open questions
 

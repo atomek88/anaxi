@@ -69,21 +69,16 @@ item. A slice without one (plans made before 0.13) counts as verified once it's 
 `built: yes` task per item in `## Finish`; it points at `plan close`.
 
 *Commands.*
-- `anaxi-check plan close <name> [--dry-run]`: for each item of the plan whose slices are all verified, sets
-  `built: yes (<today>)` (keeping `code:`); sets the plan's `status: done`; lists items left as they were, with why
-  (not verified, no slice), and each item's as-built notes since `made:`. Exit 0, 1 for an unknown plan.
+- `anaxi-check plan close <name> [--dry-run]`: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs).
 - `anaxi-check plan reread <name> [--note "…"]`: `made:` becomes the short HEAD sha; adds
   `- <today> · design re-read at <sha>: <note, or "open tasks still fit">` under `## Found on the way`. Exit 0, 1 for
   an unknown plan, 2 outside git.
 
-*JSON.* Items gain `build: { plan, slices, done, verified, started }` (absent without a plan). `plan --json` slices
-gain `{ work: { done, total }, verify }`, `verify` being true, false, or null for a slice without a verify task.
+*JSON.* [tools/SPEC.md §5](../../../tools/SPEC.md#5-json-output) (`build`, and `plans` with each slice's `work` and `verify`).
 
 *Messages.*
-- Reminder: `Anaxi: slice <n> of plan "<name>" is done. Next: verify @id. Read it (anaxi_context @id), compare it with
-  the code, then tick "✓ verify", or write what differs under "## As built" on the item.`
-- N38: `slice <n> of plan "<name>" is done, but not verified: compare the code with the design, then tick "✓ verify", or
-  write what differs under "## As built"`
+- N38: as in [NUDGES.md](../../../NUDGES.md#readiness-and-change). The reminder is N38's advice, opened with `Anaxi:
+  slice <n> of plan "<name>" is done. Next: verify @id. Read it (anaxi_context @id),` and closed with `on the item`.
 - N35: `slice <n> of plan "<name>" is done, but its gate "<text>" isn't ticked: run it, and tick it when it passes`
 - N31: `its design changed in <n> commit(s) since plan "<name>" was made (<sha>): re-read the plan's open tasks against
   it, then anaxi-check plan reread <name>`

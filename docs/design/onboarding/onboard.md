@@ -92,19 +92,8 @@ sequenceDiagram
 ```
 
 **Contract.**
-*Command.* `anaxi tour [--area TOPIC] [--json] [--brief] [--dir DIR]`; exit 0, or 2 for a topic no item has (the
-message lists the topics).
-*Data* (`--json`, `anaxi_tour` with `json: true`, `tour` in the reader's `/api/model`):
-`{ project: { name, about, from, stage, counts: { items, built, building, ready, designing, parked, drifting } },
-groups: [{ topic, shared, items: [{ id, title, line, state, file, rank }] }],
-walks: [{ title, file, line, steps, items }],
-code: { roots, files, covered, uncovered: [folder], outside: [folder], byGroup: { topic: [folder] } },
-develop: { item, heading, file, line, text } | null,
-caution: [{ kind: drifting|building|unbuilt|parked|decision, id, text }],
-missing: [walks|develop|coverage] }`.
-`state` is one of built, building, ready, designing, parked, drifting. `line` is the first sentence of the item's D1
-(else D0), at most 160 characters, as `anaxi outline` cuts it. `about` is at most 600 characters; `from` names its file.
-*Text.* The sections above, in order, with a heading each; a section with nothing to say is one line saying so.
+*Command, data and text.* `anaxi tour [--area TOPIC] [--json] [--brief] [--dir DIR]`: [tools/SPEC.md §8.1](../../../tools/SPEC.md#81-reading-an-item)
+(Tour).
 *Nudges.* N41 (info, once per project): five or more current items with `code:` and no walk-through. N42 (info, once
 per project): no shared item has a section headed (or a lead-in) Develop, Run, Test(s|ing), Setup or Getting started
 with something in it; an empty or `(placeholder)` one, as init writes, still counts as missing.

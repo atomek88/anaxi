@@ -170,7 +170,11 @@ The line it keeps: a proposal is never an answer. A why or a what is ticked only
 ### 5.1 Read before building
 
 To answer a question about an item, start with `anaxi_outline` (or `anaxi-check outline @id`): every section with
-its level, link, size and first sentence. Read only the section that answers it, and stop there. Before changing an
+its level, link, size and first sentence. Read only the section that answers it, and stop there. `where` and the
+tour also show the project's **other docs** (README, guides, ADRs: markdown that isn't design), and `outline FILE`
+outlines one. Learn from them, cite them, but they aren't the design: don't treat them as a contract, and don't update
+them as part of design work unless asked. On N44 (an item's contract restates a reference doc), keep the text in the
+reference doc and link it from the item (`parts:`). Before changing an
 item, `anaxi_related` says what else the change touches. To build, read an item through `anaxi_context` (MCP) or
 `anaxi-check context @id [--at Dn]`, not file by file: it returns the
 item to the depth needed plus each thing it uses, once each, at the level needed, and the gate, and it follows a

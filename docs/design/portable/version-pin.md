@@ -28,8 +28,7 @@ when the project's range isn't met; an unreadable range is N39 too, saying so.
 
 **Contract.**
 *Setting.* `"anaxi": ">=0.14"` at the top of `anaxi.json`.
-*Nudge.* N39 `warn`, project-level, first in order: `this project expects Anaxi <range>, and this is <version>:
-update it (/plugin marketplace update anaxi, then restart Claude Code; or replace tools/anaxi)`.
+*Nudge.* N39, first in order; its condition and message are in [NUDGES.md](../../../NUDGES.md#readiness-and-change).
 *Init.* Writes `"anaxi": ">=<major>.<minor>"` into a new `anaxi.json`; leaves an existing one alone.
 
 ## Open questions

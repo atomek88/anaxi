@@ -995,7 +995,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   const rs = releases('## Unreleased\n### For your project\n- do: skip me\n## 0.9 · d\nintro\n### For your project\n- do: one\n  wrapped\n- old: `x` (N40)\n- optional: two\n### Changes\n- do: not this\n## 0.8 · d\n- nothing\n');
   ok(rs.length === 2 && rs[0].version === '0.9' && rs[0].lines.length === 3 && rs[0].lines[0].text === 'one wrapped' && rs[0].lines[1].code === 'N40' && rs[0].lines[2].kind === 'optional' && !rs[1].lines.length, `upgrade: releases() reads each release's For your project list and nothing else (${JSON.stringify(rs)})`);
   const up = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-up-'));
-  const prev = `${VERSION.split('.')[0]}.${+VERSION.split('.')[1] - 1}`;
+  const prev = `${VERSION.split('.')[0]}.${Math.max(14, +VERSION.split('.')[1] - 2)}`; // two releases back, so 0.16's old partly is in range
   fs.writeFileSync(path.join(up, 'anaxi.json'), `{\n  "anaxi": ">=${prev}",\n  "docs": ["**/*.md"]\n}\n`);
   fs.writeFileSync(path.join(up, 'c.md'), `---\nanaxi: "@c"\ndepth: D0\nrisk: 0·0·0·0\nbuilt: partly\n---\n# C\n**Why.** ${ten}\n`);
   const ucli = (...a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a, '--dir', up], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `${e.stdout}${e.stderr}`; } };
@@ -1006,12 +1006,49 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   if (u.releases.some((r) => r.lines.some((l) => l.code === 'N40'))) ok(/- old: `built: partly`[^\n]*\n  found: @c \(c\.md:\d+\)/.test(t), `upgrade: an old mark is found where it is (${t})`);
   ok(/When done: anaxi upgrade --done/.test(t), 'upgrade: says how to finish');
   const d = ucli('upgrade', '--done');
-  ok(JSON.parse(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')).anaxi === `>=${VERSION.split('.').slice(0, 2).join('.')}` && /"docs"/.test(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')) && /still old: N40 on @c/.test(d), `upgrade --done: writes the running version's pin, only that key, and says what's still old (${d})`);
+  ok(JSON.parse(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')).anaxi === `>=${VERSION.split('.').slice(0, 2).join('.')}` && /"docs"/.test(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')) && (u.pending.some((x) => x.code === 'N40') ? /still old: N40 on @c/.test(d) : !/still old/.test(d)), `upgrade --done: writes the running version's pin, only that key, and says what's still old (${d})`);
   ok(!evaluate(loadConfig(up)).nudges.some((n) => n.code === 'N43') && /Up to date/.test(ucli('upgrade')), 'upgrade: after --done, no N43 and nothing to do');
   fs.writeFileSync(path.join(up, 'anaxi.json'), '{}');
   ucli('upgrade', '--done');
   ok(JSON.parse(fs.readFileSync(path.join(up, 'anaxi.json'), 'utf8')).anaxi, 'upgrade --done: adds the pin to an anaxi.json with none');
   fs.rmSync(up, { recursive: true }); }
+
+{ // other docs (@other-docs), one place per fact (N44, @one-place), the cost of a change (@change-cost)
+  const od = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-od-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: od, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(od, f)), { recursive: true }); fs.writeFileSync(path.join(od, f), t); };
+  g('init', '-q');
+  W('docs/design/anaxi.json', '{ "docs": ["**/*.md"], "code": { "roots": ["../../src"] } }\n');
+  const contract = 'The sync command writes every pending change to the server, retries three times with backoff, and records each failure in the outbox table with its error code and timestamp.';
+  W('REF.md', `# Reference\n\n## Sync\n\n${contract}\n`);
+  W('docs/design/sync.md', `---\nanaxi: "@sync"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes\ncode: [../../src/sync.ts]\nparts:\n  - "../../REF.md#sync (D3)"\n---\n# Sync\n\n**Why.** ${ten}\n\n**What.** ${ten}\n\n**Shape.** ${ten}\n\n**Contract.** ${contract}\n`);
+  W('docs/design/plain.md', `---\nanaxi: "@plain"\ndepth: D3\nrisk: 0·0·0·0\nparts:\n  - "../../REF.md#sync (D3)"\n---\n# Plain\n\n**Why.** ${ten}\n\n**What.** ${ten}\n\n**Shape.** ${ten}\n\n**Contract.** [REF.md](../../REF.md#sync).\n`);
+  W('README.md', `# Demo\n\nThe demo app syncs a phone's notes. The outbox table keeps every failure. ${contract}\n`);
+  W('guides/setup.md', '# Setting up\n\nRun make dev and open the app.\n\n## Troubleshooting\n\nIf the outbox table grows, check the network.\n');
+  W('vendor/lib/anaxi.json', '{}'); W('vendor/lib/notes.md', '# Theirs\n\nThe outbox table here is another project.\n');
+  W('node_modules/x/README.md', '# x\n\nThe outbox table.\n');
+  W('src/sync.ts', 'export const sync = 1;\n');
+  g('add', '-A'); g('commit', '-qm', 'one');
+  W('src/sync.ts', 'export const sync = 2;\n'); g('commit', '-qam', 'code only');
+  W('src/sync.ts', 'export const sync = 3;\n'); W('docs/design/sync.md', fs.readFileSync(path.join(od, 'docs/design/sync.md'), 'utf8') + '\nMore.\n'); g('commit', '-qam', 'code and design');
+  const dd = path.join(od, 'docs', 'design');
+  const oc = (...a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a, '--dir', dd], { cwd: od, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `${e.stdout}${e.stderr}`; } };
+  const wj = JSON.parse(oc('where', 'outbox table', '--json'));
+  const of = wj.other.map((h) => h.file);
+  ok(of.some((f) => f.endsWith('README.md')) && of.some((f) => f.endsWith('guides/setup.md')) && wj.other.find((h) => h.file.endsWith('setup.md')).section === 'Troubleshooting' && !of.some((f) => /vendor|node_modules|REF\.md|sync\.md/.test(f)), `other docs: where lists them with their section, never the design, another project or node_modules (${JSON.stringify(of)})`);
+  ok(/In other docs \(not part of the design: Anaxi reads it to point you there, and doesn't keep it up to date\):/.test(oc('where', 'outbox table')), 'other docs: where says they are not part of the design');
+  const ol = JSON.parse(oc('outline', 'guides/setup.md', '--json'));
+  ok(ol.other && ol.outline.map((e) => e.label).join() === 'Setting up,Troubleshooting' && /doesn't keep it up to date/.test(ol.note), `other docs: outline FILE outlines one, marked as not design (${JSON.stringify(ol)})`);
+  const tj = JSON.parse(oc('tour', '--json'));
+  ok(tj.others.some((d) => d.file === 'README.md' && d.title === 'Demo') && tj.others.some((d) => d.file === 'guides/setup.md') && /## Other docs/.test(oc('tour')), `other docs: the tour lists them (${JSON.stringify(tj.others)})`);
+  const n44 = evaluate(loadConfig(dd)).nudges.filter((n) => n.code === 'N44');
+  ok(n44.length === 1 && n44[0].item.includes('sync') && n44[0].ref === '../../REF.md' && /parts: \[\.\.\/\.\.\/REF\.md#sync\]/.test(n44[0].message), `one place: N44 when a contract restates its reference doc, none for one that links it or for other docs (${JSON.stringify(n44.map((n) => n.message))})`);
+  const c = JSON.parse(oc('cost', '--json'));
+  ok(c.all.changes === 3 && c.all.codeChanges === 3 && c.all.inStep === 2 && c.changes[0].files.design === 1 && c.changes[1].files.design === 0 && c.changes[2].files.design === 4 && c.changes[2].files.docs >= 2, `cost: files per change by kind, and code changes that kept the design in step (${JSON.stringify(c.all)} ${JSON.stringify(c.changes.map((x) => x.files))})`);
+  ok(/2 of 3 changes to the code also changed the design/.test(oc('cost')) && /## Keeping it up\n- Per change, over the last 3:/.test(oc('tour')) && !/Keeping it up/.test(oc('tour', '--brief')), 'cost: the text, the tour line, and not in the brief');
+  W('docs/design/anaxi.json', '{ "docs": ["**/*.md"], "other": false }\n');
+  ok(!JSON.parse(oc('where', 'outbox table', '--json')).other.length, 'other docs: "other": false turns them off');
+  fs.rmSync(od, { recursive: true }); }
 
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

@@ -5,7 +5,7 @@ risk: 1·0·2·1
 about: [ui, visibility]
 uses: ["@reader", "@reader-visuals", "@engine", "@build-state"]
 focus: now
-built: yes (2026-12-16)
+built: yes (2026-12-27)
 code: [../../../tools/watch/system.js, ../../../tools/watch/app.js, ../../../tools/watch/app.css, ../../../tools/watch/index.html, ../../../tools/anaxi-watch.mjs]
 ---
 # The system view: how the parts work together
@@ -47,10 +47,7 @@ Chosen over a generated architecture diagram with inferred flows (Anaxi doesn't 
 agent writes it once, and it stays in the doc) and over video or GIF exports (they go stale).
 
 **Contract.**
-*Walk-through.* A ` ```mermaid ` block whose diagram is `sequenceDiagram` or `flowchart`/`graph`, and that names at
-least one item as `@id` in a participant alias, a node label or a message. Its title is the nearest heading above it.
-*Steps.* Sequence diagram: one per message line (`A->>B: text`), in order. Flowchart: one per edge, in order.
-*Model.* `walks` as above; `steps: [{ n, text, items: ["@id"] }]`.
+*Walk-throughs.* What counts as one, its steps and the model's `walks`: [tools/SPEC.md §8.2](../../../tools/SPEC.md#82-anaxi-watch).
 *Route.* `#/system`, and `#/system?walk=<file>:<line>` opens a walk-through.
 *Topic level.* More than 12 top-level items: every zone starts shut, except one a lit walk-through step is in. A line
 joins two endpoints (an open item, or a shut zone), once per pair, labelled with the count of `uses:` when above 1; a

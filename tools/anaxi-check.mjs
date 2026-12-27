@@ -30,6 +30,7 @@
 //   anaxi-check where     "TEXT" [--json]                            the code and design that hold a piece of text (@code-map)
 //   anaxi-check why       @id [--json]                              why it's like this: its why, who decided what, its log (@decided)
 //   anaxi-check upgrade   [--from X.Y] [--done] [--json]             what to do since the project's Anaxi version, then the new pin (@upgrade)
+//   anaxi-check cost      [--last N] [--json]                        what each change touched: design, other docs, code (@change-cost)
 //
 // Every command takes --dir DIR (default: the current folder); anaxi.json is found by searching upward.
 import fs from 'node:fs';
@@ -44,6 +45,8 @@ import { skeleton, planDir, closeReport, planOpen, rereadText } from './lib/plan
 import { VERSION } from './lib/version.mjs';
 import { doctor } from './lib/doctor.mjs';
 import { upgrade, upgradeText, upgradeDone } from './lib/upgrade.mjs';
+import { findOther, otherOutline, NOTE as OTHER_NOTE } from './lib/others.mjs';
+import { cost, costText } from './lib/cost.mjs';
 import { suggestRoots } from './lib/roots.mjs';
 import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
@@ -289,6 +292,14 @@ switch (cmd) {
   }
 
   case 'outline': {
+    const doc = !model.byId.has(positional[0]) && !model.all.some((x) => x.file === positional[0]) && findOther(model, positional[0]);
+    if (doc) { // @other-docs: a doc outside the design, outlined the same way
+      const o = otherOutline(model, doc);
+      if (flag('json')) { json({ doc, other: true, note: OTHER_NOTE, outline: o }); break; }
+      console.log(`${path.relative(process.cwd(), path.join(cfg.root, doc))} · ${OTHER_NOTE}`);
+      for (const e of o) console.log(`  ${pad('#'.repeat(e.depth) || '·', 8)} ${pad(e.label.slice(0, 34), 35)} ${pad(`${e.words}w`, 6)} ${dim(`:${e.line}`)}${e.first ? `\n${' '.repeat(11)}${dim(e.first)}` : ''}`);
+      break;
+    }
     const it = find(positional[0]);
     const o = outline(model, it, { at: opt('at') });
     if (flag('json')) { json({ item: it.id || it.title, outline: o }); break; }
@@ -341,6 +352,14 @@ switch (cmd) {
     break;
   }
 
+  case 'cost': { // @change-cost: what each change touched, design against code, from git
+    const last = opt('last') ? +opt('last') : 50;
+    if (!Number.isInteger(last) || last < 1) die('--last takes a number of changes, e.g. --last 100');
+    const c = cost(model, { last });
+    if (flag('json')) { json(c); break; }
+    console.log(costText(c));
+    break;
+  }
   case 'upgrade': { // @upgrade: what each release since the project's pin asks of it, then --done writes the new pin
     const from = opt('from');
     if (from && !/^\d+\.\d+$/.test(from)) die('--from takes a version as X.Y, e.g. --from 0.14');
@@ -746,7 +765,7 @@ switch (cmd) {
 
   case 'tour': { // @onboard: the project for someone new to it, a person or an agent
     let t;
-    try { t = tour(model, { area: opt('area') }); } catch (e) { die(e.message, e.code ?? 2); }
+    try { t = tour(model, { area: opt('area'), withCost: !flag('brief') }); } catch (e) { die(e.message, e.code ?? 2); }
     if (flag('json')) { json(t); break; }
     if (!flag('brief')) { console.log(tourText(t)); break; }
     // the session brief (@onboard): the orientation, then the status head and only the items that aren't built

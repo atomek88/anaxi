@@ -57,13 +57,7 @@ are anyone's), else anyone.
   with ! node tools/anaxi-check.mjs decide @recurring 2 "answer", or in their editor.`
 
 *Commands.*
-- `anaxi-check decide @id <n> ("answer" | --accept) [--as NAME] [--dry-run]`. `n` is the question's number in
-  `decisions @id`, and `--accept` takes the proposal as the answer. It rewrites that one line: `[ ]`→`[x]`, `→
-  proposed: …` → `→ decided: <name> <today>: answer`. A proposal followed by `→ answered in chat: <name> <day>:
-  "<words>"` (the agent's note of what the person said) becomes `→ decided: <name> <day> (in chat): answer; said:
-  "<words>"`: the words once, and the day they were said. The name is `--as`, else `git config user.name`. It prints the
-  line before and after. Exit codes: 0 when written; 1 when there's no such question, or it's already answered;
-  2 when there's no name.
+- `anaxi-check decide @id <n> ("answer" | --accept) [--as NAME] [--dry-run]`: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs).
 - `anaxi-check decisions [@id | --all] [--open | --who] [--json]`.
   - `--open`, the default: open questions, each with who decides, its proposal, and `unblocks: @a @b` (held items
     whose gate it's in), sorted by how many it unblocks.

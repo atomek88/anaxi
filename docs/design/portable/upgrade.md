@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [cli, portability]
 uses: ["@version-pin", "@upkeep", "@engine", "@release"]
 focus: now
-built: yes (2026-12-18)
+built: yes (2026-12-27)
 code: [../../../tools/lib/upgrade.mjs, ../../../tools/lib/version.mjs, ../../../tools/release.sh, ../../../CHANGELOG.md]
 ---
 # Upgrading a project to a newer Anaxi
@@ -58,9 +58,7 @@ releases: [{ version, lines: [{ kind, text, code, found: [{ item, file, line }] 
 `anaxi.json: "anaxi": ">=0.15" → ">=0.16"`, and lists any `old:` mark still found (`still old: N40 on @a: they stay
 in nudges until fixed`). It never refuses. With no `anaxi.json`: exit 2.
 
-*Nudge.* N43 `info`, project-level, when the pin is `>=X.Y` and the running version's `X.Y` is newer:
-`this project is pinned to Anaxi >=0.15 and this is 0.16: anaxi upgrade lists what to do since, then anaxi upgrade
---done`. Shown at the head of `status` and the session brief, and in upkeep's agent list. No pin: no N43.
+*Nudge.* N43, as in [NUDGES.md](../../../NUDGES.md#readiness-and-change). Shown at the head of `status` and the session brief, and in upkeep's agent list. No pin: no N43.
 
 ## Open questions
 

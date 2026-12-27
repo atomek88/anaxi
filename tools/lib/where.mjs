@@ -6,6 +6,7 @@ import path from 'node:path';
 import { itemsForFile } from './engine.mjs';
 import { outline } from './read.mjs';
 import { codeFiles } from './coverage.mjs';
+import { otherFiles, otherOutline, NOTE } from './others.mjs';
 
 const MAX = 20; // hits per side: past that, the text is too common to point anywhere
 const snip = (l, at, n) => { const s = Math.max(0, at - 40); return `${s ? '…' : ''}${l.slice(s, at + n + 60).trim()}${at + n + 60 < l.length ? '…' : ''}`; };
@@ -46,14 +47,23 @@ export function where(model, text) {
     const f = byFile.get(h.file); f.lines.push(h.line); if (f.snippets.length < 2) f.snippets.push(h.snippet);
   }
   const code = [...byFile.values()];
-  return { format: 'anaxi/1', text, code: code.slice(0, MAX), design: design.slice(0, MAX), describes: [...describes],
-    more: { code: Math.max(0, code.length - MAX), design: Math.max(0, design.length - MAX) } };
+
+  // the project's other docs (@other-docs): where it's also explained, which Anaxi doesn't keep up to date
+  const outlines = new Map();
+  const other = grep(cfg.root, otherFiles(model), needle).map((h) => {
+    if (!outlines.has(h.file)) outlines.set(h.file, otherOutline(model, h.file) || []);
+    const sec = outlines.get(h.file).filter((e) => e.line <= h.line).at(-1);
+    return { ...h, section: sec?.depth ? sec.label : null };
+  });
+  return { format: 'anaxi/1', text, code: code.slice(0, MAX), design: design.slice(0, MAX), other: other.slice(0, MAX), describes: [...describes],
+    more: { code: Math.max(0, code.length - MAX), design: Math.max(0, design.length - MAX), other: Math.max(0, other.length - MAX) } };
 }
 
 /** The text form; `at(file)` turns a docs-root path into one the reader can open (the CLI: relative to the cwd). */
 export function whereText(w, at = (f) => f) {
   const n = w.code.reduce((s, h) => s + h.lines.length, 0);
-  const out = [`"${w.text}": ${n} in the code (${w.code.length + w.more.code} file${w.code.length + w.more.code === 1 ? '' : 's'}), ${w.design.length + w.more.design} in the design`];
+  const nOther = (w.other?.length || 0) + (w.more.other || 0);
+  const out = [`"${w.text}": ${n} in the code (${w.code.length + w.more.code} file${w.code.length + w.more.code === 1 ? '' : 's'}), ${w.design.length + w.more.design} in the design${nOther ? `, ${nOther} in other docs` : ''}`];
   if (w.code.length) {
     out.push('', 'In the code (edit here):');
     for (const h of w.code) {
@@ -67,6 +77,11 @@ export function whereText(w, at = (f) => f) {
     for (const d of w.design) out.push(`  ${d.item} · ${d.section}${d.level ? ` (${d.level})` : ''}  ${at(d.file)}:${d.line}`, `      ${d.snippet}`);
     if (w.more.design) out.push(`  … ${w.more.design} more`);
   }
-  if (!w.code.length && !w.design.length) out.push('Nowhere under the code roots or in the design.');
+  if (w.other?.length) {
+    out.push('', `In other docs (${NOTE}):`);
+    for (const d of w.other) out.push(`  ${at(d.file)}:${d.line}${d.section ? ` · ${d.section}` : ''}`, `      ${d.snippet}`);
+    if (w.more.other) out.push(`  … ${w.more.other} more`);
+  }
+  if (!w.code.length && !w.design.length && !w.other?.length) out.push('Nowhere under the code roots, in the design or in the other docs.');
   return out.join('\n');
 }

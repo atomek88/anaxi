@@ -12,6 +12,7 @@ import { context, outline } from './lib/read.mjs';
 import { tour, tourText } from './lib/tour.mjs';
 import { where, whereText } from './lib/where.mjs';
 import { why, whyText } from './lib/why.mjs';
+import { findOther, otherOutline, NOTE as OTHER_NOTE } from './lib/others.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(HERE, '..', '.claude-plugin', 'plugin.json'), 'utf8')).version; } catch { return '0'; } })();
@@ -29,7 +30,7 @@ const TOOLS = [
   { name: 'anaxi_context', description: 'Exactly what to read before building or reviewing an item: its text up to a depth (default its target) plus each item it uses, transitively and once each, at the level needed, and the gate. Superseded items are replaced by their successor unless history is true. Use this instead of reading the design docs file by file.', inputSchema: { type: 'object', properties: { ...ID, at: { type: 'string', description: 'depth to read to, e.g. D2 (default: the item\'s target)' }, history: { type: 'boolean', description: 'read a superseded item itself, and decision logs' }, uses: { type: 'string', enum: ['full', 'outline'], description: 'outline: each used item as its outline (one line a section), to get to know an item; full (default) to build it' }, ...DIR }, required: ['id'] } },
   { name: 'anaxi_index', description: 'Regenerate the project\'s generated index (anaxi.json "index", e.g. INDEX.md) after changing any marks. Never edit that file by hand. check: true only reports whether it is stale.', inputSchema: { type: 'object', properties: { check: { type: 'boolean', description: 'report only, write nothing' }, ...DIR } } },
   { name: 'anaxi_related', description: 'Everything an item is connected to, both ways, with each other item\'s depth and status: uses and used-by (with the level needed and whether it blocks), mentions, changed-with (named in a decision log: past changes went together), supersedes, sub-items; and the item\'s role (feature, shared, foundation). Call before changing an item, to see what else the change touches.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
-  { name: 'anaxi_outline', description: 'Where each answer is in an item, without reading it: every section and lead-in in order with its level, label, link (file#anchor), word count and first sentence, plus its own questions and answers. Read this first, then only the section that answers your question.', inputSchema: { type: 'object', properties: { ...ID, at: { type: 'string', description: 'only up to this depth, e.g. D2' }, ...DIR }, required: ['id'] } },
+  { name: 'anaxi_outline', description: 'Where each answer is in an item (or, given a path, in one of the project\'s other markdown docs), without reading it: every section and lead-in in order with its level, label, link (file#anchor), word count and first sentence, plus its own questions and answers. Read this first, then only the section that answers your question.', inputSchema: { type: 'object', properties: { ...ID, at: { type: 'string', description: 'only up to this depth, e.g. D2' }, ...DIR }, required: ['id'] } },
   { name: 'anaxi_for_file', description: 'Which design items a code or config file belongs to (from each item\'s code: paths, folders and globs), with their depth, built state, whether the design changed after the code, and where their contract is. Call before changing a file\'s behaviour, then read those items.', inputSchema: { type: 'object', properties: { path: { type: 'string', description: 'the file, absolute or relative to the project folder' }, ...DIR }, required: ['path'] } },
   { name: 'anaxi_board', description: 'The project at a glance: each item\'s lifecycle stage (idea, designing, ready, building, built, drifting, parked, superseded, retired), derived from its marks; counts per stage; the runway (ready, not built); and the call-outs: decisions waiting on a person (person), complex items, drift.', inputSchema: { type: 'object', properties: { ...DIR } } },
   { name: 'anaxi_uses', description: 'What an item uses, and who uses it (transitively): the blast radius of changing it.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
@@ -83,7 +84,7 @@ const CALLS = {
       }).join('\n\n');
     } finally { memo = null; }
   },
-  anaxi_tour: (a) => { const m = load(a.dir); const t = tour(m, { area: a.area || null }); return a.json ? t : tourText(t); },
+  anaxi_tour: (a) => { const m = load(a.dir); const t = tour(m, { area: a.area || null, withCost: true }); return a.json ? t : tourText(t); },
   anaxi_status: (a) => { const m = load(a.dir); return { settings: { profile: m.cfg.profile, stage: m.cfg.stage }, items: m.items.map(brief), inactive: m.inactive.map(brief), deleted: [...m.retired.keys()], errors: m.errors }; },
   anaxi_nudges: (a) => { const m = load(a.dir); const it = a.id ? find(m, a.id) : null, key = it?.key; return { ...(it ? { status: it.status } : {}), nudges: m.nudges.filter((n) => !key || n.item === key).map(({ code, severity, item, message, details }) => ({ code, severity, item, message, ...(details ? { details } : {}) })) }; },
   anaxi_gate: (a) => { const m = load(a.dir); const it = find(m, a.id); const g = gate(m, it); return { ...notReady(it, g), item: it.id || it.title, ready: g.ready, why: g.why }; },
@@ -104,7 +105,10 @@ const CALLS = {
       return { kind: r.kind, id: o.id || o.title, title: o.title, file: o.file, depth: o.depth, shown: LV(o.depthN), status: o.status,
         ...(r.level ? { level: r.level } : {}), ...(r.blocked ? { blocked: true } : {}), ...(o.lifecycle !== 'current' ? { lifecycle: o.lifecycle } : {}) }; })
       .sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind)) }; },
-  anaxi_outline: (a) => { const m = load(a.dir); const it = find(m, a.id);
+  anaxi_outline: (a) => { const m = load(a.dir);
+    const doc = !m.byId.has(a.id) && findOther(m, a.id, projectDir(a.dir)); // @other-docs
+    if (doc) return { doc, other: true, note: OTHER_NOTE, outline: otherOutline(m, doc) };
+    const it = find(m, a.id);
     return { item: it.id || it.title, file: it.file, depth: it.depth, shown: LV(it.depthN), target: LV(it.targetN), ...(it.built ? { built: it.built } : {}),
       outline: outline(m, it, { at: a.at }), questions: it.checklist.map((q) => ({ level: q.level, text: q.text, answered: q.checked, ...(q.answer ? { answer: q.answer } : {}), file: q.file || it.file, line: q.line })) }; },
   anaxi_for_file: (a) => { const m = load(a.dir); const abs = path.resolve(projectDir(a.dir), a.path), rel = path.relative(m.cfg.root, abs).split(path.sep).join('/');

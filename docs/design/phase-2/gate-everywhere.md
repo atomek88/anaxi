@@ -67,10 +67,8 @@ anaxi: 1 file is held by the gate
 note: tools/lib/engine.mjs is shared code; @stages (not ready) plans changes here
 → Design it first (answer its questions, write its levels), or explore on a spike/ branch.
 ```
-The `note:` lines are the shared-code plans, and they never fail. JSON: `{ "format": "anaxi/1", "held": [{ file,
-items: [{ id, title, file, depth, target, why }] }], "notes": [{ file, items }], "skipped": null | "spike" }`. Exit
-codes with `--staged`: per `gate.commit` (`warn`, the default: prints and exits 0; `block`: 1 when something is held;
-`off`: silent, 0). With explicit files: 1 when something is held. 2 for errors. *Spike branches.*
+The `note:` lines are the shared-code plans, and they never fail. JSON and exit codes: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs)
+(`gate-files`). *Spike branches.*
 `git rev-parse --abbrev-ref HEAD` matching `gate.spikeBranches` is skipped (`skipped: "spike"`).
 *Pre-commit*, on every commit and no longer only on markdown commits:
 1. If markdown is staged, `anaxi-ci.sh --fix` runs as it does today.

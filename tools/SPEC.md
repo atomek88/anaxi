@@ -79,6 +79,8 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   items and reasons, and `note:` lines for shared code an unready item plans. `--staged` takes the staged files, reads
   the docs from the index, counts a staged new file as new, skips branches matching `gate.spikeBranches` (default
   `spike/*`), and follows `gate.commit`: `warn` (default) prints and exits 0, `block` exits 1, `off` says nothing.
+  With explicit files it exits 1 when something is held; 2 for errors. JSON: `{ "format": "anaxi/1", "held": [{ file,
+  items: [{ id, title, file, depth, target, why }] }], "notes": [{ file, items }], "skipped": null | "spike" }`.
 - `doctor` (@doctor) checks, in order: node (✗ below 18); the running copy and every other one the hook or CI could find
   (`$ANAXI_HOME`, `tools/anaxi`, `~/.anaxi/home`), `!` when versions differ; the pin (✗ unmet, `!` none); settings;
   the pre-commit hook (`!` missing, not executable, or unable to find Anaxi); `code.roots` (`!` unset, or N33's count);
@@ -95,9 +97,12 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   on every commit; `anaxi-init` writes the hook to `tools/hooks/` as a marked block and sets `core.hooksPath`, unless
   `.git/hooks` holds the project's own hooks (which `core.hooksPath` would switch off): then the block goes there.
   Explicit files exit 1 when any is held. No `anaxi.json`: exit 0, silent.
-- `decide` rewrites one question line, `- [ ]` → `- [x]` and `→ proposed: …` → `→ decided: <name> <today>: <answer>`;
-  the name is `--as`, else `git config user.name`. Questions are numbered from 1 in the order the item writes them,
-  as `decisions @id` lists them.
+- `decide @id <n> ("answer" | --accept) [--as NAME] [--dry-run]` rewrites one question line, `- [ ]` → `- [x]` and
+  `→ proposed: …` → `→ decided: <name> <today>: <answer>`; `--accept` takes the proposal as the answer. A proposal
+  followed by `→ answered in chat: <name> <day>: "<words>"` becomes `→ decided: <name> <day> (in chat): answer; said:
+  "<words>"`: the words once, and the day they were said. The name is `--as`, else `git config user.name`. It prints
+  the line before and after. Questions are numbered from 1 in the order the item writes them, as `decisions @id` lists
+  them. Exit 0 when written; 1 when there's no such question, or it's already answered; 2 when there's no name.
 - `plan` lists plans in `plan.dir` (default `plans`, under the docs root; never read as design): name, status, ticks
   per slice and gates. `plan new` writes `<dir>/<YYYY-MM-DD>-<name>.md` (name: `--name`, else the first item's id)
   and never overwrites. The skeleton: front matter (`plan`, `items`, `status: active`, `made`: the short HEAD, or
@@ -119,8 +124,9 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `▤ d/n` for an item building from a plan, and the plan line with links.
 - `plan close NAME` (@build-state) sets `built: yes (<today>)` on each item of the plan whose slices are all verified
   and whose slice gates are all ticked, and says why for the others. It sets the plan's `status: done` only when every
-  item is then `built: yes` and every Finish gate is ticked; otherwise it says what keeps the plan open. `--dry-run`
-  writes nothing.
+  item is then `built: yes` and every Finish gate is ticked; otherwise it says what keeps the plan open. It keeps
+  `code:`, and lists each item's as-built notes since `made:`. `--dry-run` writes nothing. Exit 0, 1 for an unknown
+  plan.
 
 ## 1.1 `anaxi-ci.sh`
 
@@ -350,7 +356,10 @@ sentence of its D1, else D0, as the outline cuts it), `state` (built, building, 
 `outside`: top-level folders with code that no root holds, `byGroup`; empty when `code.roots` isn't set), `develop`
 (a shared item's heading or lead-in matching Develop, Run, Test, Setup or Getting started, with up to 15 lines of its
 text; an empty or `(placeholder)` one doesn't count), `caution` (drifting, building, unbuilt, parked, and decisions
-waiting on a person) and `missing` (`walks`, `develop`, `coverage`). `--area` keeps the items about that topic.
+waiting on a person), `missing` (`walks`, `develop`, `coverage`), `others` (§8.4) and `cost` (§8.6; not with
+`--brief`). `about` is at most 600 characters and `line` 160. `--area` keeps the items about that topic; a topic no
+item has exits 2, and the message lists the topics. The text has the same sections in order, a heading each; a section
+with nothing to say is one line saying so.
 `--brief` prints the session brief: the status head, then the orientation (the project line, a line per group, the
 code, what not to rely on, where to run it), then the rows of items that aren't built.
 
@@ -397,3 +406,40 @@ same list as the reader (`related` in `lib/engine.mjs`), each entry with the oth
 depth and status, sorted by kind, plus the item's `role`. Only
 `anaxi_index` writes, and only the configured index file (`check: true` writes nothing; an unset `index` is an error).
 
+
+### 8.4 Other docs
+
+The project's other docs (@other-docs) are the markdown files git knows in the repo (tracked or untracked, not
+ignored) that aren't an item's file or part, a plan, the index, the questions file or under the archive, outside
+`node_modules` and outside any folder with its own `anaxi.json`. `"other": false` in `anaxi.json` turns them off;
+`"other": { "ignore": ["vendor/**"] }` leaves some out (globs from the repo's root). They are read, never written,
+never checked and never counted as design; everywhere they show, they carry the same words: "not part of the design:
+Anaxi reads it to point you there, and doesn't keep it up to date".
+- `where "TEXT"` (and `anaxi_where`): after the design, `In other docs (…):` with `file:line · section` and the
+  snippet; JSON `other: [{ file, line, snippet, section }]`, `more.other`.
+- `outline FILE` (and `anaxi_outline` with a path as `id`): the doc's headings, `#`-depth, words, line and first
+  sentence; JSON `{ doc, other: true, note, outline: [{ label, depth, file, line, anchor, link, words, first }] }`.
+  A path that is an item's file outlines the item, as before.
+- `tour`: `## Other docs`, up to 15 as `- file: title. first sentence`, then `… N more`; JSON `others: [{ file,
+  title, first, words }]` (paths from the repo's root). The session brief has one line: how many, and the first four.
+
+### 8.5 One place per fact
+
+N44 (`info`, per item and reference doc, @one-place). Reference docs are the files items list as parts, minus item
+files. An item's units at D3 and deeper (paragraphs, each list item, each table row, each code block; in the item's
+own file) with 15 or more content words (4+ letters, minus common words) are compared with the reference docs' units
+of 8 or more; a pair counts when they share 30% of their content words or more (shared ÷ all of both). Message: `its
+contract says again what <file> says (<n> passages: <line> ↔ <file>:<line>, …): keep it in one place, the reference
+doc, and point to it (parts: [<file>#<section>]), or cut it from one side`. JSON adds `ref` and `passages: [{ line, at,
+anchor, same }]`. The project's other docs are never compared. Off with `nudges.off: ["N44"]`.
+
+### 8.6 The cost of a change
+
+`anaxi cost [--last N] [--json]` (@change-cost): the last N commits (default 50, no merges) from `git log --numstat`
+at the repo's root. Each file is design (an item's file or part, a plan, `anaxi.json`, the questions file), other
+docs (any other markdown), code (a code extension, as `roots`) or other; the generated index isn't counted, and a
+rename counts where it went. Prints files and lines a change per kind, design lines per 100 lines of code, how many
+code changes also changed the design, and the newer half against the older (with 10 changes or more). JSON: `{ format,
+last, all, newer, older, changes: [{ hash, day, subject, files, lines }] }`, each summary `{ changes, from, to, files:
+{ design, docs, code, other, all }, lines, designPer100Code, codeChanges, inStep }`. The tour has it as one line
+(`## Keeping it up`); the session brief doesn't run git for it. Outside git: `Not a git repo: nothing to measure.`

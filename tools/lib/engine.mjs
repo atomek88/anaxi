@@ -10,11 +10,12 @@ import { readPlans, itemProgress, planNudges, buildOf, bookkeeping, bookkeepingC
 import { VERSION, satisfies, pinFor, pinned } from './version.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 import { walks } from './read.mjs'; // the same
+import { dupes } from './dupes.mjs';
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
 const ORDER = ['N39', 'N43', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
-  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42'];
+  'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42', 'N44'];
 
 /**
  * Read and evaluate a project. `read(rel)` returns a file's text (default: from disk), so the same code can run
@@ -215,7 +216,23 @@ export function evaluate(cfg, { read, files } = {}) {
     model.nudges.push({ code: 'N28', severity: cfg.nudges.severity?.N28 || 'info', item: null, title: 'Runway', message: `runway 0: nothing is ready to build while ${s.counts.designing} item${s.counts.designing > 1 ? 's are' : ' is'} designing` });
   }
   onboardNudges(model, files, read);
+  onePlaceNudges(model, read);
   return model;
+}
+
+/** N44 (@one-place): an item's contract restates a reference doc the design owns; keep it in one place. */
+function onePlaceNudges(model, read) {
+  const { cfg } = model;
+  if ((cfg.nudges.off || []).includes('N44')) return;
+  let found = [];
+  try { found = dupes(model, read); } catch { return; }
+  for (const d of found) {
+    const it = model.items.find((x) => x.key === d.item), p = d.passages;
+    const lines = p.slice(0, 3).map((x) => `${x.line} ↔ ${path.posix.basename(d.file)}:${x.at}`).join(', ');
+    model.nudges.push({ code: 'N44', severity: cfg.nudges.severity?.N44 || 'info', item: it.key, title: it.title, file: it.file, line: p[0].line,
+      message: `its contract says again what ${d.file} says (${p.length} passage${p.length > 1 ? 's' : ''}: ${lines}${p.length > 3 ? ' …' : ''}): keep it in one place, the reference doc, and point to it (parts: [${d.file}${p[0].anchor ? `#${p[0].anchor}` : ''}]), or cut it from one side`,
+      ref: d.file, passages: p });
+  }
 }
 
 /** What a newcomer's tour can't show (@onboard): N41 no walk-through, N42 nothing says how to run the project. */
@@ -790,7 +807,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N44: '✂️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
   const nud = model.nudges.filter((n) => !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));

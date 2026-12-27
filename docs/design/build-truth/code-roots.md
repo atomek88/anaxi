@@ -33,9 +33,7 @@ Done when, in a fixture with `code.roots: ["src/"]`: creating `src/y/new.ts` mak
   items. It never denies.
 
 **Contract.**
-*Nudge.* N33 (`warn`; `code.unmapped` changes it): `<n> file(s) under the code roots belong to no item: <first three>
-…; add them to the code: of the item they implement, or to code.ignore`. One nudge per project, not per file. `check --json` lists them
-all under `unmapped`.
+*Nudge.* N33, one per project, not per file; its condition, level and message are in [NUDGES.md](../../../NUDGES.md#readiness-and-change).
 *Hook messages.*
 - Edit: `Anaxi: <file> belongs to no item. Add it to the code: of the item it implements (nearby: @a, @b), or to
   code.ignore.`

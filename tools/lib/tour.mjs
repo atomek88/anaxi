@@ -9,6 +9,8 @@ import { outline, walks as allWalks } from './read.mjs';
 import { coverage } from './coverage.mjs';
 import { openDecisions } from './decisions.mjs';
 import { CODE } from './roots.mjs';
+import { otherSummary } from './others.mjs';
+import { cost, costLine } from './cost.mjs';
 
 const STATE = { built: 'built', drifting: 'drifting', building: 'building', ready: 'ready', parked: 'parked', idea: 'designing', designing: 'designing' };
 const plain = (t) => t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
@@ -57,7 +59,7 @@ const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } }; 
 const shown = (cfg, top, p) => (top ? path.relative(top, path.resolve(real(cfg.root), p)) : p).split(path.sep).join('/');
 const folderOf = (p) => { const parts = p.replace(/\/$/, '').split('/'); return /\.[a-z0-9]+$/i.test(parts.at(-1)) && !parts.at(-1).includes('*') ? parts.slice(0, -1).join('/') || '.' : parts.filter((x) => !x.includes('*')).join('/'); };
 
-export function tour(model, { area = null, read } = {}) {
+export function tour(model, { area = null, read, withCost = false } = {}) {
   const { cfg } = model, top = repoTop(cfg.root);
   const current = model.items.filter((it) => !it.parent && it.lifecycle === 'current');
   const topics = [...new Set(current.map((it) => it.about[0] || 'other'))];
@@ -136,12 +138,20 @@ export function tour(model, { area = null, read } = {}) {
   const waiting = openDecisions(model, items).filter((q) => q.decideBy === 'person');
   for (const q of waiting) caution.push({ kind: 'decision', id: q.item, text: `waits on a person: ${cut(plain(q.text || ''), 100)}` });
 
+  // 8. the project's other docs (@other-docs): where else it's explained; Anaxi doesn't keep them up to date
+  let others = [];
+  try { others = otherSummary(model).map((d) => ({ ...d, file: shown(cfg, top, d.file) })); } catch {}
+
+  // 9. what keeping the docs up costs (@change-cost)
+  let upkeepCost = null;
+  if (withCost) try { upkeepCost = costLine(cost(model, { last: 50 })); } catch {}
+
   const missing = [];
   if (!walks.length) missing.push('walks');
   if (!develop) missing.push('develop');
   if (code.uncovered.length) missing.push('coverage');
   return {
-    format: 'anaxi/1', area, project, walks, code, develop, caution, missing,
+    format: 'anaxi/1', area, project, walks, code, develop, caution, missing, others, cost: upkeepCost,
     groups: order.map((g) => ({ topic: g.topic, shared: g.shared, items: g.items.map(({ it, ...x }) => x) })),
   };
 }
@@ -188,6 +198,13 @@ export function tourText(t) {
     const d = by('decision');
     if (d.length) out.push(`- ${d.length} decision${d.length > 1 ? 's wait' : ' waits'} on a person: ${[...new Set(d.map((c) => c.id))].join(', ')} (anaxi decisions)`);
   } else out.push('- Nothing: every item is built and matches its design.');
+  if (t.cost) out.push('', '## Keeping it up', `- ${t.cost.replace(/^per change/, 'Per change')}`);
+  if (t.others?.length) {
+    out.push('', '## Other docs', 'Also in the repo, and not part of the design: Anaxi reads them to point you there, and doesn\'t keep them up to date.');
+    for (const d of t.others.slice(0, 15)) out.push(`- ${d.file}: ${d.title}${d.first && d.first !== d.title ? `. ${cut(d.first, 110)}` : ''}`);
+    if (t.others.length > 15) out.push(`- … ${t.others.length - 15} more (anaxi tour --json)`);
+    out.push('  anaxi outline FILE gives one a line a section; anaxi where "TEXT" searches them too.');
+  }
   out.push('', '## Going deeper',
     '- One item: anaxi outline @id (its sections, one line each), then anaxi context @id --at D1 --uses outline (the item, and what it uses a line a section).',
     '- What a file belongs to: anaxi file PATH. Which file holds a message or name: anaxi where "TEXT". What depends on an item: anaxi uses @id.',
@@ -206,6 +223,7 @@ export function orientation(t) {
   const warn = [...by('drifting'), ...by('building')].map((c) => `${c.id} ${c.kind}`);
   if (!by('drifting').length) warn.unshift('nothing drifting');
   if (warn.length || by('unbuilt').length) out.push(`Don't rely on yet: ${[...warn, by('unbuilt').length ? `${by('unbuilt').length} not built (${by('unbuilt').map((c) => c.id).join(', ')})` : ''].filter(Boolean).join('; ')}`);
+  if (t.others?.length) out.push(`Other docs, not part of the design (Anaxi doesn't keep them up to date): ${t.others.length}, e.g. ${t.others.slice(0, 4).map((d) => d.file).join(', ')} (anaxi tour)`);
   if (t.develop) out.push(`Run it: see ${t.develop.item} "${t.develop.heading}" (${t.develop.file}:${t.develop.line})`);
   return out;
 }
