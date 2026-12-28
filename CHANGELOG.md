@@ -5,6 +5,12 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
+## Unreleased
+
+### Changes
+
+- 2026-12-28 · tools · other docs leave out a copy of Anaxi (init's `tools/anaxi/`, or any folder holding `tools/anaxi-check.mjs`) · in a project set up by `anaxi init`, Anaxi's own manuals filled the tour's list and pushed out the project's docs
+
 ## 0.18 · 2026-12-27
 
 The docs a project already has, and what keeping docs up costs. `where`, `outline` and the tour also read the

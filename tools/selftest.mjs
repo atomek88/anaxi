@@ -1027,6 +1027,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   W('guides/setup.md', '# Setting up\n\nRun make dev and open the app.\n\n## Troubleshooting\n\nIf the outbox table grows, check the network.\n');
   W('vendor/lib/anaxi.json', '{}'); W('vendor/lib/notes.md', '# Theirs\n\nThe outbox table here is another project.\n');
   W('node_modules/x/README.md', '# x\n\nThe outbox table.\n');
+  W('tools/anaxi/tools/anaxi-check.mjs', '// a vendored copy\n'); W('tools/anaxi/QUICKSTART.md', '# Anaxi\n\nThe outbox table, in Anaxi\'s own manual.\n');
   W('src/sync.ts', 'export const sync = 1;\n');
   g('add', '-A'); g('commit', '-qm', 'one');
   W('src/sync.ts', 'export const sync = 2;\n'); g('commit', '-qam', 'code only');
@@ -1035,7 +1036,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   const oc = (...a) => { try { return execFileSync('node', [path.join(HERE, 'anaxi.mjs'), ...a, '--dir', dd], { cwd: od, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return `${e.stdout}${e.stderr}`; } };
   const wj = JSON.parse(oc('where', 'outbox table', '--json'));
   const of = wj.other.map((h) => h.file);
-  ok(of.some((f) => f.endsWith('README.md')) && of.some((f) => f.endsWith('guides/setup.md')) && wj.other.find((h) => h.file.endsWith('setup.md')).section === 'Troubleshooting' && !of.some((f) => /vendor|node_modules|REF\.md|sync\.md/.test(f)), `other docs: where lists them with their section, never the design, another project or node_modules (${JSON.stringify(of)})`);
+  ok(of.some((f) => f.endsWith('README.md')) && of.some((f) => f.endsWith('guides/setup.md')) && wj.other.find((h) => h.file.endsWith('setup.md')).section === 'Troubleshooting' && !of.some((f) => /vendor|node_modules|tools\/anaxi\/|REF\.md|sync\.md/.test(f)), `other docs: where lists them with their section, never the design, another project, a copy of Anaxi or node_modules (${JSON.stringify(of)})`);
   ok(/In other docs \(not part of the design: Anaxi reads it to point you there, and doesn't keep it up to date\):/.test(oc('where', 'outbox table')), 'other docs: where says they are not part of the design');
   const ol = JSON.parse(oc('outline', 'guides/setup.md', '--json'));
   ok(ol.other && ol.outline.map((e) => e.label).join() === 'Setting up,Troubleshooting' && /doesn't keep it up to date/.test(ol.note), `other docs: outline FILE outlines one, marked as not design (${JSON.stringify(ol)})`);

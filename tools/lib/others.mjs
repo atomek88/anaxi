@@ -26,10 +26,11 @@ export function otherFiles(model) {
   const own = new Set([cfg.index, cfg.questions].filter(Boolean).map((p) => path.posix.normalize(p)));
   const under = (f, dir) => dir && `${f}/`.startsWith(`${path.posix.normalize(dir).replace(/\/$/, '')}/`);
   const ign = (set?.ignore || []).map(globRe);
-  const projects = new Map(); // a folder with its own anaxi.json is another project's docs
+  const projects = new Map(); // a folder with its own anaxi.json is another project's docs; a copy of Anaxi (init's
+  // tools/anaxi, or any folder holding tools/anaxi-check.mjs) is Anaxi's manual, not the project's
   const otherProject = (f) => {
     for (let d = path.posix.dirname(f); d !== '.' && d !== '/'; d = path.posix.dirname(d)) {
-      if (!projects.has(d)) { const j = path.join(repo, d, 'anaxi.json'); projects.set(d, fs.existsSync(j) && real(j) !== real(cfg.file || '')); }
+      if (!projects.has(d)) { const j = path.join(repo, d, 'anaxi.json'); projects.set(d, (fs.existsSync(j) && real(j) !== real(cfg.file || '')) || fs.existsSync(path.join(repo, d, 'tools', 'anaxi-check.mjs'))); }
       if (projects.get(d)) return true;
     }
     return false;
