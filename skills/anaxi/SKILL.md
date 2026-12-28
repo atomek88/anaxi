@@ -239,10 +239,8 @@ design), write the missing levels from what the code actually does, and say whic
 ### 7.1 Upkeep (@upkeep)
 
 After a change, and before saying a task is done, run `anaxi-check upkeep --write`. It regenerates a stale index and
-records answers given in the chat, then lists the rest in two: **for the agent** (unmapped files, `code:` paths that
-moved, code built ahead of its design, a design changed after the code, a slice to verify, a plan to close,
-references to fix, D2+ questions with no proposal) and **for the person** (decisions). Do the agent's list without
-asking; it's routine. A fix that changes behaviour or decides something isn't routine: it goes to the person as a
+records answers given in the chat, then lists the rest in two, each line saying what to do: **for the agent** and
+**for the person** (decisions). Do the agent's list without asking; it's routine. A fix that changes behaviour or decides something isn't routine: it goes to the person as a
 proposal. Bring the person's list as one round (5.0), not a question at a time. To map a project's code into items,
 `/anaxi:adopt`.
 

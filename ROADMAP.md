@@ -72,14 +72,17 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 - [x] **Anaxi only where `anaxi init` put it**: `anaxi.json` is found no higher than the repo root; setup-machine
   never touches a repo without one.
 
-## Next · 0.18
+## 0.18 · 2026-12-27
 
 - [x] **Docs a project already has** (@other-docs): `where`, `outline` and the tour read the project's other markdown,
   always marked as not part of the design.
-- [x] **One place per fact** (@one-place): N44 for a contract written twice in the design; ten of ours moved into
-  their reference docs.
+- [x] **One place per fact** (@one-place): N44 for a contract written twice in the design; all thirteen of ours moved into
+  their reference docs, so none are left.
 - [x] **The cost of a change** (@change-cost): `anaxi cost`, files and lines per change, design against code.
 - [x] **The design laid out by topic**, with an archive; moving a file is no longer read as a design change.
+
+## Next · 0.19
+
 - [ ] **Codex checked for real** (@adapters): one session where a held edit runs and the agent reads the warning.
 - [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
   that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session

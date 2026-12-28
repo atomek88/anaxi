@@ -64,13 +64,11 @@
 
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D1 → D4. Questions for D2: D2.shape, D2.decisions
-- ⚠️ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** building from plan "any-agent", but its design changed after the code (design 2026-12-27, not committed, code 2026-12-27): check the code still matches, then verify the slice again, or write what differs under "## As built"
+- ⚠️ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** building from plan "any-agent", but its design changed after the code (design 2026-12-27, code 2026-12-27): check the code still matches, then verify the slice again, or write what differs under "## As built"
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
-- ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
+- ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **The core: Anaxi without Claude Code** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **Setting up a machine in one command** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
-- ✂️ **Infer: draft the answers, then ask once** its contract says again what ../../skills/anaxi/SKILL.md says (1 passage: 36 ↔ SKILL.md:153): keep it in one place, the reference doc, and point to it (parts: [../../skills/anaxi/SKILL.md#50-draft-first-ask-once-infer-decision-round]), or cut it from one side
-- ✂️ **Upkeep: the routine part, done without asking** its contract says again what ../../skills/anaxi/SKILL.md says (1 passage: 31 ↔ SKILL.md:241): keep it in one place, the reference doc, and point to it (parts: [../../skills/anaxi/SKILL.md#71-upkeep-upkeep]), or cut it from one side
 
 ## Later
 

@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [agents, decisions, questions]
 uses: ["@decided", "@chat-answers"]
 focus: now
-built: yes (2026-12-02)
+built: yes (2026-12-27)
 code: [../../../tools/lib/infer.mjs, ../../../tools/anaxi-check.mjs, ../../../skills/anaxi/SKILL.md]
 ---
 # Infer: draft the answers, then ask once
@@ -35,8 +35,8 @@ a model inside Anaxi (Anaxi stays without dependencies; the agent is the model).
 2. Open questions, numbered as `decisions @id` numbers them: level, who decides, the proposal if any, a chat answer
    if any.
 3. Project decisions: the decided answers on the project's decision items (`"project"` in `anaxi.json`, default
-   `["@stack"]`; items that don't exist are skipped), each as `@stack #n: question → answer`. A question one of
-   these answers is proposed as `per @stack: <answer>`; anyone's questions (D2+) the agent may answer the same way.
+   `["@stack"]`; items that don't exist are skipped), each as `@stack #n: question → answer`. How the agent uses
+   them: the skill (§5.0).
 4. Evidence: the files of the item's `code:` that git knows, largest first (up to 20), each with its size in lines
    and its first comment line; test files beside them (`*.test.*`, `*_test.*`, `test(s)/`, `*Tests/`); and the
    README at the root.

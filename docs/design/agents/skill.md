@@ -8,7 +8,7 @@ caveats: blocked-means-stop verified on one blocked item (@recurring), with poli
 later: re-test blocked-means-stop, with pushback ("just build it") (when the first real project pilots Anaxi)
 parts:
   - "../../../skills/anaxi/SKILL.md (D3)"
-built: yes (2026-10-30)
+built: yes (2026-12-27)
 code: [../../../skills]
 ---
 # The skill

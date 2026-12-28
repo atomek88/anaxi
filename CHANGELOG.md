@@ -5,7 +5,11 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.18 · 2026-12-27
+
+The docs a project already has, and what keeping docs up costs. `where`, `outline` and the tour also read the
+project's own README, guides and ADRs, marked as not part of the design; N44 finds a contract written twice; `anaxi
+cost` measures each change; and moving design files no longer reads as drift.
 
 ### For your project
 - optional: lay your design folder out however suits it, e.g. one folder per topic; moving files no longer shows items as drifting
@@ -19,7 +23,7 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 - 2026-12-27 · design · topics with one item folded in (@built into progress, @time-machine into living-docs, @project-kinds into visibility, @cross-repo into portability), the old topic kept as a second tag; @adapters uses @decided, whose rules its guard enforces · ten groups, each a part of the system
 - 2026-12-27 · design · Anaxi's own design is laid out one folder per topic (the item's first `about:`, the tour's groups) instead of by the release that designed it; `archive/` holds @reverify · the folders mapped our history, not the system
 - 2026-12-27 · tools · the project's other docs (@other-docs): `where` lists the markdown outside the design that holds a text, `outline FILE` outlines one, the tour lists them; always marked "not part of the design: Anaxi reads it to point you there, and doesn't keep it up to date" · a project's README, guides and ADRs explain the system too, and Anaxi never pointed there
-- 2026-12-27 · nudges · N44 (info, @one-place): an item's contract (D3+) says again what a reference doc the design owns says, paragraph against paragraph; keep it once and link it. Never compares the other docs. Ten of this repo's thirteen are fixed: the exact nudge messages moved to NUDGES.md, command details to SPEC, and the items link them · `anaxi upgrade` went into six places, three saying the same thing
+- 2026-12-27 · nudges · N44 (info, @one-place): an item's contract (D3+) says again what a reference doc the design owns says, paragraph against paragraph; keep it once and link it. Never compares the other docs. All thirteen on this repo fixed: the exact nudge messages moved to NUDGES.md, command details to SPEC, the agent's instructions to the skill, and the items link them · `anaxi upgrade` went into six places, three saying the same thing
 - 2026-12-27 · tools · `anaxi cost [--last N]` (@change-cost): per change, files and lines in the design, other docs and code, how many code changes also changed the design, newer half against older; a line in the tour (`## Keeping it up`) · nothing measured whether Anaxi saves upkeep or adds it
 
 ## 0.17 · 2026-12-18
