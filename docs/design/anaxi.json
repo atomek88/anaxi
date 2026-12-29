@@ -21,5 +21,10 @@
       "../../tools/SPEC.md",
       "../../tools/watch/vendor/**"
     ]
+  },
+  "overseer": {
+    "enabled": true,
+    "agent": "claude -p --model sonnet --permission-mode acceptEdits",
+    "triage": "claude -p --model haiku"
   }
 }
