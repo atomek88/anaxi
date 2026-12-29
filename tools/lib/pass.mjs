@@ -373,8 +373,9 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       const files = [it.file, ...(it.parts || []).map((p) => p.file)].filter((x, i, a) => a.indexOf(x) === i);
       const verify = () => check(w.root, ['verify', j.id, '--by', 'agent']);
       if (j.verdict === 'holds') {
-        verify(); commitJob(w.wt, j, 'holds', 'The design still describes the code (triage).', w.head);
-        appendLedger(cfg.root, [{ id: j.id, verdict: 'holds', sha: w.head }]); out.jobs.push({ id: j.id, verdict: 'holds', ok: true }); continue;
+        const v = verify();
+        if (v.status === 0) commitJob(w.wt, j, 'holds', 'The design still describes the code (triage).', w.head); // else the mark can't take a day (an old built: partly): nothing to commit
+        appendLedger(cfg.root, [{ id: j.id, verdict: 'holds', sha: w.head }]); out.jobs.push({ id: j.id, verdict: 'holds', ok: true, ...(v.status === 0 ? {} : { reason: `holds; its built: mark can't be checked (${(v.stderr || '').trim().split('\n')[0].replace(/^anaxi-check: /, '')}): anaxi upgrade` }) }); continue;
       }
       if (left <= 0) { out.held++; continue; }
       const ap = agentPrompt({ ...j, bundle: fullFor(j.id) }, files.map((x) => path.relative(w.wt, path.join(w.root, x)))), a = run(s.agent, w.wt, ap); left--;
@@ -383,12 +384,14 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       const changed = !why && sh(w.wt, ['status', '--porcelain']).trim().length > 0;
       // it says it edited, but nothing changed: it couldn't write here (a CLI that asks before editing, or a refused path)
       if (!why && !changed && reason && /\b(add(ed)?|edit(ed)?|updat(ed)?|chang(ed)?|wr(o|i)te|propos(ed)?)\b/i.test(reason) && !/\b(no change|nothing|still holds|holds)\b/i.test(reason)) why = `the agent says it changed the design, but no file changed (can it edit without asking? ${reason.slice(0, 80)})`;
-      const verdict = why ? 'rejected' : !changed ? 'holds' : j.verdict === 'fact' ? 'fact' : 'behaviour';
+      // named by what it wrote: a proposal for the person is behaviour; the design brought up to the code is fact
+      const proposed = changed && /^\+.*→ proposed:/m.test(sh(w.wt, ['diff', '-U0']));
+      const verdict = why ? 'rejected' : !changed ? 'holds' : proposed ? 'behaviour' : 'fact';
       log(cfg, { pass, id: j.id, tier: 'agent', wordsIn: count(ap), wordsOut: count(a.out), verdict, ok: !why, error: why });
       if (why) { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }
       else {
         if (verdict !== 'behaviour') verify(); // the design holds, or its facts were brought up to the code: checked
-        commitJob(w.wt, j, verdict, reason || (verdict === 'holds' ? 'The design still describes the code.' : ''), w.head);
+        if (sh(w.wt, ['status', '--porcelain']).trim()) commitJob(w.wt, j, verdict, reason || (verdict === 'holds' ? 'The design still describes the code.' : ''), w.head);
       }
       appendLedger(cfg.root, [{ id: j.id, verdict, sha: w.head }]);
       out.jobs.push({ id: j.id, verdict, ok: !why, reason: why || reason });

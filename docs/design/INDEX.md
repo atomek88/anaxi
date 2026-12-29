@@ -66,7 +66,7 @@
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **The core: Anaxi without Claude Code** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **Setting up a machine in one command** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
-- ⚠️ **The engine** built, but its design changed after the code (design 2026-12-29, not committed, code 2026-12-29): check the code still matches, then write the day you checked (built: yes (2026-12-29))
+- ⚠️ **The engine** built, but its design changed after the code (design 2026-12-29, code 2026-12-29): check the code still matches, then write the day you checked (built: yes (2026-12-29))
 - ℹ️ **Runway** runway 0: nothing is ready to build while 3 items are designing
 
 ## Later

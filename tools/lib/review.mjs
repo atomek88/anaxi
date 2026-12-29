@@ -96,6 +96,7 @@ export function merge(cfg, which, { said = null } = {}) {
   let head = null; try { head = git(t, ['rev-parse', '--short', 'HEAD']).trim(); } catch {}
   for (const j of pick) {
     if (j.stale) { out.push({ id: j.id, ok: false, why: 'stale: its design changed since; the next pass redoes it' }); continue; }
+    if (!j.files.length) { appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]); out.push({ id: j.id, ok: true, empty: true }); continue; } // changes nothing
     const dirty = git(t, ['status', '--porcelain', '--', ...j.files]).trim();
     if (dirty) { out.push({ id: j.id, ok: false, why: `uncommitted changes to ${j.files.join(', ')}` }); continue; }
     try {

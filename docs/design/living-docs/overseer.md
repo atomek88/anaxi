@@ -257,6 +257,15 @@ and a failed pass; the hook exits at once when not enabled.
   `anaxi overseer prompt @id` and `/anaxi:overseer here @id`: the same job, done by the session's agent with the
   person, when the overseer is off or failed.
 
+- 2026-12-29 · First run on another project, carpe-diem (an iOS app, 261 commits, Anaxi 0.17): 6 jobs in 10 minutes
+  (the agent reads code with its own tools, about 1–2 minutes a job), 5 edits and 1 holds. Spot-checked claims
+  (`OffsetClock`, `foldedTo`, `MoreOptions`, the export's recorded replies, the Logbook's `VStack`) are all true in the
+  code; the edits are marked `→ from code`, none touched a why or a what. Fixes from it: an item still marked `built:
+  partly` (an older version's mark) can't take a check's day, so its holds is recorded with no empty commit, and `merge`
+  of a job that changes nothing is recorded without one; the verdict names what the agent wrote (`behaviour` only
+  when it proposed a question, else `fact`), not what triage guessed. Its hooks are in a tracked folder
+  (`core.hooksPath`), so setup ran with `--no-hook` there.
+
 ## Open questions
 
 - [x] D1 · (decide: person) How is it turned on? → decided: Tomasz Michalik 2026-12-03 (in chat): `"overseer": { "enabled": true }` in `anaxi.json`, marked experimental, plus starting it: `anaxi overseer` in a terminal, or `anaxi overseer --install` for a login service (launchd on macOS); the plugin never starts it, and `doctor` says when it's enabled but not running; said: "A. Two switches: the project allows it (overseer.enabled in anaxi.json), and a machine runs it (anaxi overseer, or --install)"
