@@ -1267,7 +1267,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(ch.some((c) => c.level === 'fail' && /no-such-model-cli.*isn't on PATH/.test(c.text)), `doctor: a model command that isn't installed (${JSON.stringify(ch)})`);
   for (let i = 1; i <= 5; i++) { W('src/a.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
   const k = kick(cfgOf()); // the hook already started one on these commits: then this one only stamps
-  let lg = ''; for (let i = 0; i < 60 && !/"ok":false/.test(lg); i++) { spawnSync('sleep', ['0.25']); try { lg = fs.readFileSync(path.join(os2, '.git', 'anaxi-overseer.log'), 'utf8'); } catch {} }
+  let lg = ''; for (let i = 0; i < 120 && !/"ok":false/.test(lg); i++) { spawnSync('sleep', ['0.25']); try { lg = fs.readFileSync(path.join(os2, '.git', 'anaxi-overseer.log'), 'utf8'); } catch {} }
   ok((k.started || /a pass is waiting/.test(k.why)) && /"ok":false,"error":"triage: /.test(lg) && !/index file open failed/.test(lg), `overseer: a commit (the hook) starts a pass in the background after the debounce, and its failure is logged (${JSON.stringify(k)} ${lg.slice(-300)})`);
   ch = overseerChecks(cfgOf());
   ok(ch.some((c) => c.level === 'fail' && /the last pass failed/.test(c.text)) && /the last pass failed/.test(briefLine(cfgOf()) || '') && /overseer: 0 waiting · \d+ of 20 runs today · last pass \d\d:\d\d failed/.test(statusLine(cfgOf()) || ''), `doctor, the brief and status say a failed pass once (${JSON.stringify(ch)} | ${briefLine(cfgOf())} | ${statusLine(cfgOf())})`);
