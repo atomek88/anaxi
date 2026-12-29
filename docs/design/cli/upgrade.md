@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [cli, portability]
 uses: ["@version-pin", "@upkeep", "@engine", "@release"]
 focus: now
-built: yes (2026-12-27)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/upgrade.mjs, ../../../tools/lib/version.mjs, ../../../tools/release.sh, ../../../CHANGELOG.md]
 ---
 # Upgrading a project to a newer Anaxi
