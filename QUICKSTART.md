@@ -206,8 +206,13 @@ out of step; it never edits a design doc, and never touches docs that aren't par
 - *Left to the agent (and the skill says how):* updating an item's design when the code changes what it does, in the
   same change, or saying the design still holds (`Anaxi: no-design-impact @id` in the commit message); writing
   missing levels; proposing decisions for the person.
-- *Left to the person:* decisions about why and what. Nothing rewrites the docs on its own yet (the overseer, @overseer,
-  is planned).
+- *Left to the person:* decisions about why and what.
+- *Opt-in, experimental, the overseer:* after a commit, a pass with your own model command (`claude -p`, `codex exec`,
+  …) follows code the agent left behind: one bounded job per built item whose code changed without its design, a
+  cheap model to sort and a stronger one to write facts and proposals, its changes on `anaxi/upkeep` for you to
+  `anaxi overseer review`, `merge @id` or `drop @id`. `anaxi overseer --dry --replay 50` shows what it would have done
+  here and what it would cost, with no model; `anaxi overseer --setup` turns it on (a post-commit hook, optionally a
+  GitHub workflow that opens a pull request).
 
 **New to a project?** `anaxi tour` (or **Start here** in the reader) walks through it in reading order: what it is,
 how to read the marks, the parts with a line each (what others use first), how they work together, where the code is,

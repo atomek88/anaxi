@@ -6,13 +6,12 @@ about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
-code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/lib/oversee-setup.mjs, ../../../tools/hooks/post-commit]
+code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/lib/oversee-setup.mjs, ../../../tools/hooks/post-commit, ../../../skills/overseer/SKILL.md]
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** steps 1–4 of the implementation plan (2026-12-29): `--dry [--replay N]`, one pass (`--once`),
-`review`, `merge`, `drop`, `--setup`, the post-commit hook, the watcher and its login service, `--pr` for CI, and doctor,
-status and brief lines; tested with shell scripts as the model. No real model has run it yet.
+**Built so far:** all five steps of the implementation plan (2026-12-29), tested with shell scripts as the model. Not
+marked built: no real model has run a pass yet, and the Done-when run on the example is still to do.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -223,6 +222,10 @@ and a failed pass; the hook exits at once when not enabled.
   others doctor says nothing until a pass fails. Found by the tests: git exports `GIT_INDEX_FILE` and the like to
   hooks, so a pass started from the hook broke its worktree; both the kick and the pass now drop them. The watcher polls
   the followed branch every 30 seconds.
+- 2026-12-29 · Step 5. MCP `anaxi_overseer` (dry, review, merge, drop; merge and drop not in a batch) and
+  `skills/overseer/SKILL.md` (`/anaxi:overseer`); `anaxi init` ends with one line naming it. `anaxi cost` has the
+  overseer's runs and words per week, the escalation rate and the agent's results; who kept the design in step (the
+  agent, the overseer, nobody) isn't split out yet.
 
 ## Open questions
 

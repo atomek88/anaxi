@@ -181,8 +181,8 @@ export function brief({ cwd = process.cwd(), agent = 'claude' }) {
   const more = agent === 'claude' ? 'run /anaxi:status' : 'run anaxi status';
   const shown = lines.length > 40 ? [...lines.slice(0, 40), `… ${lines.length - 40} more lines: ${more}`] : lines;
   const tail = agent === 'claude'
-    ? 'Use the anaxi skill before designing or building a marked item. Commands: anaxi_tour (MCP) or anaxi tour to get to know the project, /anaxi:status, /anaxi:assess <file|@id>, /anaxi:gate @id, /anaxi:watch, /anaxi:init. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.'
-    : 'Use the anaxi skill (.agents/skills/anaxi) before designing or building a marked item. Commands: anaxi tour (the project for someone new to it), anaxi status, anaxi gate @id, anaxi context @id. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.';
+    ? 'Use the anaxi skill before designing or building a marked item. Commands: anaxi_tour (MCP) or anaxi tour to get to know the project, /anaxi:status, /anaxi:assess <file|@id>, /anaxi:gate @id, /anaxi:watch, /anaxi:init. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status, anaxi_verify (bundle: true, to check a built item whose code moved).'
+    : 'Use the anaxi skill (.agents/skills/anaxi) before designing or building a marked item. Commands: anaxi tour (the project for someone new to it), anaxi status, anaxi gate @id, anaxi context @id. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status, anaxi_verify (bundle: true, to check a built item whose code moved).';
   const keep = 'Anaxi never edits the docs: when a change alters what a built item does, update its design in the same commit; if the design still holds, put "Anaxi: no-design-impact @id" in the commit message.';
   return { context: `Anaxi project (design depth, from ${path.relative(cwd, cfg.file) || 'anaxi.json'}):\n${shown.join('\n')}\n${tail}\n${keep}` };
 }

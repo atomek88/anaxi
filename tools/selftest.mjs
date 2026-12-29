@@ -1169,6 +1169,8 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   r = D(); ok(r.skipped.some((x) => x.id === '@r' && /under the threshold/.test(x.why)), 'overseer --dry: after a verdict, only newer commits count');
   const rp = D('--replay', '20');
   ok(rp.commits === 10 && rp.skipped.followed === 8 && rp.skipped.trailer === 1 && rp.jobs >= 1 && rp.sharedJobs >= 1 && rp.triageRuns >= 1, `overseer --replay: passes, jobs, followed through and left out (${JSON.stringify(rp)})`);
+  const mo = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', ov], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_overseer', arguments: { action: 'dry' } } })}\n` })).result.content[0].text;
+  ok(/anaxi overseer --dry/.test(mo), `anaxi_overseer: the dry run over MCP (${mo.slice(0, 120)})`);
   const txt = execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'overseer', '--dry', '--dir', ov], { encoding: 'utf8' });
   ok(/Would run|Nothing to do/.test(txt) && /Skipped \(no model run\)/.test(txt) && /Not enabled/.test(txt), `anaxi overseer --dry: the text (${txt.slice(0, 200)})`);
   fs.rmSync(ov, { recursive: true }); }

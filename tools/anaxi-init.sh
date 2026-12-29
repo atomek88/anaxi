@@ -158,6 +158,8 @@ Next (in Claude Code):
   1. Start a TDD:   ask "start a TDD for <feature> with anaxi", or add front matter to one you have
   2. See status:    /anaxi:status
   3. Assess a doc:  /anaxi:assess $DOCS/features/<name>.md
+
+Later, to keep the design up after each commit (experimental): /anaxi:overseer dry
 EOF
 exit 0; fi
 cat <<EOF
@@ -167,4 +169,7 @@ Next:
                     (or add front matter to a TDD you already have: see $RUN/QUICKSTART.md)
   2. See nudges:    $CMD nudges
   3. Or ask your agent: "assess $DOCS/features/<name>.md with anaxi"
+
+Later, to keep the design up after each commit (experimental): $CMD overseer --dry --replay 50 shows what it
+would do, with no model; $CMD overseer --setup turns it on.
 EOF

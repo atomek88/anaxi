@@ -8,11 +8,13 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 ## Unreleased
 
 ### For your project
+- optional: `anaxi overseer --dry --replay 50` shows what keeping the design up after each commit would have done here, with no model; `anaxi overseer --setup` turns it on (experimental)
 - optional: `"drift": true` in `anaxi.json` makes status, the reader and MCP measure each built item's code since it was checked, and raise N26 past `nudges.drift` (5 commits or 200 lines); `anaxi drift` shows it without turning it on
 - optional: `contract: [paths]` on an item, a part of its `code:` where any change counts as over the threshold
 
 ### Changes
 
+- 2026-12-29 · tools · `/anaxi:overseer` and MCP `anaxi_overseer` (@overseer, step 5 of 5): the dry run, review, merge and drop from a session, merge and drop only on the person's word; `anaxi init` names it; the brief and MCP instructions name `anaxi_verify` · an agent couldn't find the check for a built item whose code moved
 - 2026-12-29 · tools · `anaxi overseer --setup` (@overseer, step 4 of 5): one step turns it on, picks the model CLI, adds a post-commit hook that starts a pass in the background after 10 quiet minutes, and optionally a GitHub workflow that opens a pull request; `anaxi overseer` watches, `--install` at login; doctor, status and the session brief say when it's set up wrong or a pass failed, once, and never during a commit · it shouldn't fail quietly or interrupt anyone
 - 2026-12-29 · tools · `anaxi overseer review [@id]`, `merge`, `drop` (@overseer, step 3 of 5): one line per waiting change with the code that moved it; one change shows the code beside the design; merge onto the current branch with the person's words, drop so it isn't redone; holds land by themselves on the followed branch · reviewing the overseer should cost less than doing its work
 - 2026-12-29 · tools · `anaxi overseer --once` (@overseer, experimental, step 2 of 5): one pass in its own worktree; one triage run for every job, one agent run per job it sends on, the agent's edit checked mechanically (its item's files only, facts marked, proposals unchecked, a person's answer only with words found in the repo), one commit per job on `anaxi/upkeep`, a verdict per job in `refs/anaxi/overseer`, every run logged · the model command is the project's (`overseer.agent`, `overseer.triage`)
