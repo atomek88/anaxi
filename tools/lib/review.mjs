@@ -105,7 +105,7 @@ export function merge(cfg, which, { said = null } = {}) {
       }
       const body = git(t, ['log', '-1', '--format=%B', j.sha]).trimEnd().replace(/^Anaxi-Overseer: (\S+) (\S+) (\S+)$/m, 'Anaxi-Overseer: $1 merged $3');
       const msg = said ? body.replace(/\n\nAnaxi-Overseer:/, `\n\nMerged on the person's word: "${said}"\n\nAnaxi-Overseer:`) : body; // the trailer stays last
-      git(t, ['commit', '-q', '--no-verify', '-F', '-'], `${msg}\n`);
+      execFileSync('git', ['commit', '-q', '--no-verify', '-F', '-'], { cwd: t, input: `${msg}\n`, encoding: 'utf8', env: { ...process.env, ANAXI_OVERSEER: '1' }, stdio: ['pipe', 'pipe', 'pipe'] }); // its own commit starts no pass
       appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]);
       out.push({ id: j.id, ok: true });
     } catch (e) {
