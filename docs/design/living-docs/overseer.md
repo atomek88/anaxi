@@ -5,14 +5,14 @@ risk: 2·2·1·1
 about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
-built: no
+built: yes (2026-12-29)
 code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/lib/oversee-setup.mjs, ../../../tools/hooks/post-commit, ../../../skills/overseer/SKILL.md]
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** all five steps of the implementation plan (2026-12-29), and one real pass on a copy of the example
-(`claude -p`, haiku to triage, sonnet to write). Not marked built: coverage jobs (drafting an item for new code no
-item covers, as `/anaxi:adopt` does) aren't built, and the Done-when needs them.
+**Built** 2026-12-29, experimental: all five steps of the implementation plan and coverage jobs, tested with shell
+scripts as the model and on a copy of the example with `claude -p` (haiku to triage, sonnet to write). Not run yet for
+real: the CI workflow (`--pr`) and the login service.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -234,6 +234,15 @@ and a failed pass; the hook exits at once when not enabled.
   pass. Two fixes came from it: the worktree moved out of `.git` (Claude Code won't write there, so the agent's edits
   silently didn't happen and the job read as `holds`), and a reply that says it changed something while no file changed
   is now `rejected`, not `holds`. The check also allows the `Open questions` heading an item's first question needs.
+- 2026-12-29 · Coverage jobs. With `code.roots` set, files no item covers that were added since the last coverage pass
+  (the first time: the last 20 commits) are one job a folder, straight to `agent` with no triage. The pass starts the
+  item with `anaxi-check new <folder> --small` beside the nearest item (else in the first docs folder), and the agent
+  fills it from the code: `source: code`, `built: yes`, `code:`, the depth it wrote, the why, who and non-goals as
+  proposed questions. Or, if the files belong to a nearby item, it adds them to that item's `code:` and the skeleton is
+  removed. Checked: only that file (or those `code:` marks) changed, no new check error, every file now covered, no
+  `→ decided:`. Verdict `drafted`; a `coverage` verdict marks where the next pass starts counting. On the example,
+  sonnet drafted @reminders from one 10-line file at D2: what, shape and a contract that caught the strict `>` at
+  exactly 15 minutes, with four proposed questions.
 
 ## Open questions
 

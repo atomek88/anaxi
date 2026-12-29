@@ -1264,6 +1264,28 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   { const st = C('status'), dc = C('doctor'); ok(/overseer: 0 waiting .* failed/.test(st) && /overseer +the last pass failed/.test(dc), `status and doctor show it (${st.slice(0, 300)} | ${dc.split('\n').filter((l) => /overseer/.test(l)).join(' / ')})`); }
   fs.rmSync(os2, { recursive: true }); }
 
+{ // the overseer's coverage jobs and plan close (@overseer's Done when): a commit that ticks a plan's last task and adds
+  // a file no item covers ends, with no session open, in the plan closed, the item built, and a drafted item on a branch
+  const oc = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-oc-')), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-ocbin-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: oc, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(oc, f)), { recursive: true }); fs.writeFileSync(path.join(oc, f), t); };
+  const O = (...a) => { try { return JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), ...a, '--json', '--dir', oc], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })); } catch (e) { return JSON.parse(e.stdout || '{}'); } };
+  const drafter = path.join(bin, 'draft'); fs.writeFileSync(drafter, `#!/bin/sh\nf=$(grep -o 'skeleton for it is at [^ ]*' | head -1 | awk '{print $6}')\nprintf '## Thing\\n> @thing · depth: D1 · risk: 0·0·0·0 · source: code · built: yes (2026-12-29) · code: [src/thing/]\\n\\n**Why.** Drafted from the code; the why is a question below.\\n\\n**What.** It turns a list of words into one line, with commas between them.\\n\\n- [ ] D0 · Why does this exist? → proposed: to show tags on one line\\n' > "$f"\necho "REASON: drafted @thing from src/thing"\n`); fs.chmodSync(drafter, 0o755);
+  g('init', '-q', '-b', 'main');
+  W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], code: { roots: ['src'] }, plan: { dir: 'plans' }, overseer: { enabled: true, agent: drafter, triage: drafter } }) + '\n');
+  W('x.md', `---\nanaxi: "@x"\ndepth: D1\nrisk: 0·0·0·0\nbuilt: no\ncode: [src/x/]\n---\n# X\n**Why.** ${ten}\n**What.** ${ten}\n`); W('src/x/a.ts', '0\n');
+  const plan = (last) => W('plans/2026-01-01-p.md', `---\nplan: "p"\nitems: ["@x"]\nstatus: active\nmade: HEAD\n---\n# Plan: X\n## Slice 1 · @x One\n- [x] a\n- [${last ? 'x' : ' '}] ✓ verify @x: the code matches the design\n`);
+  plan(false); g('add', '-A'); g('commit', '-qm', 'start');
+  plan(true); W('src/thing/join.ts', 'export const join = (w: string[]) => w.join(", ");\n'); g('add', '-A'); g('commit', '-qm', 'last task, and new code');
+  const d = O('--dry'), cj = d.jobs?.find((j) => j.kind === 'coverage');
+  ok(cj && cj.id === 'coverage:src/thing' && cj.files.join() === 'src/thing/join.ts' && cj.words.agent > 0 && d.runs.triage === 0, `overseer --dry: new code no item covers is a coverage job, with no triage (${JSON.stringify(d.jobs)})`);
+  const r = O('--once'), cr = r.jobs?.find((j) => j.id === 'coverage:src/thing');
+  ok(r.ok && r.mechanical?.includes('plan p closed') && cr?.verdict === 'drafted', `overseer --once: the plan closed, the item drafted (${JSON.stringify(r)})`);
+  const files = g('ls-tree', '-r', '--name-only', 'anaxi/upkeep');
+  ok(/built: yes/.test(g('show', 'anaxi/upkeep:x.md')) && /status: done/.test(g('show', 'anaxi/upkeep:plans/2026-01-01-p.md')) && /source: code/.test(g('show', `anaxi/upkeep:${files.split('\n').find((f) => /thing\.md$/.test(f))}`)), `overseer: on anaxi/upkeep, @x built, the plan done, @thing drafted (${files})`);
+  ok(!O('--once').jobs.length, 'overseer: the next pass doesn\'t draft it again');
+  fs.rmSync(oc, { recursive: true }); fs.rmSync(bin, { recursive: true }); }
+
 fs.rmSync(CACHE, { recursive: true, force: true });
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

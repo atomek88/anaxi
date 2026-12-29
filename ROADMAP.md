@@ -81,15 +81,19 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
 - [x] **The cost of a change** (@change-cost): `anaxi cost`, files and lines per change, design against code.
 - [x] **The design laid out by topic**, with an archive; moving a file is no longer read as a design change.
 
-## Next · 0.19
+## 0.19 · 2026-12-29
+
+- [x] **Drift in both directions** (@drift-both): `anaxi drift`, `verify`, and `verify --bundle` (one bounded read
+  for whoever checks); N26 opt-in.
+- [x] **The overseer, experimental and off by default** (@overseer): after a commit, a pass with the project's own
+  model command keeps the design up with code the coding agent left behind, one bounded job per item, a cheap model to
+  sort and a stronger one to write; its changes on `anaxi/upkeep` to review one item at a time. `--dry --replay` shows
+  what it would do and cost first, with no model. Run for real on the example with `claude -p`.
+
+## Next · 0.20
 
 - [ ] **Codex checked for real** (@adapters): one session where a held edit runs and the agent reads the warning.
-- [ ] **The overseer, experimental and off by default** (@overseer): a separate process, never started by the plugin,
-  that keeps the docs up after every commit. Mechanical upkeep with no model; judgment in its own headless session
-  (`claude -p`, `codex exec`, `opencode run`: the same or another model, a different prompt); changes land as a
-  branch to approve, a commit, or auto (mechanical committed, model-written for approval). Moved from 0.16 on
-  2026-12-04, as planned: it needs @drift-both built, with its `verify --bundle` (@reverify was folded into
-  it on 2026-12-18).
+- [ ] **The overseer in CI for real**: `--pr` on a GitHub repo, and the login service on a machine.
 
 The pilot decides the rest of [PHASE_2.md](PHASE_2.md). Projects set up before 0.13 keep their old pre-commit hook in
 `.git/hooks`; run `anaxi-init` again (it never overwrites docs) to get the shared one in `tools/hooks/`.

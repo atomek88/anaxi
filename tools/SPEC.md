@@ -125,7 +125,11 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   depth, target, risk, built, code or uses, or to a decided question; each added line a `→ from code <day>` fact, an
   unchecked `→ proposed:` question, or an answer: an agent's, or a person's quoting words found in a commit message or a
   markdown file) or reset; one commit per job (`Anaxi-Overseer: @id <verdict> <head>` trailer); a verdict per job on
-  `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. Exit 1 when the pass failed
+  `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. With `code.roots`, files no item
+  covers added since the last `coverage` verdict (else the last 20 commits) are one `coverage:<folder>` job each, sent
+  to `agent` without triage: it fills a `new --small` skeleton beside the nearest item (`source: code`, `built: yes`,
+  `code:`, the why as proposed questions) or adds the files to a nearby item's `code:`; checked (only those files, no
+  new error, every file covered, no `→ decided:`) and recorded `drafted`. Exit 1 when the pass failed
   (no `agent`, triage failed, another pass holds the lock). JSON: `{ ok, pass, head, mechanical, jobs: [{ id, verdict,
   ok, reason }], held, error }`.
 - `anaxi overseer review [@id [--code]] [--json]`: the jobs waiting on `anaxi/upkeep` (not already on `follow`, not

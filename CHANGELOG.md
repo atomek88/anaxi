@@ -5,7 +5,11 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.19.0 · 2026-12-29
+
+Keeping the design up with the code: drift measured both ways, one bounded read to check a built item, and the
+overseer (experimental, off by default), which follows code the coding agent left behind with the project's own
+model, its changes waiting for review one item at a time.
 
 ### For your project
 - optional: `anaxi overseer --dry --replay 50` shows what keeping the design up after each commit would have done here, with no model; `anaxi overseer --setup` turns it on (experimental)
@@ -14,6 +18,7 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
 ### Changes
 
+- 2026-12-29 · tools · overseer coverage jobs (@overseer, now built, experimental): new code no item covers gets an item drafted from it, `source: code`, the why and the non-goals as proposed questions, or its files added to the nearby item they belong to · the overseer's Done when: a commit that ticks a plan's last task and adds new code ends, with no session open, in the plan closed, the item built and a drafted item on a branch
 - 2026-12-29 · tools · the overseer's first real pass (claude -p on a copy of the example) moved its worktree out of `.git`, where Claude Code won't write, and made "said it edited, nothing changed" a rejection · without it the agent's edits silently vanished and the job read as holds
 - 2026-12-29 · tools · `/anaxi:overseer` and MCP `anaxi_overseer` (@overseer, step 5 of 5): the dry run, review, merge and drop from a session, merge and drop only on the person's word; `anaxi init` names it; the brief and MCP instructions name `anaxi_verify` · an agent couldn't find the check for a built item whose code moved
 - 2026-12-29 · tools · `anaxi overseer --setup` (@overseer, step 4 of 5): one step turns it on, picks the model CLI, adds a post-commit hook that starts a pass in the background after 10 quiet minutes, and optionally a GitHub workflow that opens a pull request; `anaxi overseer` watches, `--install` at login; doctor, status and the session brief say when it's set up wrong or a pass failed, once, and never during a commit · it shouldn't fail quietly or interrupt anyone

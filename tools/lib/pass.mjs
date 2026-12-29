@@ -10,7 +10,7 @@ import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
-import { evaluate } from './engine.mjs';
+import { evaluate, itemsForFile } from './engine.mjs';
 import { closeReport, planOpen } from './plan.mjs';
 import { drift, bundle, bundleContracts } from './git.mjs';
 import { findJobs, shortBundle, settings, stateDir, runsToday } from './overseer.mjs';
@@ -174,6 +174,85 @@ function quoted(wt, words) {
   try { return !!sh(wt, ['grep', '-l', '-F', w, '--', '*.md']).trim(); } catch { return false; }
 }
 
+// ------------------------------------------------------------------ coverage jobs: an item drafted for new code
+
+/** The files' text for the prompt, cut at `words` in all. */
+function sourcesOf(root, files, words) {
+  const out = []; let left = words;
+  for (const f of files) {
+    let t = ''; try { t = fs.readFileSync(path.join(root, f), 'utf8'); } catch { continue; }
+    const w = t.split(/\s+/);
+    if (left <= 0) { out.push(`### ${f}\n(not shown: over the word budget)`); continue; }
+    out.push(`### ${f}\n\n\`\`\`\n${w.length > left ? `${w.slice(0, left).join(' ')} …` : t.trim()}\n\`\`\``); left -= w.length;
+  }
+  return out.join('\n\n');
+}
+
+export function draftPrompt(j, rel, id, nearest) {
+  return [`You keep this project's design docs in step with its code, for Anaxi. New code that no design item covers:`,
+    ...j.files.map((f) => `- ${f}`), '',
+    `An item skeleton for it is at ${rel} (${id}). Draft it from the code only, as /anaxi:adopt does, then stop:`,
+    `- Edit only: ${rel}${nearest.length ? `, and, if these files belong to one of them instead, the \`code:\` mark of ${nearest.map((n) => `${n.id} (${n.file})`).join(', ')}` : ''}.`,
+    '- On the tag line, add `source: code`, `built: yes (<today\'s date>)` and `code: [<the paths, relative to the item\'s file>]`, set `depth:`',
+    '  to the deepest level you actually wrote, and score `risk:`.',
+    '- Write what the code does (behaviour, shape, contracts) under **What.**, **Shape.** and **Contract.**, from the code.',
+    '- The why, who it is for and the non-goals are a person\'s: write them as unchecked questions with proposals,',
+    '  `- [ ] D0 · Why does this exist? → proposed: …`, never as settled text. Leave **Why.** saying it was drafted from code.',
+    '- Never write `→ decided:`.',
+    'End your reply with one line: `REASON: <one sentence on what you drafted>`.', '', '## The code', '', j.sources].join('\n');
+}
+
+const slugOf = (folder) => path.posix.basename(folder).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'module';
+
+/** Draft one item for a coverage job: { ok, verdict: drafted | rejected, reason, newId, rel, wordsIn, wordsOut }. */
+function draft(model, w, j, s, runAgent) {
+  const nearest = j.nearest.map((id) => model.byId.get(id)).filter(Boolean);
+  let slug = slugOf(j.folder); for (let i = 2; model.byId.has(`@${slug}`); i++) slug = `${slugOf(j.folder)}-${i}`;
+  const docsDir = nearest[0] ? path.posix.dirname(nearest[0].file) : String((model.cfg.docs || [])[0] || '').split(/[*{]/)[0].replace(/\/$/, '') || '.';
+  const made = check(w.root, ['new', slug, '--small', '--in', docsDir]);
+  const rel = path.posix.join(docsDir, `${slug}.md`), id = `@${slug}`;
+  if (made.status !== 0) return { ok: false, verdict: 'rejected', reason: `couldn't start ${rel}: ${(made.stderr || made.stdout).trim().split('\n')[0]}`, wordsIn: 0, wordsOut: 0 };
+  const before = evaluate(loadConfig(w.root)), skel = fs.readFileSync(path.join(w.root, rel), 'utf8');
+  const wtRel = (f) => path.relative(w.wt, path.join(w.root, f)).split(path.sep).join('/');
+  const ap = draftPrompt(j, wtRel(rel), id, nearest.map((n) => ({ id: n.id, file: wtRel(n.file) }))), a = runAgent(ap);
+  const reason = (a.out.match(/^REASON:\s*(.+)$/m) || [])[1]?.trim() || null;
+  let untouched = false; try { untouched = fs.readFileSync(path.join(w.root, rel), 'utf8') === skel; } catch { untouched = true; }
+  if (untouched) fs.rmSync(path.join(w.root, rel), { force: true }); // nothing drafted there: the files went to an existing item, or nowhere
+  const why = a.ok ? checkDraft(before, w, j, untouched ? null : rel, id, nearest) : `agent: ${a.error}`;
+  return { ok: !why, verdict: why ? 'rejected' : 'drafted', reason: why || reason, newId: untouched ? nearest.map((n) => n.id).join(' ') : id, rel: untouched ? 'code: of an existing item' : rel, wordsIn: count(ap), wordsOut: count(a.out) };
+}
+
+/** null when the draft may be committed, else why not. */
+function checkDraft(before, w, j, rel, id, nearest) {
+  const wtRel = (f) => path.relative(w.wt, path.join(w.root, f)).split(path.sep).join('/');
+  const changed = sh(w.wt, ['status', '--porcelain', '-uall']).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ''));
+  if (!rel && !changed.length) return 'drafted nothing';
+  const allowed = new Set([...(rel ? [wtRel(rel)] : []), ...nearest.map((n) => wtRel(n.file))]);
+  const outside = changed.filter((f) => !allowed.has(f));
+  if (outside.length) return `edited outside the draft: ${outside.slice(0, 3).join(', ')}`;
+  const after = evaluate(loadConfig(w.root));
+  const errs = after.errors.filter((e) => !before.errors.includes(e));
+  if (errs.length) return `anaxi check: ${errs[0]}`;
+  const it = after.byId.get(id);
+  for (const n of nearest) { // only their code: may grow
+    const a = after.byId.get(n.id);
+    if (!a || marks({ ...a, codePaths: [] }) !== marks({ ...n, codePaths: [] })) return `changed more than the code: mark of ${n.id}`;
+    if (!(n.codePaths || []).every((p) => (a.codePaths || []).includes(p))) return `removed a code: path from ${n.id}`;
+    const d = sh(w.wt, ['diff', '-U0', '--', wtRel(n.file)]).split('\n').filter((l) => /^[+-][^+-]/.test(l));
+    if (d.some((l) => !/code:/.test(l))) return `edited ${n.id} beyond its code: mark`;
+  }
+  const uncovered = j.files.filter((f) => !itemsForFile(after, f).length);
+  if (uncovered.length) return `still covered by no item: ${uncovered.slice(0, 3).join(', ')}`;
+  if (rel) {
+    if (!it) return `${rel} no longer parses as ${id}`;
+    if (it.source !== 'code') return `${id} doesn't say source: code`;
+    if (it.built !== 'yes') return `${id} isn't marked built: yes`;
+    const text = fs.readFileSync(path.join(w.root, rel), 'utf8');
+    if (/→ decided:/.test(text)) return `${id} records a decision; a draft only proposes`;
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ the pass
 
 function run(cmd, cwd, input) {
@@ -183,7 +262,8 @@ function run(cmd, cwd, input) {
 
 function commitJob(wt, j, verdict, reason, head, extra = '') {
   sh(wt, ['add', '-A']);
-  const body = `anaxi overseer: ${j.id} ${verdict}\n\n${reason || ''}\n\nFrom ${j.commits.length} commit${j.commits.length === 1 ? '' : 's'}: ${j.commits.slice(0, 12).join(' ')}${extra}\n\nAnaxi-Overseer: ${j.id} ${verdict} ${head}\n`;
+  const from = j.commits.length ? `\n\nFrom ${j.commits.length} commit${j.commits.length === 1 ? '' : 's'}: ${j.commits.slice(0, 12).join(' ')}` : '';
+  const body = `anaxi overseer: ${j.id} ${verdict}\n\n${reason || ''}${from}${extra}\n\nAnaxi-Overseer: ${j.id} ${verdict} ${head}\n`;
   sh(wt, ['commit', '-q', '--allow-empty', '--no-verify', '-F', '-'], body);
 }
 
@@ -218,8 +298,9 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
     if (!s.agent) { back(); throw new Error('no model command: set overseer.agent (anaxi overseer --setup)'); }
     let left = s.maxRuns - runsToday(cfg);
     if (left <= 0) { back(); out.held += f.jobs.length; log(cfg, { pass, head: w.head, jobs: 0, held: out.held, ok: true, note: 'daily cap reached' }); return out; }
-    // 5. one triage run over every job's short bundle
-    const prompts = f.jobs.map((j) => {
+    // 5. one triage run over every job's short bundle (coverage jobs go straight to the agent: nothing to sort)
+    const drafts = f.jobs.filter((j) => j.kind === 'coverage').map((j) => ({ ...j, sources: sourcesOf(w.root, j.files, s.words) }));
+    const prompts = f.jobs.filter((j) => j.kind !== 'coverage').map((j) => {
       if (j.kind === 'shared') {
         let diff = ''; try { diff = sh(w.wt, ['diff', '-U1', `${j.commits.at(-1)}~1`, w.head, '--', ...j.files.map((x) => path.relative(w.wt, path.join(w.root, x.file)))]); } catch {}
         const list = j.ids.map((x) => model.byId.get(x)).filter(Boolean).map((x) => `- ${x.id} ${x.title}: ${(x.sections || []).filter((y) => y.heading).map((y) => y.heading).join(' · ')}`).join('\n');
@@ -227,14 +308,15 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       }
       const it = model.byId.get(j.id); return { ...j, prompt: shortBundle(model, it, drift(model, it)) };
     });
-    const tp = triagePrompt(prompts), t = run(s.triage, w.wt, tp); left--;
+    const tp = prompts.length ? triagePrompt(prompts) : null, t = tp ? run(s.triage, w.wt, tp) : { ok: true, out: '' }; if (tp) left--;
     const bundles = new Map(f.jobs.filter((j) => j.kind === 'item').map((j) => { const it = model.byId.get(j.id); return [j.id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })]; }));
     const fullFor = (id) => { if (!bundles.has(id)) { const it = model.byId.get(id); bundles.set(id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })); } return bundles.get(id); };
     const parsed = parseTriage(t.out);
-    log(cfg, { pass, id: '*', tier: 'triage', wordsIn: count(tp), wordsOut: count(t.out), ok: t.ok, error: t.error, verdict: null });
+    if (tp) log(cfg, { pass, id: '*', tier: 'triage', wordsIn: count(tp), wordsOut: count(t.out), ok: t.ok, error: t.error, verdict: null });
     if (!t.ok) { back(); throw new Error(`triage: ${t.error}`); }
     const todo = [];
     for (const j of f.jobs) {
+      if (j.kind === 'coverage') continue;
       if (j.kind === 'shared') {
         const named = (parsed.shared || []).filter((id) => j.ids.includes(id) && !f.jobs.some((x) => x.id === id));
         for (const id of named) todo.push({ id, kind: 'item', why: 'shared', commits: j.commits, verdict: 'unsure' });
@@ -250,6 +332,18 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
     // 6–8. on anaxi/upkeep: holds verify; the rest get one agent run each, checked, then committed
     back();
     model = evaluate(loadConfig(w.root));
+    let draftsHeld = false;
+    for (const j of drafts) { // an item drafted from new code no item covers, as /anaxi:adopt does
+      if (left <= 0) { out.held++; draftsHeld = true; continue; }
+      const d = draft(model, w, j, s, ap => { left--; return run(s.agent, w.wt, ap); });
+      log(cfg, { pass, id: j.id, tier: 'agent', wordsIn: d.wordsIn, wordsOut: d.wordsOut, verdict: d.verdict, ok: d.ok, error: d.ok ? null : d.reason });
+      if (d.ok) commitJob(w.wt, { ...j, id: j.id, commits: [] }, 'drafted', `${d.reason || ''}\n\nDrafted ${d.newId} (${d.rel}) for ${j.files.length} file${j.files.length > 1 ? 's' : ''} no item covered: ${j.files.slice(0, 8).join(', ')}`.trim(), w.head);
+      else { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }
+      appendLedger(cfg.root, [{ id: j.id, verdict: d.verdict, sha: w.head }]);
+      out.jobs.push({ id: j.id, verdict: d.verdict, ok: d.ok, reason: d.ok ? `drafted ${d.newId}: ${d.reason || ''}`.trim() : d.reason });
+      model = evaluate(loadConfig(w.root));
+    }
+    if (drafts.length && !draftsHeld) appendLedger(cfg.root, [{ id: 'coverage', verdict: 'holds', sha: w.head }]); // new code is counted from here next time
     for (const j of todo) {
       const it = model.byId.get(j.id); if (!it) continue;
       const files = [it.file, ...(it.parts || []).map((p) => p.file)].filter((x, i, a) => a.indexOf(x) === i);

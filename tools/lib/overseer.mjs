@@ -9,6 +9,7 @@ import { itemsForFile, dependents } from './engine.mjs';
 import { globRe } from './config.mjs';
 import { drift, bundle, bundleContracts } from './git.mjs';
 import { readLedger } from './ledger.mjs';
+import { coverage } from './coverage.mjs';
 
 const SHARED = 3; // a file in more built items than this is shared code (as keepup.mjs)
 const SHORT = 600; // words in a triage bundle
@@ -131,10 +132,20 @@ export function findJobs(model, { words = true } = {}) {
     jobs.push({ kind: 'shared', id: 'shared', why: 'shared', ids, commits, files: files.map(([file, sh]) => ({ file, ids: [...sh.ids], lines: sh.lines })),
       code: { commits: commits.length, lines: files.reduce((n, [, sh]) => n + sh.lines, 0), files: files.map(([f]) => f).slice(0, 10) }, users: -1 });
   }
-  const rank = (j) => (j.why === 'contract' ? 0 : j.why === 'over' ? 1 : 2);
+  // new code no item covers, since the last coverage pass (or the last 20 commits): one job a folder, an item drafted
+  // from the code as /anaxi:adopt does. Straight to the agent: there's nothing to triage.
+  if ((cfg.code?.roots || []).length) {
+    let base = ledger.get('coverage')?.sha || null;
+    if (!base || !since(cfg, base)) { try { base = git(cfg, ['rev-list', '--max-count=1', '--skip=20', 'HEAD']).trim() || null; } catch {} }
+    if (!base) try { base = git(cfg, ['rev-list', '--max-parents=0', 'HEAD']).trim().split('\n').at(-1); } catch {}
+    let cov = null; try { cov = base ? coverage(model, { since: base }) : null; } catch {}
+    for (const f of cov?.folders || []) jobs.push({ kind: 'coverage', id: `coverage:${f.folder}`, why: 'uncovered', folder: f.folder, files: f.files, nearest: f.nearest, since: base, commits: [], code: { commits: 0, lines: f.lines, files: f.files.slice(0, 10) }, users: -2 });
+  }
+  const rank = (j) => (j.why === 'contract' ? 0 : j.why === 'over' ? 1 : j.why === 'uncovered' ? 2 : 3);
   jobs.sort((a, b) => rank(a) - rank(b) || b.users - a.users || b.code.lines - a.code.lines);
   for (const j of jobs) {
     if (!words) { j.words = null; continue; }
+    if (j.kind === 'coverage') { j.words = { triage: 0, agent: Math.min(s.words, 300 + j.files.reduce((n, f) => { try { return n + count(fs.readFileSync(path.join(cfg.root, f), 'utf8')); } catch { return n; } }, 0)) }; continue; }
     if (j.kind === 'shared') { // each file's stat and first hunks, with the titles of the items it may touch, cut at twice a short bundle
       let diff = ''; try { diff = git(cfg, ['diff', '-U1', `${j.commits.at(-1)}~1`, head, '--', ...j.files.map((f) => f.file)]); } catch {}
       const heads = j.ids.map((x) => model.byId.get(x)).filter(Boolean).map((x) => `${x.id} ${x.title}`).join('\n');
@@ -150,12 +161,12 @@ export function findJobs(model, { words = true } = {}) {
 export function dry(model) {
   const f = findJobs(model);
   if (!f) return null;
-  const e = escalation(model.cfg), items = f.jobs.filter((j) => j.kind === 'item');
+  const e = escalation(model.cfg), items = f.jobs.filter((j) => j.kind === 'item'), drafts = f.jobs.filter((j) => j.kind === 'coverage');
   const triageWords = f.jobs.reduce((n, j) => n + (j.words?.triage || 0), 0);
-  const agentMax = items.reduce((n, j) => n + (j.words?.agent || 0), 0);
+  const itemMax = items.reduce((n, j) => n + (j.words?.agent || 0), 0), draftWords = drafts.reduce((n, j) => n + (j.words?.agent || 0), 0);
   const likely = Math.round(items.length * e.rate);
-  return { ...f, runs: { triage: f.jobs.length ? 1 : 0, agentMax: items.length, agentLikely: likely, today: runsToday(model.cfg), cap: f.settings.maxRuns },
-    words: { triage: triageWords, agentMax, agentLikely: items.length ? Math.round((agentMax / items.length) * likely) : 0 }, escalation: e };
+  return { ...f, runs: { triage: f.jobs.some((j) => j.kind !== 'coverage') ? 1 : 0, agentMax: items.length + drafts.length, agentLikely: likely + drafts.length, today: runsToday(model.cfg), cap: f.settings.maxRuns },
+    words: { triage: triageWords, agentMax: itemMax + draftWords, agentLikely: (items.length ? Math.round((itemMax / items.length) * likely) : 0) + draftWords }, escalation: e };
 }
 
 /** A docs-root path as the person sees it: from the repo's top. */
@@ -168,10 +179,12 @@ export function dryText(r) {
   const out = [`anaxi overseer --dry   (from ${r.head} on ${r.branch}${r.branch !== r.follow ? `; a pass follows ${r.follow}, so this is what it would see after a merge` : ''})`];
   if (!r.jobs.length) out.push('Nothing to do: no model run. Every built item is in step, followed through, left out, or under the threshold.');
   else {
-    out.push(`Would run: 1 triage run (${n(r.jobs.length, 'job')}, ${r.words.triage.toLocaleString('en')} words in ≈ ${tok(r.words.triage)} tokens), then up to ${n(r.runs.agentMax, 'agent run')} (${r.words.agentMax.toLocaleString('en')} words in)`);
+    out.push(`Would run: ${r.runs.triage ? `1 triage run (${n(r.jobs.filter((j) => j.kind !== 'coverage').length, 'job')}, ${r.words.triage.toLocaleString('en')} words in ≈ ${tok(r.words.triage)} tokens), then` : 'no triage run,'} up to ${n(r.runs.agentMax, 'agent run')} (${r.words.agentMax.toLocaleString('en')} words in)`);
     if (r.runs.agentMax) out.push(`  likely ${n(r.runs.agentLikely, 'agent run')}, ≈ ${tok(r.words.agentLikely)} tokens (${r.escalation.known ? `from the log: ${Math.round(r.escalation.rate * 100)}% go on from triage` : `${Math.round(r.escalation.rate * 100)}% assumed until there is a log`})`);
     out.push('', 'Jobs, in order:');
-    r.jobs.forEach((j, i) => out.push(`  ${String(i + 1).padStart(2)} ${j.id.padEnd(16)} ${j.kind === 'shared'
+    r.jobs.forEach((j, i) => out.push(`  ${String(i + 1).padStart(2)} ${j.id.padEnd(16)} ${j.kind === 'coverage'
+      ? `${n(j.files.length, 'new file')} no item covers (${j.files.slice(0, 2).map((f) => shown(r, f)).join(', ')}${j.files.length > 2 ? ` +${j.files.length - 2}` : ''})${j.nearest.length ? `, nearest ${j.nearest.join(' ')}` : ''}: draft an item   agent ${j.words.agent} w`
+      : j.kind === 'shared'
       ? `${n(j.files.length, 'shared file')} (${j.files.slice(0, 2).map((f) => shown(r, f.file)).join(', ')}${j.files.length > 2 ? ` +${j.files.length - 2}` : ''}; ${n(j.code.commits, 'commit')}, ${j.code.lines} lines): triage names which of ${n(j.ids.length, 'item')} changed   triage ${j.words.triage} w`
       : `${n(j.code.commits, 'commit')}, ${j.code.lines} lines in ${j.code.files.slice(0, 2).map((f) => shown(r, f)).join(', ')}${j.code.files.length > 2 ? ` +${j.code.files.length - 2}` : ''}${j.contract.length ? `; contract ${j.contract.map((f) => shown(r, f)).join(', ')}` : ''}   ${j.why === 'contract' ? 'contract' : 'over threshold'}   triage ${j.words.triage} w · agent ${j.words.agent} w`}`));
   }
