@@ -1173,5 +1173,43 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(/Would run|Nothing to do/.test(txt) && /Skipped \(no model run\)/.test(txt) && /Not enabled/.test(txt), `anaxi overseer --dry: the text (${txt.slice(0, 200)})`);
   fs.rmSync(ov, { recursive: true }); }
 
+{ // one overseer pass (@overseer), with shell scripts as the model: triage, the agent's edit, the checks, the ledger
+  const op = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-op-')), bin = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-opbin-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: op, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(op, f)), { recursive: true }); fs.writeFileSync(path.join(op, f), t); };
+  const O = (...a) => { try { return JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), ...a, '--json', '--dir', op], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })); } catch (e) { return JSON.parse(e.stdout || '{}'); } };
+  const script = (n, body) => { const f = path.join(bin, n); fs.writeFileSync(f, `#!/bin/sh\ncat >/dev/null\n${body}\n`); fs.chmodSync(f, 0o755); return f; };
+  const triage = script('triage', 'printf "@r fact\\n@s holds\\n"');
+  const good = script('good', 'printf "Uses one.ts.  → from code 2026-12-29\\n" >> r.md; echo "REASON: the file is one.ts now"');
+  const bad = script('bad', 'echo x > other.md; echo "REASON: oops"');
+  const cfgJ = (agent) => W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], nudges: { drift: { commits: 2, lines: 1000 } }, overseer: { enabled: true, triage, agent } }) + '\n');
+  g('init', '-q', '-b', 'main'); cfgJ(good);
+  const doc = (id, code) => `---\nanaxi: "${id}"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [${code}]\n---\n# ${id}\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** It works.\n`;
+  W('r.md', doc('@r', 'src/r/')); W('s.md', doc('@s', 'src/s/')); W('src/r/one.ts', '0\n'); W('src/s/one.ts', '0\n');
+  g('add', '-A'); g('commit', '-qm', 'built');
+  for (let i = 1; i <= 2; i++) { W('src/r/one.ts', `${i}\n`); W('src/s/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  let r = O('--once');
+  const up = () => g('log', '--format=%s', 'main..anaxi/upkeep').split('\n').filter(Boolean);
+  ok(r.ok && r.jobs.length === 2 && r.jobs.find((j) => j.id === '@r')?.verdict === 'fact' && r.jobs.find((j) => j.id === '@s')?.verdict === 'holds', `overseer --once: triage sorts, the agent writes the fact, holds verifies (${JSON.stringify(r)})`);
+  const rmd = g('show', 'anaxi/upkeep:r.md'), smd = g('show', 'anaxi/upkeep:s.md');
+  ok(/→ from code 2026-12-29/.test(rmd) && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(rmd) && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(smd) && up().length === 2, `overseer --once: one commit per job on anaxi/upkeep, facts marked and verified (${up().join(' | ')})`);
+  ok(!/→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && !g('status', '--porcelain').trim(), 'overseer --once: the working tree is never touched');
+  const led = g('log', 'refs/anaxi/overseer', '--format=%B');
+  ok(/Anaxi-Overseer: @r fact/.test(led) && /Anaxi-Overseer: @s holds/.test(led), 'overseer --once: a verdict per job in the ledger');
+  r = O('--once'); ok(r.ok && !r.jobs.length, `overseer --once: a second pass doesn't redo them (${JSON.stringify(r)})`);
+  const logf = path.join(op, '.git', 'anaxi-overseer.log'), lines = fs.readFileSync(logf, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  ok(lines.some((l) => l.tier === 'triage' && l.wordsIn > 0) && lines.some((l) => l.tier === 'agent' && l.id === '@r' && l.ok), 'overseer --once: every run is logged, with its words');
+  cfgJ(bad); g('commit', '-qam', 'bad agent');
+  for (let i = 3; i <= 4; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  r = O('--once'); const rj = r.jobs.find((j) => j.id === '@r');
+  ok(rj && rj.verdict === 'rejected' && /outside the item: other\.md/.test(rj.reason) && !/other\.md/.test(g('ls-tree', '-r', '--name-only', 'anaxi/upkeep')), `overseer --once: an edit outside the item is rejected and nothing committed (${JSON.stringify(r.jobs)})`);
+  W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], nudges: { drift: { commits: 2, lines: 1000 } }, overseer: { enabled: true } }) + '\n'); g('commit', '-qam', 'no agent');
+  for (let i = 5; i <= 6; i++) { W('src/s/one.ts', `${i}\n`); g('commit', '-qam', `s ${i}`); }
+  r = O('--once'); ok(!r.ok && /no model command/.test(r.error), `overseer --once: no agent command fails, logged (${r.error})`);
+  const { checkEdit, parseTriage } = await import('./lib/pass.mjs');
+  const pt = parseTriage('- @a holds\n`@b` behavior\nnoise\nshared @c @d\n');
+  ok(pt.verdicts.get('@a') === 'holds' && pt.verdicts.get('@b') === 'behaviour' && pt.shared.join() === '@c,@d', 'overseer: triage answers parse, loosely');
+  fs.rmSync(op, { recursive: true }); fs.rmSync(bin, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

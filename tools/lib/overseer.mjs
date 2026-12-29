@@ -30,9 +30,9 @@ export function settings(cfg) {
     apply: o.apply || 'approve', debounce: ms(o.debounce), maxJobs: o.maxJobs ?? 6, maxRuns: o.maxRuns ?? 20, words: o.words ?? 3000 };
 }
 
-/** Where the overseer keeps its state, beside the git index: { dir, log }, or null outside git. */
+/** Where the overseer keeps its state, in the repo's .git (shared by its worktrees): { dir, log }, or null outside git. */
 export function stateDir(cfg) {
-  try { const d = path.resolve(cfg.root, git(cfg, ['rev-parse', '--git-path', 'anaxi-overseer']).trim()); return { dir: d, log: `${d}.log` }; } catch { return null; }
+  try { const d = path.join(path.resolve(cfg.root, git(cfg, ['rev-parse', '--git-common-dir']).trim()), 'anaxi-overseer'); return { dir: d, log: `${d}.log` }; } catch { return null; }
 }
 
 /** The log's JSON lines, oldest first ([] with none). */
@@ -105,7 +105,7 @@ export function findJobs(model, { words = true } = {}) {
         if (inContract(f.file)) own.contract.add(f.file);
         else if (sharedFile(f.file)) {
           if (!shared.has(f.file)) shared.set(f.file, { ids: new Set(), commits: new Set(), lines: 0 });
-          const sh = shared.get(f.file); sh.ids.add(id); sh.commits.add(c.sha); sh.lines += f.lines; continue;
+          const sh = shared.get(f.file); sh.ids.add(id); if (!sh.commits.has(c.sha)) sh.lines += f.lines; sh.commits.add(c.sha); continue;
         }
         counted = true; own.files.set(f.file, (own.files.get(f.file) || 0) + f.lines); own.added += f.lines;
       }
@@ -123,6 +123,8 @@ export function findJobs(model, { words = true } = {}) {
     jobs.push({ id, kind: 'item', why: hit ? 'contract' : 'over', contract: [...own.contract], commits: own.shas,
       code: { commits: own.commits, lines, files: files.slice(0, 10) }, users: dependents(model, it).length, it, d });
   }
+  const sharedAfter = since(cfg, ledger.get('shared')?.sha); // commits the last shared job already looked at are left out
+  if (sharedAfter) for (const [f, sh] of shared) { sh.commits = new Set([...sh.commits].filter((c) => sharedAfter.has(c))); if (!sh.commits.size) shared.delete(f); }
   if (shared.size) { // one shared job a pass: every shared file that moved, and the items each may touch
     const files = [...shared.entries()].sort((a, b) => b[1].lines - a[1].lines);
     const ids = [...new Set(files.flatMap(([, sh]) => [...sh.ids]))], commits = [...new Set(files.flatMap(([, sh]) => [...sh.commits]))];

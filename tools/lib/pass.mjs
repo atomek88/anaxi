@@ -1,0 +1,271 @@
+// One overseer pass (@overseer): in its own worktree at the followed branch's head, the mechanical part (no model),
+// then the jobs findJobs cuts, one triage run for all of them, one agent run per job that triage sends on, the
+// checks on what the agent wrote, one commit per job on anaxi/upkeep, a verdict per job in the ledger, a line per run
+// in the log. The model is whatever command the project set (`overseer.agent`, `overseer.triage`): it reads the
+// prompt on stdin and edits files in the folder it runs in.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { loadConfig } from './config.mjs';
+import { evaluate } from './engine.mjs';
+import { closeReport, planOpen } from './plan.mjs';
+import { drift, bundle, bundleContracts } from './git.mjs';
+import { findJobs, shortBundle, settings, stateDir, runsToday } from './overseer.mjs';
+import { appendLedger } from './ledger.mjs';
+
+export const BRANCH = 'anaxi/upkeep';
+const TOOLS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const TIMEOUT = 10 * 60 * 1000, STALE = 30 * 60 * 1000;
+const count = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
+const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+const ENV = { ...process.env, ANAXI_OVERSEER: '1', NO_COLOR: '1' };
+const sh = (cwd, args, input) => execFileSync('git', ['-c', 'user.name=anaxi overseer', '-c', 'user.email=overseer@anaxi', ...args], { cwd, encoding: 'utf8', input, env: ENV, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
+const check = (root, args) => spawnSync('node', [path.join(TOOLS, 'anaxi-check.mjs'), ...args, '--dir', root], { encoding: 'utf8', env: ENV });
+
+// ------------------------------------------------------------------ the lock and the log
+
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+
+/** Take the lock: true, or false when a live pass holds it (a dead or 30-minute-old lock is taken over). */
+export function lock(cfg) {
+  const s = stateDir(cfg); fs.mkdirSync(s.dir, { recursive: true });
+  const file = path.join(s.dir, 'lock');
+  try {
+    const l = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (l.pid !== process.pid && alive(l.pid) && Date.now() - l.start < STALE) return false;
+  } catch {}
+  fs.writeFileSync(file, JSON.stringify({ pid: process.pid, start: Date.now() }));
+  return true;
+}
+export function unlock(cfg) { try { fs.rmSync(path.join(stateDir(cfg).dir, 'lock')); } catch {} }
+
+export function log(cfg, entry) {
+  const s = stateDir(cfg);
+  fs.mkdirSync(path.dirname(s.log), { recursive: true });
+  fs.appendFileSync(s.log, `${JSON.stringify({ at: new Date().toISOString(), ...entry })}\n`);
+}
+
+// ------------------------------------------------------------------ the worktree
+
+/** The worktree on anaxi/upkeep, rebased on `follow`'s head: { wt, root (the docs root in it), rebuilt, lost }. */
+export function worktree(cfg, follow) {
+  const top = real(sh(cfg.root, ['rev-parse', '--show-toplevel']).trim()), wt = path.join(stateDir(cfg).dir, 'wt');
+  const head = sh(top, ['rev-parse', follow]).trim();
+  let exists = true; try { sh(top, ['rev-parse', '--verify', '-q', `refs/heads/${BRANCH}`]); } catch { exists = false; }
+  if (!fs.existsSync(path.join(wt, '.git'))) {
+    try { sh(top, ['worktree', 'prune']); } catch {}
+    sh(top, ['worktree', 'add', '-q', '-f', wt, ...(exists ? [BRANCH] : ['-b', BRANCH, head])]);
+  }
+  sh(wt, ['checkout', '-q', '-f', BRANCH]); sh(wt, ['reset', '-q', '--hard']); sh(wt, ['clean', '-qfd']); // a pass that died may have left it detached
+  let rebuilt = false, lost = [];
+  if (exists) {
+    try { sh(wt, ['rebase', '-q', head]); } catch { // the waiting jobs no longer apply: start again from the head
+      try { sh(wt, ['rebase', '--abort']); } catch {}
+      lost = jobsOn(wt, head); sh(wt, ['reset', '-q', '--hard', head]); rebuilt = true;
+    }
+  }
+  return { wt, top, head: head.slice(0, 12), root: path.join(wt, path.relative(top, real(cfg.root))), rebuilt, lost };
+}
+
+/** The job commits waiting on the branch: [{ sha, id, verdict, subject }], oldest first. */
+export function jobsOn(cwd, base) {
+  let out = ''; try { out = sh(cwd, ['log', '--reverse', '--format=%h%x09%s%x09%(trailers:key=Anaxi-Overseer,valueonly,separator=%x1f)', `${base}..${BRANCH}`]); } catch {}
+  return out.split('\n').filter(Boolean).map((l) => { const [sha, subject, tr = ''] = l.split('\t'); const [id, verdict] = (tr.split('\x1f')[0] || '').trim().split(/\s+/); return { sha, subject, id, verdict }; }).filter((j) => j.id);
+}
+
+// ------------------------------------------------------------------ the prompts
+
+export function triagePrompt(jobs) {
+  return ['You check whether this project\'s design docs still describe its code, for Anaxi. For each job below, the code',
+    'changed since the item\'s design was last checked, and the change didn\'t touch the design. Read each one and answer',
+    'with exactly one line per job and nothing else:',
+    '  @id holds        the design still describes what the code does',
+    '  @id fact         a name, path, count or similar the design states is now wrong',
+    '  @id behaviour    what the code does changed in a way the design should say, or a decision is involved',
+    '  @id unsure       you can\'t tell from this',
+    'For the shared job: `shared @a @b` naming the items whose design the change may alter, or `shared none`.', '',
+    ...jobs.map((j) => `---\n## Job ${j.id}\n\n${j.prompt}`)].join('\n');
+}
+
+export function agentPrompt(j, files) {
+  return [`You keep this project's design docs in step with its code, for Anaxi. The item ${j.id} is built, and its code`,
+    'changed since its design was last checked. Below is everything you need: what changed in the code, the design as it',
+    'is, and what it must still do. Change the design only as these rules allow, then stop:',
+    `- Edit only: ${files.join(', ')}.`,
+    '- A name, path, count or other fact the code now shows: edit that line, ending it with `→ from code <today\'s date>`.',
+    '- Behaviour that changed, or anything that is a decision: add an unchecked question to the item\'s open questions,',
+    '  `- [ ] D2 · <the question>? → proposed: <your proposal>`. Never answer it, and never change a why or a what.',
+    '- Only when a person already gave the answer, and you can quote their exact words from a commit message or a doc',
+    '  in this repo: `→ decided: <their name> <date> (<where>, recorded by the overseer): "<their exact words>"`.',
+    '- Never change depth, target, risk, code, uses or built marks, or a question already decided.',
+    '- If the design still holds after all, change nothing.',
+    'End your reply with one line: `REASON: <one sentence on what you changed and why>`.', '', j.bundle].join('\n');
+}
+
+const TRIAGE = /^\s*[-*]?\s*`?(@[\w-]+)`?\s*[:\-–]?\s*(holds|fact|behaviou?r|unsure)\b/i;
+
+/** The verdicts in triage's answer: Map(id → verdict), and the items the shared job names. Lines that don't parse are
+ *  left out, so those jobs count as unsure. */
+export function parseTriage(text) {
+  const verdicts = new Map(); let shared = null;
+  for (const l of String(text || '').split('\n')) {
+    const m = l.match(TRIAGE);
+    if (m) { if (!verdicts.has(m[1])) verdicts.set(m[1], m[2].toLowerCase().replace('behavior', 'behaviour')); continue; }
+    const s = l.match(/^\s*[-*]?\s*`?shared(?::\S*)?`?\s*[:\-–]?\s*(.*)$/i);
+    if (s && shared == null) shared = /^none\b/i.test(s[1].trim()) ? [] : s[1].match(/@[\w-]+/g) || [];
+  }
+  return { verdicts, shared };
+}
+
+// ------------------------------------------------------------------ the checks on what the agent wrote
+
+const FIELDS = ['depth', 'target', 'risk', 'built'];
+const marks = (it) => JSON.stringify({ ...Object.fromEntries(FIELDS.map((f) => [f, it?.fm?.[f] ?? it?.[f] ?? null])), code: it?.codePaths || [], uses: (it?.uses || []).map((u) => u.raw || u.item?.id) });
+
+/** null when the agent's edit may be committed, else why not. `before`: the model before the run. */
+export function checkEdit(before, wtRoot, wt, j, files) {
+  const changed = sh(wt, ['status', '--porcelain']).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ''));
+  const rel = (f) => path.relative(wt, path.join(wtRoot, f)).split(path.sep).join('/');
+  const allowed = new Set(files.map(rel));
+  const outside = changed.filter((f) => !allowed.has(f));
+  if (outside.length) return `edited outside the item: ${outside.slice(0, 3).join(', ')}`;
+  if (!changed.length) return null;
+  const after = evaluate(loadConfig(wtRoot));
+  const newErrors = after.errors.filter((e) => !before.errors.includes(e));
+  if (newErrors.length) return `anaxi check: ${newErrors[0]}`;
+  const a = after.byId.get(j.id), b = before.byId.get(j.id);
+  if (!a) return 'the item no longer parses';
+  if (marks(a) !== marks(b)) return 'changed a mark it may not (depth, target, risk, built, code or uses)';
+  const diff = sh(wt, ['diff', '-U0', '--', ...files.map(rel)]);
+  const removed = diff.split('\n').filter((l) => /^-[^-]/.test(l) && (/→ decided:/.test(l) || /^-\s*- \[x\]/i.test(l)));
+  if (removed.length) return 'changed a question already decided';
+  const added = diff.split('\n').filter((l) => /^\+[^+]/.test(l)).map((l) => l.slice(1)).filter((l) => l.trim());
+  for (const l of added) {
+    if (/→ from code \d{4}-\d\d-\d\d/.test(l)) continue;
+    if (/^\s*- \[ \] .*→ proposed:/.test(l)) continue;
+    if (/→ decided:/.test(l)) {
+      if (/\(agent\)/.test(l) && !/decide: person/.test(l)) continue;
+      const q = l.match(/recorded by the overseer\):\s*"([^"]{8,})"/);
+      if (!q) return `records an answer without a quote: ${l.trim().slice(0, 80)}`;
+      if (!quoted(wt, q[1])) return `records an answer whose words aren't in a commit message or a doc: "${q[1].slice(0, 60)}"`;
+      continue;
+    }
+    return `a line that is neither a fact from the code, a proposal nor a quoted answer: ${l.trim().slice(0, 80)}`;
+  }
+  return null;
+}
+
+/** Whether a person's words appear verbatim in a commit message on HEAD or in a markdown file outside the design. */
+function quoted(wt, words) {
+  const w = words.replace(/\s+/g, ' ').trim();
+  try { if (sh(wt, ['log', '--format=%B', '-F', `--grep=${w}`, '-n', '1']).trim()) return true; } catch {}
+  try { return !!sh(wt, ['grep', '-l', '-F', w, '--', '*.md']).trim(); } catch { return false; }
+}
+
+// ------------------------------------------------------------------ the pass
+
+function run(cmd, cwd, input) {
+  const r = spawnSync('sh', ['-c', cmd], { cwd, input, encoding: 'utf8', env: ENV, timeout: TIMEOUT, maxBuffer: 1 << 26 });
+  return { ok: r.status === 0 && !r.error, out: r.stdout || '', error: r.error ? r.error.message : r.status ? (r.stderr || '').trim().split('\n')[0] || `exit ${r.status}` : null };
+}
+
+function commitJob(wt, j, verdict, reason, head, extra = '') {
+  sh(wt, ['add', '-A']);
+  const body = `anaxi overseer: ${j.id} ${verdict}\n\n${reason || ''}\n\nFrom ${j.commits.length} commit${j.commits.length === 1 ? '' : 's'}: ${j.commits.slice(0, 12).join(' ')}${extra}\n\nAnaxi-Overseer: ${j.id} ${verdict} ${head}\n`;
+  sh(wt, ['commit', '-q', '--allow-empty', '--no-verify', '-F', '-'], body);
+}
+
+/**
+ * One pass. { ok, head, mechanical, jobs: [{ id, verdict, ok, reason }], held, error }. Without `agent` it does the
+ * mechanical part, and fails (logged) when there are jobs.
+ */
+export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
+  const s = settings(cfg), out = { ok: true, pass, mechanical: [], jobs: [], held: 0, error: null };
+  if (!lock(cfg)) return { ...out, ok: false, error: 'another pass is running' };
+  try {
+    let w;
+    try { w = worktree(cfg, s.follow); } catch (e) { throw new Error(`worktree: ${(e.stderr || e.message).toString().trim().split('\n')[0]}`); }
+    out.head = w.head;
+    if (w.rebuilt) appendLedger(cfg.root, w.lost.map((j) => ({ id: j.id, verdict: 'rejected', sha: w.head })), 'anaxi overseer: the waiting jobs no longer applied');
+    // 1. mechanical, no model: plans whose last box is ticked are closed (the index is left to the pre-commit hook)
+    let model = evaluate(loadConfig(w.root));
+    for (const p of model.plans.filter((x) => x.status === 'active' && x.total && x.done === x.total)) {
+      if (planOpen(p, closeReport(model, p))) continue;
+      const r = check(w.root, ['plan', 'close', p.name]);
+      if (r.status === 0) { if (model.cfg.index) try { sh(w.wt, ['checkout', '--', path.relative(w.wt, path.join(w.root, model.cfg.index))]); } catch {}
+        sh(w.wt, ['add', '-A']); try { sh(w.wt, ['commit', '-q', '--no-verify', '-m', `anaxi overseer: plan ${p.name} closed\n\nAnaxi-Overseer: plan:${p.name} merged ${w.head}`]); out.mechanical.push(`plan ${p.name} closed`); } catch {} }
+    }
+    // 2–4. the work, cut, ordered and capped, from the followed branch's own head: on anaxi/upkeep the waiting jobs'
+    // checks would sit after the newer code and hide it. The ledger says what was judged already.
+    sh(w.wt, ['checkout', '-q', '--detach', w.head]);
+    model = evaluate(loadConfig(w.root));
+    const f = findJobs(model);
+    out.held = f.held.length;
+    const back = () => sh(w.wt, ['checkout', '-q', BRANCH]);
+    if (!f.jobs.length) { back(); log(cfg, { pass, head: w.head, jobs: 0, held: 0, ok: true }); return out; }
+    if (!s.agent) { back(); throw new Error('no model command: set overseer.agent (anaxi overseer --setup)'); }
+    let left = s.maxRuns - runsToday(cfg);
+    if (left <= 0) { back(); out.held += f.jobs.length; log(cfg, { pass, head: w.head, jobs: 0, held: out.held, ok: true, note: 'daily cap reached' }); return out; }
+    // 5. one triage run over every job's short bundle
+    const prompts = f.jobs.map((j) => {
+      if (j.kind === 'shared') {
+        let diff = ''; try { diff = sh(w.wt, ['diff', '-U1', `${j.commits.at(-1)}~1`, w.head, '--', ...j.files.map((x) => path.relative(w.wt, path.join(w.root, x.file)))]); } catch {}
+        const list = j.ids.map((x) => model.byId.get(x)).filter(Boolean).map((x) => `- ${x.id} ${x.title}: ${(x.sections || []).filter((y) => y.heading).map((y) => y.heading).join(' · ')}`).join('\n');
+        return { ...j, prompt: `Shared files changed, used by many items. Which of these items' design does it change?\n${list}\n\n\`\`\`diff\n${diff.split(/\s+/).slice(0, 900).join(' ')}\n\`\`\`` };
+      }
+      const it = model.byId.get(j.id); return { ...j, prompt: shortBundle(model, it, drift(model, it)) };
+    });
+    const tp = triagePrompt(prompts), t = run(s.triage, w.wt, tp); left--;
+    const bundles = new Map(f.jobs.filter((j) => j.kind === 'item').map((j) => { const it = model.byId.get(j.id); return [j.id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })]; }));
+    const fullFor = (id) => { if (!bundles.has(id)) { const it = model.byId.get(id); bundles.set(id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })); } return bundles.get(id); };
+    const parsed = parseTriage(t.out);
+    log(cfg, { pass, id: '*', tier: 'triage', wordsIn: count(tp), wordsOut: count(t.out), ok: t.ok, error: t.error, verdict: null });
+    if (!t.ok) { back(); throw new Error(`triage: ${t.error}`); }
+    const todo = [];
+    for (const j of f.jobs) {
+      if (j.kind === 'shared') {
+        const named = (parsed.shared || []).filter((id) => j.ids.includes(id) && !f.jobs.some((x) => x.id === id));
+        for (const id of named) todo.push({ id, kind: 'item', why: 'shared', commits: j.commits, verdict: 'unsure' });
+        appendLedger(cfg.root, [{ id: 'shared', verdict: 'holds', sha: w.head }]);
+        log(cfg, { pass, id: 'shared', tier: 'triage', verdict: named.length ? `names ${named.join(' ')}` : 'holds', ok: true });
+        continue;
+      }
+      const v = parsed.verdicts.get(j.id) || 'unsure';
+      log(cfg, { pass, id: j.id, tier: 'triage', verdict: v, ok: true });
+      todo.push({ ...j, verdict: v });
+    }
+    for (const j of todo) fullFor(j.id);
+    // 6–8. on anaxi/upkeep: holds verify; the rest get one agent run each, checked, then committed
+    back();
+    model = evaluate(loadConfig(w.root));
+    for (const j of todo) {
+      const it = model.byId.get(j.id); if (!it) continue;
+      const files = [it.file, ...(it.parts || []).map((p) => p.file)].filter((x, i, a) => a.indexOf(x) === i);
+      const verify = () => check(w.root, ['verify', j.id, '--by', 'agent']);
+      if (j.verdict === 'holds') {
+        verify(); commitJob(w.wt, j, 'holds', 'The design still describes the code (triage).', w.head);
+        appendLedger(cfg.root, [{ id: j.id, verdict: 'holds', sha: w.head }]); out.jobs.push({ id: j.id, verdict: 'holds', ok: true }); continue;
+      }
+      if (left <= 0) { out.held++; continue; }
+      const ap = agentPrompt({ ...j, bundle: fullFor(j.id) }, files.map((x) => path.relative(w.wt, path.join(w.root, x)))), a = run(s.agent, w.wt, ap); left--;
+      const reason = (a.out.match(/^REASON:\s*(.+)$/m) || [])[1]?.trim() || null;
+      let why = a.ok ? checkEdit(model, w.root, w.wt, j, files) : `agent: ${a.error}`;
+      const changed = !why && sh(w.wt, ['status', '--porcelain']).trim().length > 0;
+      const verdict = why ? 'rejected' : !changed ? 'holds' : j.verdict === 'fact' ? 'fact' : 'behaviour';
+      log(cfg, { pass, id: j.id, tier: 'agent', wordsIn: count(ap), wordsOut: count(a.out), verdict, ok: !why, error: why });
+      if (why) { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }
+      else {
+        if (verdict !== 'behaviour') verify(); // the design holds, or its facts were brought up to the code: checked
+        commitJob(w.wt, j, verdict, reason || (verdict === 'holds' ? 'The design still describes the code.' : ''), w.head);
+      }
+      appendLedger(cfg.root, [{ id: j.id, verdict, sha: w.head }]);
+      out.jobs.push({ id: j.id, verdict, ok: !why, reason: why || reason });
+    }
+    log(cfg, { pass, head: w.head, jobs: out.jobs.length, held: out.held, ok: true });
+    return out;
+  } catch (e) {
+    log(cfg, { pass, ok: false, error: e.message });
+    return { ...out, ok: false, error: e.message };
+  } finally { unlock(cfg); }
+}

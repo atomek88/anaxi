@@ -6,12 +6,13 @@ about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
-code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/hooks/post-commit]
+code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/hooks/post-commit]
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** step 1 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]`. The pass, review,
-setup and the rest are not built.
+**Built so far:** steps 1 and 2 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]` and one
+pass, `--once`, tested with shell scripts as the model. Review, setup, the hook and the rest are not built, and no
+real model has run it yet.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -203,6 +204,13 @@ and a failed pass; the hook exits at once when not enabled.
   apart. The replay uses the items as they are now and an escalation rate, and says so. On this repo, over the last 50
   commits: 22 triage runs and about 5 agent runs (≈49k tokens) in four weeks; 99 item-changes needed no model because
   the design changed in the same commit.
+- 2026-12-29 · Step 2 (`tools/lib/pass.mjs`). The pass finds its jobs with the worktree detached at `follow`'s head,
+  then switches to `anaxi/upkeep` to edit: on the branch, a waiting job's check sits after newer code and hides it.
+  A `rejected` verdict counts as judged until new code, so a model that keeps failing on an item costs one run, not
+  one a pass. State lives in the repo's common `.git` (`anaxi-overseer/`, `anaxi-overseer.log`), shared by worktrees.
+  The check on the agent's edit is strict: each added line must be a fact (`→ from code <day>`), an unchecked proposal,
+  an agent's answer to a question not marked for a person, or an answer quoting words found in a commit message or a
+  markdown file. An agent that changes nothing means the design holds.
 
 ## Open questions
 
