@@ -1,12 +1,12 @@
 ---
 anaxi: "@overseer"
-depth: D2
+depth: D4
 risk: 2·2·1·1
 about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
-code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs]
+code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/hooks/post-commit]
 ---
 # The overseer (experimental): docs kept up after every commit
 
@@ -77,6 +77,122 @@ following an instruction, and only Claude Code has the hooks), and over a daemon
 kept running). The risky part is trust: a model writing design text. That is why it writes a why, a what or an
 answer only from a person's own quoted words, and why its changes wait on a branch.
 
+## Contracts
+
+*Settings* (`anaxi.json`, every key optional; `--setup` writes them):
+`"overseer": { "enabled": false, "agent": null, "triage": <agent>, "follow": <the default branch>, "apply": "approve" |
+"commit" | "auto", "debounce": "10m", "maxJobs": 6, "maxRuns": 20, "words": 3000 }`. With `enabled` false or no
+`agent`, the hook exits at once and a pass does only the mechanical part; `--dry` works either way.
+
+*Commands* (`anaxi overseer …`, all with `--json`):
+- `--dry [--replay N]`: no model, writes nothing. The jobs a pass would cut now, each with why, its tier sizes in words
+  (exact: bundles are built the same way every time) and what was skipped and why; then totals against the caps.
+  `--replay N` walks the last N commits on `follow`, grouping them into passes by the debounce, and totals passes,
+  jobs, runs and words, using the items as they are now and the log's escalation rate (33% with no log); it says both.
+- `--once`: one pass (below). `--pr` (CI): then push `anaxi/upkeep` and the ledger, and open or update a pull request
+  whose body is `review` as markdown. Default (no flag): the watcher; `--install` / `--uninstall` the login service.
+- `review [@id] [--code]`: the waiting jobs, one line each (item, verdict, what it changed, the commits that moved it);
+  with `@id` the code change (commits, files, lines; `--code` the hunks) beside the design diff and the model's reason.
+- `merge @id… | --all | --holds`: cherry-pick those job commits onto the current branch; `drop @id… [--why]`: remove
+  them from `anaxi/upkeep` and record it so the same change isn't redone.
+- `--setup [--agent CMD] [--triage CMD] [--ci github] [--no-hook] [--test]`: below.
+- MCP `anaxi_overseer { action: dry | review | merge | drop, ids?, replay? }`: the same JSON.
+
+*A job*, as `--dry --json` and `review --json` give it: `{ id, kind: item | shared | coverage, why: over | contract |
+shared | uncovered, commits: [sha], code: { commits, added, removed, files }, words: { triage, agent }, verdict?, job?,
+stale? }`. A shared job has `file` and `ids` (the items it may touch) instead of `id`.
+
+*What makes an item a job*: built and current; code commits since its baseline (and since its last ledger verdict)
+that are on `follow`, don't also change its file or part files, and don't carry `Anaxi: no-design-impact` (for it);
+those commits' lines, outside `nudges.drift.ignore` and outside shared files (in more than 3 built items) not named by
+its `contract:`, reach the threshold (5 commits or 200 lines) or touch a `contract:` path. A shared file changed in such
+commits is one shared job. A design-only change is never a job.
+
+*Triage*: one run a pass. Prompt on stdin: the skill's triage section, then each job's short bundle (the drift line,
+the diff stat, the first hunks and the contract headings, cut at 600 words). Answer: one line per job,
+`@id holds|fact|behaviour|unsure` (`shared:<file> @a @b` for a shared job, naming the items it changes). A line that
+doesn't parse is `unsure`. *Agent*: one run per `fact`, `behaviour` or `unsure` job, in the worktree, with the full
+`verify @id --bundle`; it edits files and exits.
+
+*Checks before a job commits* (otherwise reverted and logged; nothing committed): only the item's file and part files
+changed; `anaxi check` has no new error; no change to `depth`, `target`, `risk`, `code`, `uses` or a decided answer; a
+fact line carries `→ from code <day>`; an answer it records quotes words found verbatim in the source it names
+(commit messages on `follow`, other docs, the chat-answers file; PR and review comments in CI through `gh`).
+
+*Where it lands*: a `holds` runs `verify --by agent`; it commits straight to `follow` when that's checked out in the
+main tree and the item's files are clean, and otherwise (or in CI) waits like any job. Every other job is one commit on
+`anaxi/upkeep` (`anaxi overseer: @id <verdict>`, its reason, the commits that moved it, and the source of any answer).
+With `"apply": "auto"` the mechanical part commits to `follow`; with `"commit"`, every job does, when the tree is clean.
+
+*The ledger*: `refs/anaxi/overseer`, a chain of empty commits, one per verdict, each with
+`Anaxi-Overseer: @id <holds|fact|behaviour|rejected|merged|dropped> <sha>` (sha: the head it judged). An item's work
+starts after its newest verdict; `dropped` holds until new code on the item. CI pushes and fetches it.
+
+*Hooks*: `tools/hooks/post-commit`, a marked block as the pre-commit one is (@shared-hook). It exits at once unless
+`overseer.enabled`, the branch is `follow`, the commit isn't on `anaxi/upkeep` and `ANAXI_OVERSEER` isn't set; then it
+writes `.git/anaxi-overseer/stamp` and, if no pass holds the lock, starts `anaxi overseer --once --wait` detached. It
+prints nothing.
+
+*The log*: `.git/anaxi-overseer.log`, a JSON line per run `{ at, pass, id, tier, wordsIn, wordsOut, verdict, ok, error }`
+and per pass `{ at, pass, head, jobs, held, ok, error }`.
+
+*Surfaces*: `status` and the tour, when enabled: `overseer: 4 waiting · 3 of 20 runs today · last pass 14:02 ok · 2
+held by the cap`. The brief: one line only when there is something to act on (a failed last pass and its reason, or
+changes waiting). `doctor`: the checks below. `anaxi cost`: runs and words per week by tier, the escalation rate,
+merged / dropped / rejected, and who kept the design in step (the coding agent, the overseer, nobody). `review`: after
+two drops on one item with no merge between, a proposed settings change (an ignore glob, a narrower `contract:`).
+
+*Setup* (`--setup`): finds `claude`, `codex`, `opencode` on PATH and, where the CLI can say, whether it's logged in;
+fills a known CLI's non-interactive flags (`claude -p --permission-mode acceptEdits`, `codex exec --full-auto`,
+`opencode run`); writes the `overseer` keys it was given; installs the post-commit block (unless `--no-hook`); with `--ci
+github` writes `.github/workflows/anaxi-overseer.yml` and names the secret to add (never a key); with `--test` spends one
+tiny run per command; ends with `--dry --replay 20`. Flags only, so it runs in any shell, in CI and from an agent; on a
+terminal with no flags it asks two things: which CLI, and whether to add CI. Ways in: the last line of `anaxi init`, the
+tour's "Keeping it up", doctor's suggestion, `/anaxi:overseer`.
+
+## Failure modes
+
+| What goes wrong | What it does |
+|---|---|
+| no `agent`, the CLI missing or logged out | the pass stops before triage and logs it; the brief says it once; doctor names the fix |
+| triage output that doesn't parse | those jobs are `unsure` and go to `agent` |
+| an agent run fails, times out (10 minutes) or breaks a check | that job is `rejected` in the ledger, reverted, logged; the others go on |
+| a commit lands mid-pass | the pass finishes from its own head; the stamp starts the next |
+| a pass dies | the lock (pid and start) is stale when the pid is gone or after 30 minutes; the next pass takes it |
+| history rewritten (rebase, amend) | ledger shas that are gone are ignored; items are measured from their baseline |
+| `anaxi/upkeep` deleted, or no longer applies on `follow` | rebuilt from the new head; its jobs are redone |
+| a waiting job's item changed on `follow` after it was cut | `stale`: review shows it, `merge` refuses it, the next pass redoes it |
+| a merge conflicts | the cherry-pick is aborted, the job is marked stale, the tree is as it was |
+| the cap | the rest wait; status and `--dry` say how many |
+| two machines and CI | the ledger is shared; a job whose item already has a newer verdict is skipped |
+| a clone that didn't opt in | the hook exits at once |
+
+*Doctor* (only when enabled): no way in (no hook, service or workflow): warn; `agent` or `triage` not on PATH: fail;
+logged out: fail; login unknown: info, `doctor --test`; the last pass failed: fail, with its first error line; a stale
+lock: warn; the day's cap reached with jobs waiting: info; changes waiting over 7 days: info. When not enabled and
+code changes are in step with the design under 70% of the time (`anaxi cost`): one info line suggesting `anaxi overseer
+--setup --dry`.
+
+## Implementation plan
+
+In this order; each step is usable alone:
+1. *Finding the work, the dry run and the replay* (`tools/lib/overseer.mjs`: `findJobs`, `dry`, `replay`, `dryText`;
+   `tools/lib/ledger.mjs`: `readLedger`). `drift` in `git.mjs` gains `code.byCommit` and `design.shas`, so a commit
+   that changed both counts as followed through.
+2. *The pass with a stub model* (`runPass`, `checkEdit`, the worktree under `.git/anaxi-overseer/wt`, `appendLedger`,
+   the log). Tests use a shell script as `agent` that edits a file, so no model is spent.
+3. *Review, merge, drop* (`tools/lib/overseer.mjs`: `review`, `merge`, `drop`, `stale`).
+4. *Setup, the post-commit hook, the watcher and doctor* (`tools/anaxi-overseer.mjs`, `tools/hooks/post-commit`,
+   `anaxi-init.sh` writes both blocks, `doctor.mjs`).
+5. *Surfaces*: the status line, the brief line, `cost`, the drop suggestion, MCP `anaxi_overseer`,
+   `skills/overseer/SKILL.md`.
+
+Tests in `tools/selftest.mjs`, in a temporary repo: a commit that changes code with its design is no job; the same
+without the design and over the threshold is one; a trailer leaves it out; a shared file is one shared job; `--replay`
+counts match; the stub agent's job lands on `anaxi/upkeep` and in the ledger; an edit to a second file is rejected;
+`drop` stops a redo; `merge` lands it and the drift is gone; a holds commits straight; doctor reports a missing command
+and a failed pass; the hook exits at once when not enabled.
+
 ## Open questions
 
 - [x] D1 · (decide: person) How is it turned on? → decided: Tomasz Michalik 2026-12-03 (in chat): `"overseer": { "enabled": true }` in `anaxi.json`, marked experimental, plus starting it: `anaxi overseer` in a terminal, or `anaxi overseer --install` for a login service (launchd on macOS); the plugin never starts it, and `doctor` says when it's enabled but not running; said: "A. Two switches: the project allows it (overseer.enabled in anaxi.json), and a machine runs it (anaxi overseer, or --install)"
@@ -93,6 +209,8 @@ answer only from a person's own quoted words, and why its changes wait on a bran
 - [x] D2 · (decide: person) Hand a found job to the coding agent first? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): no wait; a job runs in the pass that finds it, and the brief still names items whose design is behind; chose "Run straight away"
 - [x] D2 · (decide: person) May doctor suggest turning it on? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, one info line in doctor when in-step is below 70%, never in the brief; chose "Yes, one info line"
 - [x] D2 · (decide: person) What makes it easy to adopt? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): a dry run with replay, review one item at a time (the code change beside the design change; merge, drop), setup in one step with a way in, doctor checks that don't interrupt, the status line, its cost in `anaxi cost`, learning from drops; said: "yes to 1. A dry run … make sure it is well designed for us", "Review one change at a time … this would map the code/project diffs", "Yes to 3. Set up in one step … This needs a hook or way in", "4. Doctor checks … to work well and not interrupt the user. Yes design for having all these implmeented as well"
+- [x] D3 · The contract and failure: settings, commands, the job, triage and agent prompts, checks, the ledger, hooks, log, surfaces, setup, doctor → decided: Claude (agent) 2026-12-29: written above, from the adoption design reviewed with the person
+- [x] D4 · The build order and tests → decided: Claude (agent) 2026-12-29: five steps, each usable alone, dry run first; see Build
 - [x] D2 · How is a large commit handled? → decided: Claude (agent) 2026-12-29: by item, not by diff: one bounded job per drifted item (its `verify --bundle`), shared code counted only through `contract:` or once as a note; see Shape
 - [x] D2 · How does a pass not redo items still waiting on the branch? → decided: Claude (agent) 2026-12-29: a trailer per job commit on `anaxi/upkeep` is the ledger; it works in CI, where `.git` state doesn't survive
 - [x] D2 · How is the shared-code note handled? → decided: Claude (agent) 2026-12-29: one shared job, triage names the affected items, and only those get jobs
