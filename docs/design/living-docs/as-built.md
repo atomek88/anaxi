@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [living-docs, format]
 uses: ["@build-state", "@format", "@decided"]
 focus: now
-built: yes (2026-12-01)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/parse.mjs, ../../../tools/lib/engine.mjs, ../../../skills/plan/SKILL.md, ../../../skills/anaxi/SKILL.md, ../../../FORMAT.md]
 ---
 # As built: notes where the build left the design
