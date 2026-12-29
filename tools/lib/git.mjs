@@ -3,7 +3,7 @@
 // `verify` (in the CLI) is the only writer, and it rewrites only the `built:` mark.
 import fs from 'node:fs';
 import path from 'node:path';
-import { context } from './read.mjs';
+import { context, outline } from './read.mjs';
 import { execFileSync } from 'node:child_process';
 import { globRe } from './config.mjs';
 
@@ -128,11 +128,14 @@ const count = (s) => s.split(/\s+/).filter(Boolean).length;
 
 /** What the item must still do, for the bundle: the item in full and, for each item it uses directly, one line per
  *  section (its outline). uses: 'full' gives the whole text of everything it uses, as `context` does. */
-export function bundleContracts(model, it, { uses = 'outline' } = {}) {
+export function bundleContracts(model, it, { uses = 'outline', words = Infinity } = {}) {
   const c = context(model, it, { uses });
   const head = (x) => `### ${x.id} — ${x.title} (${x.at})`;
   if (uses === 'full') return [c.item, ...(c.uses || [])].map((x) => `${head(x)}\n\n${x.markdown}`).join('\n\n');
-  return [`${head(c.item)}\n\n${c.item.markdown}`, ...(c.uses || []).filter((x) => x.direct).map((x) => `${head(x)}, what it uses\n\n${(x.outline || []).map((e) => `- ${e.label} (${e.level}): ${e.first}`).join('\n')}`)].join('\n\n');
+  // an item larger than half the budget comes as its outline and where it is: whoever checks can read the rest
+  const own = count(c.item.markdown) <= words / 2 ? c.item.markdown
+    : `(${count(c.item.markdown)} words: its outline here; the whole item is ${it.file}${(it.parts || []).length ? `, with parts ${it.parts.map((p) => p.file).join(', ')}` : ''}: read the sections the change touches)\n\n${outline(model, it).filter((e) => !['canvas'].includes(e.level)).map((e) => `- ${e.label} (${e.level}, ${e.file}:${e.line}): ${e.first}`).join('\n')}`;
+  return [`${head(c.item)}\n\n${own}`, ...(c.uses || []).filter((x) => x.direct).map((x) => `${head(x)}, what it uses\n\n${(x.outline || []).map((e) => `- ${e.label} (${e.level}): ${e.first}`).join('\n')}`)].join('\n\n');
 }
 
 /** The bundle: markdown whoever checks reads in one go. `contracts` is the item's and its uses' text (never cut). */
@@ -149,10 +152,16 @@ export function bundle(model, it, d, contracts, { words = 3000 } = {}) {
     out.push('## The code since it was checked', '', '```', stat.trim() || '(no changes)', '```', '');
     const hunks = diff.split(/\n(?=diff --git )/).filter(Boolean);
     let shown = 0;
-    for (const h of hunks) { const w = count(h); if (w > budget && shown) break; out.push('```diff', h.trim(), '```', ''); budget -= w; shown++; }
+    for (const h of hunks) {
+      const w = count(h); if (w > budget && shown) break;
+      const cut = w > Math.max(budget, 300) ? `${h.trim().split(/(?<=\n)/).reduce((a, l) => (count(a) + count(l) > Math.max(budget, 300) ? a : a + l), '')}… (cut: the rest of this file's diff with git diff)` : h.trim();
+      out.push('```diff', cut, '```', ''); budget -= count(cut); shown++;
+    }
     if (shown < hunks.length) out.push(`… ${hunks.length - shown} more file${hunks.length - shown > 1 ? 's' : ''} of changes: git diff ${from || '<baseline>'} -- ${it.codePaths.join(' ')}`, '');
     let dd = ''; try { dd = git(cfg, ['diff', '-U1', ...args, '--', it.file]); } catch {}
-    out.push('## The design since it was checked', '', dd.trim() ? `\`\`\`diff\n${dd.trim()}\n\`\`\`` : '(no changes)', '');
+    const room = Math.max(budget, 300), ddw = dd.trim().split(/(?<=\n)/);
+    const ddCut = count(dd) > room ? `${ddw.reduce((a, l) => (count(a) + count(l) > room ? a : a + l), '')}… (cut: git diff ${from || '<baseline>'} -- ${it.file})` : dd.trim();
+    out.push('## The design since it was checked', '', dd.trim() ? `\`\`\`diff\n${ddCut}\n\`\`\`` : '(no changes)', '');
   }
   out.push('## What it must still do', '', contracts, '',
     '## Then', '',

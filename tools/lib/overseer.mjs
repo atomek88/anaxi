@@ -15,7 +15,7 @@ const SHARED = 3; // a file in more built items than this is shared code (as kee
 const SHORT = 600; // words in a triage bundle
 const ASSUMED = 0.33; // the share of jobs triage sends on, until the log says
 const count = (s) => s.split(/\s+/).filter(Boolean).length;
-const git = (cfg, args) => execFileSync('git', args, { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
+const git = (cfg, args) => execFileSync('git', args, { cwd: cfg.root, encoding: 'utf8', env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 1 << 28 });
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
 const ms = (d) => { const m = String(d ?? '10m').match(/^(\d+)\s*([smhd]?)$/); return m ? +m[1] * { s: 1e3, m: 6e4, h: 36e5, d: 864e5, '': 6e4 }[m[2]] : 6e5; };
 
@@ -83,6 +83,13 @@ export function findJobs(model, { words = true } = {}) {
     if (!builtCount.has(f)) builtCount.set(f, itemsForFile(model, f).filter((x) => x.built === 'yes' && x.lifecycle === 'current').length);
     return builtCount.get(f) > SHARED;
   };
+  const builtItems = model.items.filter((x) => x.built === 'yes' && x.lifecycle === 'current');
+  const named = (x, f) => (x.codePaths || []).some((p) => path.posix.normalize(p) === f);
+  const elsewhere = new Map(), byNameElsewhere = (it, f) => { // only through a folder here, and by name in another item
+    const k = `${it.key}\0${f}`;
+    if (!elsewhere.has(k)) elsewhere.set(k, !named(it, f) && builtItems.some((x) => x !== it && named(x, f)));
+    return elsewhere.get(k);
+  };
   const jobs = [], skipped = [], shared = new Map();
   for (const it of model.items.filter((x) => x.built === 'yes' && x.lifecycle === 'current')) {
     const id = it.id || it.title, d = drift(model, it);
@@ -103,6 +110,7 @@ export function findJobs(model, { words = true } = {}) {
     for (const c of behind) {
       let counted = false;
       for (const f of c.files) {
+        if (byNameElsewhere(it, f.file) && !inContract(f.file)) continue; // the item that names it follows it
         if (inContract(f.file)) own.contract.add(f.file);
         else if (sharedFile(f.file)) {
           if (!shared.has(f.file)) shared.set(f.file, { ids: new Set(), commits: new Set(), lines: 0 });
@@ -150,7 +158,7 @@ export function findJobs(model, { words = true } = {}) {
       let diff = ''; try { diff = git(cfg, ['diff', '-U1', `${j.commits.at(-1)}~1`, head, '--', ...j.files.map((f) => f.file)]); } catch {}
       const heads = j.ids.map((x) => model.byId.get(x)).filter(Boolean).map((x) => `${x.id} ${x.title}`).join('\n');
       j.words = { triage: Math.min(SHORT * 2, count(diff) + count(heads) + 40), agent: 0 };
-    } else j.words = { triage: count(shortBundle(model, j.it, j.d)), agent: count(bundle(model, j.it, j.d, bundleContracts(model, j.it), { words: s.words })) };
+    } else j.words = { triage: count(shortBundle(model, j.it, j.d)), agent: count(bundle(model, j.it, j.d, bundleContracts(model, j.it, { words: s.words }), { words: s.words })) };
   }
   for (const j of jobs) { delete j.it; delete j.d; }
   let top = null; try { top = real(git(cfg, ['rev-parse', '--show-toplevel']).trim()); } catch {}
@@ -243,6 +251,7 @@ export function replay(model, last = 50) {
       const a = acc.get(it.key) || { commits: 0, lines: 0, contract: false };
       let counted = false;
       for (const f of codeFiles) {
+        if (!(it.codePaths || []).some((p) => path.posix.normalize(p) === f.file) && built.some((x) => x !== it && (x.codePaths || []).some((p) => path.posix.normalize(p) === f.file))) continue; // named by another item
         if (contract.some((p) => f.file === p || f.file.startsWith(`${p.replace(/\/$/, '')}/`))) { a.contract = true; continue; }
         if (itemsOf(f.file).length > SHARED) { sharedPass.add(f.file); continue; }
         a.lines += f.lines; counted = true;

@@ -244,6 +244,19 @@ and a failed pass; the hook exits at once when not enabled.
   sonnet drafted @reminders from one 10-line file at D2: what, shape and a contract that caught the strict `>` at
   exactly 15 minutes, with four proposed questions.
 
+- 2026-12-29 · Before turning it on in Anaxi's own repo. (1) A file an item covers only through a folder or glob
+  doesn't count for that item when another built item names the file: broad `code:` folders made every new lib the
+  engine's, so the dry run put @engine first for work on @overseer; @engine's `code:` was narrowed too. (2) Bundles
+  keep to the budget: an item over half of it comes as its outline and its path (the agent runs where it can read the
+  rest), and the first code hunk and the design diff are cut to what's left. @engine's had reached 7,200 words. (3)
+  The check on an edit is looser where the code is the evidence: the shape, contracts, build and as-built notes (D2
+  and deeper) may be edited, marked `→ from code` where it fits; the why and the what (D0, D1), marks, and decided
+  questions stay strict. The aim is a design that describes the system closely, not perfectly. (4) Found by the
+  tests: a pass running beside a commit took git's index lock just to read; every overseer git call now sets
+  `GIT_OPTIONAL_LOCKS=0`, `--kick` reads only the settings, and holds aren't landed while git holds the index. (5)
+  `anaxi overseer prompt @id` and `/anaxi:overseer here @id`: the same job, done by the session's agent with the
+  person, when the overseer is off or failed.
+
 ## Open questions
 
 - [x] D1 · (decide: person) How is it turned on? → decided: Tomasz Michalik 2026-12-03 (in chat): `"overseer": { "enabled": true }` in `anaxi.json`, marked experimental, plus starting it: `anaxi overseer` in a terminal, or `anaxi overseer --install` for a login service (launchd on macOS); the plugin never starts it, and `doctor` says when it's enabled but not running; said: "A. Two switches: the project allows it (overseer.enabled in anaxi.json), and a machine runs it (anaxi overseer, or --install)"
@@ -261,6 +274,8 @@ and a failed pass; the hook exits at once when not enabled.
 - [x] D2 · (decide: person) May doctor suggest turning it on? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, one info line in doctor when in-step is below 70%, never in the brief; chose "Yes, one info line"
 - [x] D2 · (decide: person) What makes it easy to adopt? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): a dry run with replay, review one item at a time (the code change beside the design change; merge, drop), setup in one step with a way in, doctor checks that don't interrupt, the status line, its cost in `anaxi cost`, learning from drops; said: "yes to 1. A dry run … make sure it is well designed for us", "Review one change at a time … this would map the code/project diffs", "Yes to 3. Set up in one step … This needs a hook or way in", "4. Doctor checks … to work well and not interrupt the user. Yes design for having all these implmeented as well"
 - [x] D3 · The contract and failure: settings, commands, the job, triage and agent prompts, checks, the ledger, hooks, log, surfaces, setup, doctor → decided: Claude (agent) 2026-12-29: written above, from the adoption design reviewed with the person
+- [x] D2 · (decide: person) How strict is the check on what the agent writes? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): strict on the why, the what, marks and decided questions; free where the code is the evidence (D2 and deeper); said: "we want the docs to be close, probabilistic to the project and possible code. It does not have to be perfect, but knowledgeably documenting the system"
+- [x] D2 · (decide: person) Can a person and the session's agent do a job by hand? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, `anaxi overseer prompt @id` and `/anaxi:overseer here @id`; said: "Does anaxi also provide agent the tool and knowledge to update the anaxi docs manually with agent and human in the loop if needed? this would be a good break fix in case automatic fails"
 - [x] D4 · The build order and tests → decided: Claude (agent) 2026-12-29: five steps, each usable alone, dry run first; see Build
 - [x] D2 · How is a large commit handled? → decided: Claude (agent) 2026-12-29: by item, not by diff: one bounded job per drifted item (its `verify --bundle`), shared code counted only through `contract:` or once as a note; see Shape
 - [x] D2 · How does a pass not redo items still waiting on the branch? → decided: Claude (agent) 2026-12-29: a trailer per job commit on `anaxi/upkeep` is the ledger; it works in CI, where `.git` state doesn't survive

@@ -651,7 +651,7 @@ switch (cmd) {
     const d = it.changes || driftOf(model, it);
     if (flag('bundle')) {
       const words = opt('words') ? +opt('words') : 3000;
-      console.log(verifyBundle(model, it, d, bundleContracts(model, it, { uses: opt('uses') === 'full' ? 'full' : 'outline' }), { words }));
+      console.log(verifyBundle(model, it, d, bundleContracts(model, it, { uses: opt('uses') === 'full' ? 'full' : 'outline', words }), { words }));
       break;
     }
     const file = path.join(cfg.root, it.file), src = fs.readFileSync(file, 'utf8').split('\n');

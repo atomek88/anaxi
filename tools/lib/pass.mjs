@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { loadConfig } from './config.mjs';
 import { evaluate, itemsForFile } from './engine.mjs';
 import { closeReport, planOpen } from './plan.mjs';
+import { outline } from './read.mjs';
 import { drift, bundle, bundleContracts } from './git.mjs';
 import { findJobs, shortBundle, settings, stateDir, runsToday } from './overseer.mjs';
 import { appendLedger } from './ledger.mjs';
@@ -22,7 +23,7 @@ const TIMEOUT = 10 * 60 * 1000, STALE = 30 * 60 * 1000;
 const count = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
 // git exports GIT_DIR, GIT_INDEX_FILE and the like to hooks: a pass the post-commit hook started must not inherit them
-const ENV = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|INDEX_FILE|WORK_TREE|PREFIX|OBJECT_DIRECTORY|COMMON_DIR)$/.test(k))), ANAXI_OVERSEER: '1', NO_COLOR: '1' };
+const ENV = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|INDEX_FILE|WORK_TREE|PREFIX|OBJECT_DIRECTORY|COMMON_DIR)$/.test(k))), ANAXI_OVERSEER: '1', NO_COLOR: '1', GIT_OPTIONAL_LOCKS: '0' }; // never take the index lock just to read (a commit may be running)
 const sh = (cwd, args, input) => execFileSync('git', ['-c', 'user.name=anaxi overseer', '-c', 'user.email=overseer@anaxi', ...args], { cwd, encoding: 'utf8', input, env: ENV, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
 const check = (root, args) => spawnSync('node', [path.join(TOOLS, 'anaxi-check.mjs'), ...args, '--dir', root], { encoding: 'utf8', env: ENV });
 
@@ -103,9 +104,11 @@ export function agentPrompt(j, files) {
     'changed since its design was last checked. Below is everything you need: what changed in the code, the design as it',
     'is, and what it must still do. Change the design only as these rules allow, then stop:',
     `- Edit only: ${files.join(', ')}.`,
-    '- A name, path, count or other fact the code now shows: edit that line, ending it with `→ from code <today\'s date>`.',
-    '- Behaviour that changed, or anything that is a decision: add an unchecked question to the item\'s open questions,',
-    '  `- [ ] D2 · <the question>? → proposed: <your proposal>`. Never answer it, and never change a why or a what.',
+    '- The shape, contracts, build notes and as-built notes (D2 and deeper): bring them in line with what the code does',
+    '  now, as close as you can tell from the code. Mark a line you changed with `→ from code <today\'s date>` where it fits.',
+    '- A choice someone should make (not just what the code does): add an unchecked question to the item\'s open questions,',
+    '  `- [ ] D2 · <the question>? → proposed: <your proposal>`. Never change the why or the what (D0, D1): if they no',
+    '  longer fit, propose the change as a question.',
     '- Only when a person already gave the answer, and you can quote their exact words from a commit message or a doc',
     '  in this repo: `→ decided: <their name> <date> (<where>, recorded by the overseer): "<their exact words>"`.',
     '- Never change depth, target, risk, code, uses or built marks, or a question already decided.',
@@ -150,11 +153,28 @@ export function checkEdit(before, wtRoot, wt, j, files) {
   const diff = sh(wt, ['diff', '-U0', '--', ...files.map(rel)]);
   const removed = diff.split('\n').filter((l) => /^-[^-]/.test(l) && (/→ decided:/.test(l) || /^-\s*- \[x\]/i.test(l)));
   if (removed.length) return 'changed a question already decided';
-  const added = diff.split('\n').filter((l) => /^\+[^+]/.test(l)).map((l) => l.slice(1)).filter((l) => l.trim());
-  for (const l of added) {
-    if (/→ from code \d{4}-\d\d-\d\d/.test(l)) continue;
-    if (/^\s*- \[ \] .*→ proposed:/.test(l)) continue;
-    if (/^\s*(#{1,6}\s*|\*\*)Open questions\.?(\*\*)?\s*$/i.test(l)) continue; // the heading for its first question
+  // each added line with where it landed, so the section it's in decides what it may be
+  const added = [];
+  let file = null, at = 0;
+  for (const l of diff.split('\n')) {
+    if (l.startsWith('+++ ')) { file = l.slice(6); continue; }
+    const h = l.match(/^@@ -\d+(?:,\d+)? \+(\d+)/); if (h) { at = +h[1]; continue; }
+    if (/^\+/.test(l) && !l.startsWith('+++')) { if (l.slice(1).trim()) added.push({ text: l.slice(1), file, line: at }); at++; }
+    else if (/^ /.test(l)) at++;
+  }
+  const sections = outline(after, a).map((e) => ({ ...e, path: path.relative(wt, path.join(wtRoot, e.file)).split(path.sep).join('/') }));
+  const texts = new Map(), linesOf = (f) => { if (!texts.has(f)) { try { texts.set(f, fs.readFileSync(path.join(wt, f), 'utf8').split('\n')); } catch { texts.set(f, []); } } return texts.get(f); };
+  const levelAt = (x) => { // the nearest lead-in (**Shape.**) or heading at or above the line; lead-ins can share a paragraph
+    const mine = sections.filter((e) => e.path === x.file), ls = linesOf(x.file);
+    for (let i = x.line - 1; i >= 0; i--) {
+      const m = ls[i]?.match(/^\s*(?:#{1,6}\s+(.+?)\s*$|\*\*([^*]+?)\.?\*\*)/); if (!m) continue;
+      const label = (m[1] || m[2] || '').replace(/[.:]$/, '').trim().toLowerCase();
+      const e = mine.find((y) => String(y.label || '').toLowerCase() === label); if (e) return e.level;
+    }
+    const s = mine.filter((e) => e.line <= x.line).at(-1); return s ? s.level : 'D0';
+  };
+  for (const x of added) {
+    const l = x.text, lv = levelAt(x);
     if (/→ decided:/.test(l)) {
       if (/\(agent\)/.test(l) && !/decide: person/.test(l)) continue;
       const q = l.match(/recorded by the overseer\):\s*"([^"]{8,})"/);
@@ -162,7 +182,11 @@ export function checkEdit(before, wtRoot, wt, j, files) {
       if (!quoted(wt, q[1])) return `records an answer whose words aren't in a commit message or a doc: "${q[1].slice(0, 60)}"`;
       continue;
     }
-    return `a line that is neither a fact from the code, a proposal nor a quoted answer: ${l.trim().slice(0, 80)}`;
+    if (/^\s*- \[ \] .*→ proposed:/.test(l)) continue;
+    if (/^\s*(#{1,6}\s*|\*\*)Open questions\.?(\*\*)?\s*$/i.test(l)) continue; // the heading for its first question
+    if (/→ from code \d{4}-\d\d-\d\d/.test(l)) continue;
+    if (!/^D[01]$/.test(lv)) continue; // the shape, contracts, build notes and the rest: the code is the evidence, edits are fine
+    return `changed the ${lv === 'D0' ? 'why' : 'what'} (${lv}), which is a person's: propose it as a question instead (${l.trim().slice(0, 60)})`;
   }
   return null;
 }
@@ -309,8 +333,8 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       const it = model.byId.get(j.id); return { ...j, prompt: shortBundle(model, it, drift(model, it)) };
     });
     const tp = prompts.length ? triagePrompt(prompts) : null, t = tp ? run(s.triage, w.wt, tp) : { ok: true, out: '' }; if (tp) left--;
-    const bundles = new Map(f.jobs.filter((j) => j.kind === 'item').map((j) => { const it = model.byId.get(j.id); return [j.id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })]; }));
-    const fullFor = (id) => { if (!bundles.has(id)) { const it = model.byId.get(id); bundles.set(id, bundle(model, it, drift(model, it), bundleContracts(model, it), { words: s.words })); } return bundles.get(id); };
+    const bundles = new Map(f.jobs.filter((j) => j.kind === 'item').map((j) => { const it = model.byId.get(j.id); return [j.id, bundle(model, it, drift(model, it), bundleContracts(model, it, { words: s.words }), { words: s.words })]; }));
+    const fullFor = (id) => { if (!bundles.has(id)) { const it = model.byId.get(id); bundles.set(id, bundle(model, it, drift(model, it), bundleContracts(model, it, { words: s.words }), { words: s.words })); } return bundles.get(id); };
     const parsed = parseTriage(t.out);
     if (tp) log(cfg, { pass, id: '*', tier: 'triage', wordsIn: count(tp), wordsOut: count(t.out), ok: t.ok, error: t.error, verdict: null });
     if (!t.ok) { back(); throw new Error(`triage: ${t.error}`); }

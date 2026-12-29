@@ -104,7 +104,8 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   exit 2 for an item that isn't built. `--bundle [--words N] [--uses full]` writes nothing and prints one markdown read: the drift
   block, the code diff since the baseline (the stat, then whole files while the budget lasts, default 3,000 words,
   then how to see the rest), the design diff, the contracts (the item in full, at its target, never cut; each item it uses
-  directly as one line per section, or with `--uses full` everything it uses in full)
+  directly as one line per section, or with `--uses full` everything it uses in full; an item over half the budget as
+  its outline and path; the first code hunk and the design diff cut to what's left)
   and what to do next. `anaxi_verify` (MCP) is the same: `{ id, bundle: true }` reads, without `bundle` it verifies as
   the agent.
 - `drift --json` per item also has `code.byCommit: [{ sha, added, removed, files: [{ file, lines }] }]` and
@@ -124,7 +125,7 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   agent`; one `agent` run per other job, its edit checked (only the item's files; no new check error; no change to
   depth, target, risk, built, code or uses, or to a decided question; each added line a `→ from code <day>` fact, an
   unchecked `→ proposed:` question, or an answer: an agent's, or a person's quoting words found in a commit message or a
-  markdown file) or reset; one commit per job (`Anaxi-Overseer: @id <verdict> <head>` trailer); a verdict per job on
+  markdown file, wherever it is; elsewhere, any line, except in the why and the what, D0 and D1) or reset; one commit per job (`Anaxi-Overseer: @id <verdict> <head>` trailer); a verdict per job on
   `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. With `code.roots`, files no item
   covers added since the last `coverage` verdict (else the last 20 commits) are one `coverage:<folder>` job each, sent
   to `agent` without triage: it fills a `new --small` skeleton beside the nearest item (`source: code`, `built: yes`,
@@ -132,6 +133,8 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   new error, every file covered, no `→ decided:`) and recorded `drafted`. Exit 1 when the pass failed
   (no `agent`, triage failed, another pass holds the lock). JSON: `{ ok, pass, head, mechanical, jobs: [{ id, verdict,
   ok, reason }], held, error }`.
+- `anaxi overseer prompt @id`: the job's prompt (the rules and `verify @id --bundle`), paths from the repo's top, for
+  the session's agent to do with the person; ends by saying to commit, or `verify --by agent` when it holds.
 - `anaxi overseer review [@id [--code]] [--json]`: the jobs waiting on `anaxi/upkeep` (not already on `follow`, not
   merged or dropped since), one line each: item, verdict (or `stale` when its files changed on `follow` after it was
   cut), what it changed, the commits that moved it, its reason; with `@id` the code's stat (`--code`: its hunks)

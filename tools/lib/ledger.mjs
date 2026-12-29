@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 
 export const REF = 'refs/anaxi/overseer';
 export const VERDICTS = ['holds', 'fact', 'behaviour', 'drafted', 'rejected', 'merged', 'dropped', 'stale']; // stale: redo it; drafted: an item for uncovered code
-const git = (cwd, args, input) => execFileSync('git', args, { cwd, encoding: 'utf8', input, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'ignore'] });
+const git = (cwd, args, input) => execFileSync('git', args, { cwd, encoding: 'utf8', input, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'ignore'] });
 
 /** Map(id → { verdict, sha, at }) of each item's newest verdict (the shared job is `shared`). Empty without the ref
  *  or outside git. */

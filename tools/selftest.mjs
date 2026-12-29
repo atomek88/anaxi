@@ -1172,6 +1172,8 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(rp.commits === 10 && rp.skipped.followed === 8 && rp.skipped.trailer === 1 && rp.jobs >= 1 && rp.sharedJobs >= 1 && rp.triageRuns >= 1, `overseer --replay: passes, jobs, followed through and left out (${JSON.stringify(rp)})`);
   const mo = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', ov], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_overseer', arguments: { action: 'dry' } } })}\n` })).result.content[0].text;
   ok(/anaxi overseer --dry/.test(mo), `anaxi_overseer: the dry run over MCP (${mo.slice(0, 120)})`);
+  const pr = execFileSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), 'prompt', '@r', '--dir', ov], { encoding: 'utf8' });
+  ok(/Edit only: r\.md/.test(pr) && /# Verify @r/.test(pr) && /anaxi verify @r --by agent/.test(pr), `overseer prompt @r: the job for the session's agent (${pr.slice(0, 160)})`);
   const txt = execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'overseer', '--dry', '--dir', ov], { encoding: 'utf8' });
   ok(/Would run|Nothing to do/.test(txt) && /Skipped \(no model run\)/.test(txt) && /Not enabled/.test(txt), `anaxi overseer --dry: the text (${txt.slice(0, 200)})`);
   fs.rmSync(ov, { recursive: true }); }
@@ -1185,6 +1187,8 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   const triage = script('triage', 'printf "@r fact\\n@s holds\\n"');
   const good = script('good', 'printf "Uses one.ts.  → from code 2026-12-29\\n" >> r.md; echo "REASON: the file is one.ts now"');
   const bad = script('bad', 'echo x > other.md; echo "REASON: oops"');
+  const whyEdit = script('why', 'sed -i.bak "s/^\\*\\*Why\\.\\*\\* .*/**Why.** Changed by the model./" r.md; rm -f r.md.bak; echo "REASON: rewrote the why"');
+  const shapeEdit = script('shape', 'sed -i.bak "s/^\\*\\*Shape\\.\\*\\* .*/**Shape.** One file, one.ts, as the code is now./" r.md; rm -f r.md.bak; echo "REASON: the shape names one.ts"');
   const cfgJ = (agent) => W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], nudges: { drift: { commits: 2, lines: 1000 } }, overseer: { enabled: true, triage, agent } }) + '\n');
   g('init', '-q', '-b', 'main'); cfgJ(good);
   const doc = (id, code) => `---\nanaxi: "${id}"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [${code}]\n---\n# ${id}\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** It works.\n`;
@@ -1213,6 +1217,12 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   for (let i = 3; i <= 4; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
   r = O('--once'); const rj = r.jobs.find((j) => j.id === '@r');
   ok(rj && rj.verdict === 'rejected' && /outside the item: other\.md/.test(rj.reason) && !/other\.md/.test(g('ls-tree', '-r', '--name-only', 'anaxi/upkeep')), `overseer --once: an edit outside the item is rejected and nothing committed (${JSON.stringify(r.jobs)})`);
+  cfgJ(whyEdit); g('commit', '-qam', 'why agent');
+  for (let i = 31; i <= 32; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  r = O('--once'); ok(r.jobs.find((j) => j.id === '@r')?.verdict === 'rejected' && /changed the why \(D0\)/.test(r.jobs.find((j) => j.id === '@r').reason), `overseer: an edit to the why is rejected (${JSON.stringify(r.jobs)})`);
+  cfgJ(shapeEdit); g('commit', '-qam', 'shape agent');
+  for (let i = 33; i <= 34; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  r = O('--once'); ok(r.jobs.find((j) => j.id === '@r')?.ok && /One file, one\.ts/.test(g('show', 'anaxi/upkeep:r.md')), `overseer: an edit to the shape needs no marker (${JSON.stringify(r.jobs)})`);
   W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], nudges: { drift: { commits: 2, lines: 1000 } }, overseer: { enabled: true } }) + '\n'); g('commit', '-qam', 'no agent');
   for (let i = 5; i <= 6; i++) { W('src/s/one.ts', `${i}\n`); g('commit', '-qam', `s ${i}`); }
   r = O('--once'); ok(!r.ok && /no model command/.test(r.error), `overseer --once: no agent command fails, logged (${r.error})`);

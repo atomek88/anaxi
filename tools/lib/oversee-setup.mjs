@@ -10,7 +10,7 @@ import { waiting } from './review.mjs';
 import { cost } from './cost.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), SCRIPT = path.join(HERE, '..', 'anaxi-overseer.mjs');
-const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 const tryGit = (cwd, args) => { try { return git(cwd, args); } catch { return null; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const on = (bin) => spawnSync('sh', ['-c', `command -v ${bin}`], { encoding: 'utf8' }).status === 0;

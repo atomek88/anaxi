@@ -28,5 +28,12 @@ O="node ${CLAUDE_PLUGIN_ROOT}/tools/anaxi-overseer.mjs"
   `$O merge @id --said "<their words>"`, `$O drop @id --why "<their words>"`. A refused merge (stale, uncommitted
   files) says why: tell them, don't work around it.
 
+- **`here @id`** (the break-fix, when the overseer is off, failed, or the person wants to do it together): run
+  `$O prompt @id`, which prints the job the overseer would run. Do it yourself in this session: read what it shows, read
+  more of the item or the code where you need to, bring the shape, contracts and build notes in line with what the code
+  does, and put anything that is a choice to the person as a question. Never change the why or the what without them.
+  Show the diff, then commit when they're happy (or `anaxi verify @id --by agent` if it holds). The goal is a design
+  that describes the system closely and knowledgeably, not a perfect one.
+
 When status or the session brief says `overseer: the last pass failed`, run `anaxi-check doctor` and give the person
 the one fix it names.

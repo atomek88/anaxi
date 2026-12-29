@@ -2,12 +2,13 @@
 // anaxi/upkeep; review lists them with the code that moved each one, `review @id` puts that code change beside the
 // design change, merge cherry-picks a job onto the current branch, drop removes it and records it so it isn't redone.
 import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { settings } from './overseer.mjs';
 import { BRANCH, jobsOn, worktree, lock, unlock } from './pass.mjs';
 import { appendLedger, ledgerHistory, readLedger } from './ledger.mjs';
 
-const git = (cwd, args, input) => execFileSync('git', args, { cwd, encoding: 'utf8', input, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
+const git = (cwd, args, input) => execFileSync('git', args, { cwd, encoding: 'utf8', input, env: { ...process.env, GIT_OPTIONAL_LOCKS: '0' }, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
 const top = (cfg) => real(git(cfg.root, ['rev-parse', '--show-toplevel']).trim());
 
@@ -139,6 +140,8 @@ export function landHolds(cfg) {
   const s = settings(cfg), t = top(cfg);
   let branch = null; try { branch = git(t, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(); } catch {}
   if (branch !== s.follow) return [];
+  const idx = path.resolve(t, git(t, ['rev-parse', '--git-path', 'index.lock']).trim());
+  if (fs.existsSync(idx)) return []; // git is busy here (a commit, a rebase): the holds wait for the next pass
   return merge(cfg, 'holds').filter((r) => r.ok);
 }
 
