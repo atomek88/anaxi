@@ -68,10 +68,10 @@ export function worktree(cfg, follow) {
   return { wt, top, head: head.slice(0, 12), root: path.join(wt, path.relative(top, real(cfg.root))), rebuilt, lost };
 }
 
-/** The job commits waiting on the branch: [{ sha, id, verdict, subject }], oldest first. */
+/** The job commits waiting on the branch: [{ sha, at, id, verdict, subject }], oldest first. */
 export function jobsOn(cwd, base) {
-  let out = ''; try { out = sh(cwd, ['log', '--reverse', '--format=%h%x09%s%x09%(trailers:key=Anaxi-Overseer,valueonly,separator=%x1f)', `${base}..${BRANCH}`]); } catch {}
-  return out.split('\n').filter(Boolean).map((l) => { const [sha, subject, tr = ''] = l.split('\t'); const [id, verdict] = (tr.split('\x1f')[0] || '').trim().split(/\s+/); return { sha, subject, id, verdict }; }).filter((j) => j.id);
+  let out = ''; try { out = sh(cwd, ['log', '--reverse', '--format=%h%x09%ct%x09%s%x09%(trailers:key=Anaxi-Overseer,valueonly,separator=%x1f)', `${base}..${BRANCH}`]); } catch {}
+  return out.split('\n').filter(Boolean).map((l) => { const [sha, ct, subject, tr = ''] = l.split('\t'); const [id, verdict] = (tr.split('\x1f')[0] || '').trim().split(/\s+/); return { sha, at: +ct, subject, id, verdict }; }).filter((j) => j.id);
 }
 
 // ------------------------------------------------------------------ the prompts

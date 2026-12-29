@@ -6,13 +6,13 @@ about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
-code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/hooks/post-commit]
+code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/hooks/post-commit]
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** steps 1 and 2 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]` and one
-pass, `--once`, tested with shell scripts as the model. Review, setup, the hook and the rest are not built, and no
-real model has run it yet.
+**Built so far:** steps 1–3 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]`, one pass
+(`--once`), and `review`, `merge`, `drop`, tested with shell scripts as the model. Setup, the hook, the watcher, doctor
+and the surfaces are not built, and no real model has run it yet.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -211,6 +211,11 @@ and a failed pass; the hook exits at once when not enabled.
   The check on the agent's edit is strict: each added line must be a fact (`→ from code <day>`), an unchecked proposal,
   an agent's answer to a question not marked for a person, or an answer quoting words found in a commit message or a
   markdown file. An agent that changes nothing means the design holds.
+- 2026-12-29 · Step 3 (`tools/lib/review.mjs`). A holds lands through the same `merge`, after the pass. A job already
+  on the followed branch (`git cherry`), or merged or dropped since it was cut, isn't waiting. A merge with nothing
+  left to change (the check was already written that day) is recorded as merged, with no commit. `--said "…"` puts the
+  person's words in the merge commit, before its trailer. Found on the way: `verify` twice on one day rewrites the same
+  text, so the second can't move @drift-both's baseline; the overseer's ledger covers it, a person's `verify` doesn't.
 
 ## Open questions
 

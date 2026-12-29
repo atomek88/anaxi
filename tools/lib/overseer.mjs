@@ -90,7 +90,7 @@ export function findJobs(model, { words = true } = {}) {
     if (d.side === 'design') { skipped.push({ id, why: 'design changed after the code (N23): the coding agent\'s' }); continue; }
     const contract = (it.contract || []).map((c) => path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c)));
     const inContract = (f) => contract.some((p) => f === p || f.startsWith(`${p.replace(/\/$/, '')}/`) || (/[*?]/.test(p) && globRe(p).test(f)));
-    const seen = ledger.get(id), after = since(cfg, seen?.sha);
+    const seen = ledger.get(id)?.verdict === 'stale' ? null : ledger.get(id), after = since(cfg, seen?.sha);
     const designShas = new Set(d.design.shas);
     let followed = 0, ledgered = 0;
     const behind = d.code.byCommit.filter((c) => {

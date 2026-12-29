@@ -4,23 +4,22 @@
 import { execFileSync } from 'node:child_process';
 
 export const REF = 'refs/anaxi/overseer';
-export const VERDICTS = ['holds', 'fact', 'behaviour', 'rejected', 'merged', 'dropped'];
+export const VERDICTS = ['holds', 'fact', 'behaviour', 'rejected', 'merged', 'dropped', 'stale']; // stale: redo it
 const git = (cwd, args, input) => execFileSync('git', args, { cwd, encoding: 'utf8', input, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'ignore'] });
 
-/** Map(id → { verdict, sha, at }) of each item's newest verdict, oldest entries overwritten by newer ones. Empty
- *  without the ref or outside git. Shared jobs are keyed `shared:<file>`. */
+/** Map(id → { verdict, sha, at }) of each item's newest verdict (the shared job is `shared`). Empty without the ref
+ *  or outside git. */
 export function readLedger(cwd) {
   const out = new Map();
-  let log = '';
-  try { log = git(cwd, ['log', REF, '--format=%ct%x09%(trailers:key=Anaxi-Overseer,valueonly,separator=%x1f)']); } catch { return out; }
-  for (const line of log.split('\n').filter(Boolean)) { // newest first: the first verdict per id wins
-    const [at, tr = ''] = line.split('\t');
-    for (const t of tr.split('\x1f').filter(Boolean)) {
-      const [id, verdict, sha] = t.trim().split(/\s+/);
-      if (id && VERDICTS.includes(verdict) && !out.has(id)) out.set(id, { verdict, sha: sha || null, at: +at });
-    }
-  }
+  for (const e of ledgerHistory(cwd)) if (e.id && !out.has(e.id)) out.set(e.id, e);
   return out;
+}
+
+/** Every verdict, newest first: [{ id, verdict, sha, at }]. */
+export function ledgerHistory(cwd) {
+  let log = '';
+  try { log = git(cwd, ['log', REF, '--format=%ct%x09%(trailers:key=Anaxi-Overseer,valueonly,separator=%x1f)']); } catch { return []; }
+  return log.split('\n').filter(Boolean).flatMap((line) => { const [at, tr = ''] = line.split('\t'); return tr.split('\x1f').filter(Boolean).map((t) => { const [id, verdict, sha] = t.trim().split(/\s+/); return { id, verdict, sha: sha || null, at: +at }; }); }).filter((e) => VERDICTS.includes(e.verdict));
 }
 
 /** Append verdicts ([{ id, verdict, sha }]) as one empty commit on the ledger ref. Returns the new commit. */

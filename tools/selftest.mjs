@@ -1196,7 +1196,14 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(!/→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && !g('status', '--porcelain').trim(), 'overseer --once: the working tree is never touched');
   const led = g('log', 'refs/anaxi/overseer', '--format=%B');
   ok(/Anaxi-Overseer: @r fact/.test(led) && /Anaxi-Overseer: @s holds/.test(led), 'overseer --once: a verdict per job in the ledger');
+  ok(r.jobs.find((j) => j.id === '@s')?.landed && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(fs.readFileSync(path.join(op, 's.md'), 'utf8')), 'overseer --once: a holds lands on the followed branch when it is checked out and clean');
+  let rv = O('review');
+  ok(rv.jobs.map((j) => j.id).join() === '@r' && rv.jobs[0].verdict === 'fact' && rv.jobs[0].from.length === 2 && /one\.ts now/.test(rv.jobs[0].reason), `overseer review: one line per waiting job, the landed holds gone (${JSON.stringify(rv.jobs)})`);
+  const one = O('review', '@r');
+  ok(/code 1/.test(one.codeStat) && /src\/r\/one\.ts/.test(one.codeStat) && /\+Uses one\.ts/.test(one.design), `overseer review @r: the code that moved it beside the design change (${JSON.stringify(one).slice(0, 300)})`);
   r = O('--once'); ok(r.ok && !r.jobs.length, `overseer --once: a second pass doesn't redo them (${JSON.stringify(r)})`);
+  const dr0 = O('drop', '@r', '--why', 'not needed');
+  ok(dr0.dropped?.[0]?.ok && !O('review').jobs.length && /Anaxi-Overseer: @r dropped/.test(g('log', 'refs/anaxi/overseer', '--format=%B')), `overseer drop: off the branch, in the ledger (${JSON.stringify(dr0)})`);
   const logf = path.join(op, '.git', 'anaxi-overseer.log'), lines = fs.readFileSync(logf, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   ok(lines.some((l) => l.tier === 'triage' && l.wordsIn > 0) && lines.some((l) => l.tier === 'agent' && l.id === '@r' && l.ok), 'overseer --once: every run is logged, with its words');
   cfgJ(bad); g('commit', '-qam', 'bad agent');
@@ -1206,6 +1213,13 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], nudges: { drift: { commits: 2, lines: 1000 } }, overseer: { enabled: true } }) + '\n'); g('commit', '-qam', 'no agent');
   for (let i = 5; i <= 6; i++) { W('src/s/one.ts', `${i}\n`); g('commit', '-qam', `s ${i}`); }
   r = O('--once'); ok(!r.ok && /no model command/.test(r.error), `overseer --once: no agent command fails, logged (${r.error})`);
+  cfgJ(good); g('commit', '-qam', 'good again');
+  for (let i = 7; i <= 8; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `r ${i}`); }
+  r = O('--once'); ok(r.jobs.find((j) => j.id === '@r')?.verdict === 'fact', `overseer --once: new code reopens a dropped item (${JSON.stringify(r.jobs)})`);
+  W('notes.txt', 'x\n');
+  const mg = O('merge', '@r', '--said', 'merge @r');
+  ok(mg.merged?.[0]?.ok && /→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && /Merged on the person's word: "merge @r"/.test(g('log', '-1', '--format=%B')) && /Anaxi-Overseer: @r merged/.test(g('log', 'refs/anaxi/overseer', '--format=%B')) && !O('review').jobs.length, `overseer merge: onto the current branch, with the person's words, in the ledger (${JSON.stringify(mg)})`);
+  r = O('--once'); ok(r.ok && !r.jobs.length, `overseer --once: nothing to redo after a merge (${JSON.stringify(r)})`);
   const { checkEdit, parseTriage } = await import('./lib/pass.mjs');
   const pt = parseTriage('- @a holds\n`@b` behavior\nnoise\nshared @c @d\n');
   ok(pt.verdicts.get('@a') === 'holds' && pt.verdicts.get('@b') === 'behaviour' && pt.shared.join() === '@c,@d', 'overseer: triage answers parse, loosely');

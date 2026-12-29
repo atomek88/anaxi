@@ -128,6 +128,15 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. Exit 1 when the pass failed
   (no `agent`, triage failed, another pass holds the lock). JSON: `{ ok, pass, head, mechanical, jobs: [{ id, verdict,
   ok, reason }], held, error }`.
+- `anaxi overseer review [@id [--code]] [--json]`: the jobs waiting on `anaxi/upkeep` (not already on `follow`, not
+  merged or dropped since), one line each: item, verdict (or `stale` when its files changed on `follow` after it was
+  cut), what it changed, the commits that moved it, its reason; with `@id` the code's stat (`--code`: its hunks)
+  beside the design diff. JSON: `{ jobs: [{ id, verdict, sha, reason, from, judged, files, lines, stale }], hints }`;
+  `hints` names items dropped twice with no merge between. `merge @id… | --all | --holds [--said "…"]` cherry-picks
+  onto the current branch, oldest first: refused for a stale job, staged changes, or uncommitted changes to its files;
+  a conflict is aborted and the job marked `stale` (the next pass redoes it); the trailer becomes `merged`.
+  `drop @id… [--why "…"]` rebuilds `anaxi/upkeep` without them and records `dropped` (not redone until new code).
+  After `--once`, holds are merged when the main tree is on `follow` with nothing staged (never with `CI` set).
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. `--staged` also says, one line each, when
