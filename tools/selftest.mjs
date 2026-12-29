@@ -16,6 +16,7 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let fails = 0;
+const CACHE = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-cache-')); process.env.XDG_CACHE_HOME = CACHE; // the overseer's worktrees
 const ok = (cond, msg) => { if (!cond) { fails++; console.log(`FAIL ${msg}`); } };
 
 // 1. the example
@@ -1223,6 +1224,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(mg.merged?.[0]?.ok && /→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && /Merged on the person's word: "merge @r"/.test(g('log', '-1', '--format=%B')) && /Anaxi-Overseer: @r merged/.test(g('log', 'refs/anaxi/overseer', '--format=%B')) && !O('review').jobs.length, `overseer merge: onto the current branch, with the person's words, in the ledger (${JSON.stringify(mg)})`);
   r = O('--once'); ok(r.ok && !r.jobs.length, `overseer --once: nothing to redo after a merge (${JSON.stringify(r)})`);
   const { checkEdit, parseTriage } = await import('./lib/pass.mjs');
+  ok(!fs.existsSync(path.join(op, '.git', 'anaxi-overseer', 'wt')), 'overseer: the worktree is outside .git, where agent CLIs refuse to write');
   const pt = parseTriage('- @a holds\n`@b` behavior\nnoise\nshared @c @d\n');
   ok(pt.verdicts.get('@a') === 'holds' && pt.verdicts.get('@b') === 'behaviour' && pt.shared.join() === '@c,@d', 'overseer: triage answers parse, loosely');
   fs.rmSync(op, { recursive: true }); fs.rmSync(bin, { recursive: true }); }
@@ -1262,5 +1264,6 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   { const st = C('status'), dc = C('doctor'); ok(/overseer: 0 waiting .* failed/.test(st) && /overseer +the last pass failed/.test(dc), `status and doctor show it (${st.slice(0, 300)} | ${dc.split('\n').filter((l) => /overseer/.test(l)).join(' / ')})`); }
   fs.rmSync(os2, { recursive: true }); }
 
+fs.rmSync(CACHE, { recursive: true, force: true });
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

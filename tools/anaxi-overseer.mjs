@@ -65,7 +65,8 @@ if (flag('help') || sub === 'help') {
     if (r.error) console.log(`anaxi overseer: ${r.error}`);
     for (const m of r.mechanical) console.log(`  ${m}`);
     for (const j of r.jobs) console.log(`  ${j.id.padEnd(16)} ${j.verdict.padEnd(10)} ${j.landed ? 'checked, on the current branch' : j.reason || ''}`);
-    if (!r.error) console.log(r.jobs.length || r.mechanical.length ? `${r.jobs.length + r.mechanical.length} change${r.jobs.length + r.mechanical.length === 1 ? '' : 's'} on ${BRANCH}${r.held ? `; ${r.held} held for the next pass` : ''}` : `Nothing to do${r.held ? ` (${r.held} held: the daily cap)` : ''}.`);
+    const n = r.jobs.filter((j) => j.ok && !j.landed).length + r.mechanical.length, landed = r.jobs.filter((j) => j.landed).length, rej = r.jobs.filter((j) => !j.ok).length;
+    if (!r.error) console.log(r.jobs.length || r.mechanical.length ? [n && `${n} change${n === 1 ? '' : 's'} waiting on ${BRANCH} (anaxi overseer review)`, landed && `${landed} checked on the current branch`, rej && `${rej} rejected (logged)`, r.held && `${r.held} held for the next pass`].filter(Boolean).join('; ') : `Nothing to do${r.held ? ` (${r.held} held: the daily cap)` : ''}.`);
   }
   process.exitCode = r.ok ? 0 : 1;
 } else if (sub === 'review') {

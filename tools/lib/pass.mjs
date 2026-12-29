@@ -4,6 +4,8 @@
 // in the log. The model is whatever command the project set (`overseer.agent`, `overseer.triage`): it reads the
 // prompt on stdin and edits files in the folder it runs in.
 import fs from 'node:fs';
+import os from 'node:os';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -49,9 +51,16 @@ export function log(cfg, entry) {
 
 // ------------------------------------------------------------------ the worktree
 
+/** Where the pass's worktree lives: outside .git, because agent CLIs refuse to write there (Claude Code does). In the
+ *  user's cache, one per repo: $XDG_CACHE_HOME or ~/.cache, then anaxi/overseer/<repo name>-<hash>/. */
+export function worktreeDir(top) {
+  const base = process.env.XDG_CACHE_HOME || path.join(os.homedir(), '.cache');
+  return path.join(base, 'anaxi', 'overseer', `${path.basename(top)}-${createHash('sha1').update(top).digest('hex').slice(0, 8)}`);
+}
+
 /** The worktree on anaxi/upkeep, rebased on `follow`'s head: { wt, root (the docs root in it), rebuilt, lost }. */
 export function worktree(cfg, follow) {
-  const top = real(sh(cfg.root, ['rev-parse', '--show-toplevel']).trim()), wt = path.join(stateDir(cfg).dir, 'wt');
+  const top = real(sh(cfg.root, ['rev-parse', '--show-toplevel']).trim()), wt = worktreeDir(top);
   const head = sh(top, ['rev-parse', follow]).trim();
   let exists = true; try { sh(top, ['rev-parse', '--verify', '-q', `refs/heads/${BRANCH}`]); } catch { exists = false; }
   if (!fs.existsSync(path.join(wt, '.git'))) {
@@ -145,6 +154,7 @@ export function checkEdit(before, wtRoot, wt, j, files) {
   for (const l of added) {
     if (/→ from code \d{4}-\d\d-\d\d/.test(l)) continue;
     if (/^\s*- \[ \] .*→ proposed:/.test(l)) continue;
+    if (/^\s*(#{1,6}\s*|\*\*)Open questions\.?(\*\*)?\s*$/i.test(l)) continue; // the heading for its first question
     if (/→ decided:/.test(l)) {
       if (/\(agent\)/.test(l) && !/decide: person/.test(l)) continue;
       const q = l.match(/recorded by the overseer\):\s*"([^"]{8,})"/);
@@ -253,6 +263,8 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       const reason = (a.out.match(/^REASON:\s*(.+)$/m) || [])[1]?.trim() || null;
       let why = a.ok ? checkEdit(model, w.root, w.wt, j, files) : `agent: ${a.error}`;
       const changed = !why && sh(w.wt, ['status', '--porcelain']).trim().length > 0;
+      // it says it edited, but nothing changed: it couldn't write here (a CLI that asks before editing, or a refused path)
+      if (!why && !changed && reason && /\b(add(ed)?|edit(ed)?|updat(ed)?|chang(ed)?|wr(o|i)te|propos(ed)?)\b/i.test(reason) && !/\b(no change|nothing|still holds|holds)\b/i.test(reason)) why = `the agent says it changed the design, but no file changed (can it edit without asking? ${reason.slice(0, 80)})`;
       const verdict = why ? 'rejected' : !changed ? 'holds' : j.verdict === 'fact' ? 'fact' : 'behaviour';
       log(cfg, { pass, id: j.id, tier: 'agent', wordsIn: count(ap), wordsOut: count(a.out), verdict, ok: !why, error: why });
       if (why) { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }

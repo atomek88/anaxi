@@ -118,7 +118,7 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `--replay N`: the last N commits on `follow`, first parent, oldest first, grouped into passes by `debounce`, using
   the items as they are now: `{ commits, from, to, passes, withWork, jobs, sharedJobs, triageRuns, agentRuns, words,
   skipped: { followed, trailer, under }, cappedDays, escalation }`; agent runs use the log's escalation rate, or 33%.
-- `anaxi overseer --once [--json]` runs one pass (@overseer): in `.git/anaxi-overseer/wt` on `anaxi/upkeep`, rebased on
+- `anaxi overseer --once [--json]` runs one pass (@overseer): in a worktree in `~/.cache/anaxi/overseer/<repo>-<hash>` (`$XDG_CACHE_HOME`; never under `.git`, where agent CLIs won't write) on `anaxi/upkeep`, rebased on
   `follow` (rebuilt from the head when that fails, its jobs `rejected`); closes plans whose boxes are all ticked; finds
   the jobs at `follow`'s head; one `triage` run (prompt on stdin; one line per job back); `holds` runs `verify --by
   agent`; one `agent` run per other job, its edit checked (only the item's files; no new check error; no change to

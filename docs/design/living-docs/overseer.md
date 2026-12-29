@@ -10,8 +10,9 @@ code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../..
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** all five steps of the implementation plan (2026-12-29), tested with shell scripts as the model. Not
-marked built: no real model has run a pass yet, and the Done-when run on the example is still to do.
+**Built so far:** all five steps of the implementation plan (2026-12-29), and one real pass on a copy of the example
+(`claude -p`, haiku to triage, sonnet to write). Not marked built: coverage jobs (drafting an item for new code no
+item covers, as `/anaxi:adopt` does) aren't built, and the Done-when needs them.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -40,7 +41,7 @@ and all running the same pass (`tools/anaxi-overseer.mjs`):
 The coding agent's own session keeps what it has, at no extra cost: the commit warning names `verify @id --bundle`,
 and the Stop hook (Claude Code) runs upkeep. The overseer is for what that session leaves behind.
 
-A pass, from the latest commit, in its own worktree (`.git/anaxi-overseer/wt`):
+A pass, from the latest commit, in its own worktree (outside `.git`, in `~/.cache/anaxi/overseer/<repo>-<hash>`: agent CLIs refuse to write under `.git`):
 1. *Mechanical, no model:* chat answers, `plan close` for a plan whose last box is ticked. The index isn't committed
    on the branch: the pre-commit hook regenerates it where the branch is merged, so it never conflicts.
 2. *Find the work: only code the design was left behind by.* Who writes what is split: design work (a person's prompt,
@@ -182,7 +183,7 @@ In this order; each step is usable alone:
 1. *Finding the work, the dry run and the replay* (`tools/lib/overseer.mjs`: `findJobs`, `dry`, `replay`, `dryText`;
    `tools/lib/ledger.mjs`: `readLedger`). `drift` in `git.mjs` gains `code.byCommit` and `design.shas`, so a commit
    that changed both counts as followed through.
-2. *The pass with a stub model* (`runPass`, `checkEdit`, the worktree under `.git/anaxi-overseer/wt`, `appendLedger`,
+2. *The pass with a stub model* (`runPass`, `checkEdit`, the worktree in the user's cache, `appendLedger`,
    the log). Tests use a shell script as `agent` that edits a file, so no model is spent.
 3. *Review, merge, drop* (`tools/lib/overseer.mjs`: `review`, `merge`, `drop`, `stale`).
 4. *Setup, the post-commit hook, the watcher and doctor* (`tools/anaxi-overseer.mjs`, `tools/hooks/post-commit`,
@@ -226,6 +227,13 @@ and a failed pass; the hook exits at once when not enabled.
   `skills/overseer/SKILL.md` (`/anaxi:overseer`); `anaxi init` ends with one line naming it. `anaxi cost` has the
   overseer's runs and words per week, the escalation rate and the agent's results; who kept the design in step (the
   agent, the overseer, nobody) isn't split out yet.
+- 2026-12-29 · The first real pass, on a copy of the example with @task-api built and its backoff cap changed from 5
+  to 10 minutes in two commits: haiku triaged it `fact`; sonnet judged it a behaviour change and wrote an unchecked
+  question with a proposal instead of editing the Failure line; `review @task-api` showed both commits beside that
+  question; `merge` landed it, and the next pass had nothing to redo. Three runs, about 1,300 words in, 30 seconds a
+  pass. Two fixes came from it: the worktree moved out of `.git` (Claude Code won't write there, so the agent's edits
+  silently didn't happen and the job read as `holds`), and a reply that says it changed something while no file changed
+  is now `rejected`, not `holds`. The check also allows the `Open questions` heading an item's first question needs.
 
 ## Open questions
 
