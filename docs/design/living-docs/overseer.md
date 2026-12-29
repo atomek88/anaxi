@@ -40,13 +40,19 @@ and the Stop hook (Claude Code) runs upkeep. The overseer is for what that sessi
 A pass, from the latest commit, in its own worktree (`.git/anaxi-overseer/wt`):
 1. *Mechanical, no model:* chat answers, `plan close` for a plan whose last box is ticked. The index isn't committed
    on the branch: the pre-commit hook regenerates it where the branch is merged, so it never conflicts.
-2. *Find the work:* @drift-both's measure on every built item (whether or not the project turned `drift` on), minus
-   what the ledger says was already looked at, plus `coverage --since` for new uncovered code. Commits with
-   `Anaxi: no-design-impact` are already left out. *Ledger:* each job's commit on `anaxi/upkeep` carries a trailer
-   (`Anaxi-Overseer: @id holds|fact|behaviour <sha>`), so an item judged at `<sha>` is measured from there next time
-   even before the branch is merged, locally and in CI alike; merging writes the item's own baseline.
-3. *Cut it into jobs, by item, not by diff:* one job per drifted item (its `verify @id --bundle`), `infer @id` for an
-   item with open questions, a coverage folder for new code. A 200-file commit touching 6 items is 6 jobs. A file
+2. *Find the work: only code the design was left behind by.* Who writes what is split: design work (a person's prompt,
+   deepening, a plan) is the coding agent's, in its session, for the person; the overseer only follows code changes
+   that left the design behind. So an item is a job only when all hold: it's built; its code changed since its
+   baseline in commits that didn't also change its file or part files (the author already followed through) and
+   don't carry `Anaxi: no-design-impact`; the change is over @drift-both's threshold or touches a `contract:` path;
+   and the ledger hasn't seen it. A design-only change (N23: the code must follow) is never a job: the overseer
+   doesn't write code. Plus `coverage --since` for new code no item covers. No job, no model run: a pass after a design
+   or plan commit, or after a commit that updated its own design, is mechanical only. *Ledger:* each job's commit on
+   `anaxi/upkeep` carries a trailer (`Anaxi-Overseer: @id holds|fact|behaviour <sha>`), so an item judged at `<sha>`
+   is measured from there next time even before the branch is merged, locally and in CI alike; merging writes the
+   item's own baseline.
+3. *Cut it into jobs, by item, not by diff:* one job per item found (its `verify @id --bundle`, with `infer @id` folded in
+   when it has open questions the new code may answer), a coverage folder for new code. A 200-file commit touching 6 items is 6 jobs. A file
    shared by many items (more than 3) counts for an item only through its `contract:`; otherwise it becomes one
    *shared job*: the file's diff and each item's title and contract heading, and triage names the items it changes,
    which then get their own jobs. One cheap call instead of one per item, and nothing silently dropped.
@@ -85,6 +91,7 @@ answer only from a person's own quoted words, and why its changes wait on a bran
 - [x] D2 · How is a large commit handled? → decided: Claude (agent) 2026-12-29: by item, not by diff: one bounded job per drifted item (its `verify --bundle`), shared code counted only through `contract:` or once as a note; see Shape
 - [x] D2 · How does a pass not redo items still waiting on the branch? → decided: Claude (agent) 2026-12-29: a trailer per job commit on `anaxi/upkeep` is the ledger; it works in CI, where `.git` state doesn't survive
 - [x] D2 · How is the shared-code note handled? → decided: Claude (agent) 2026-12-29: one shared job, triage names the affected items, and only those get jobs
+- [x] D2 · (decide: person) Who follows what? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): design work in a session (prompts, deepening, plans) is the coding agent's, written for the person; the overseer only follows code changes that left the design behind, so a commit that changed an item's design with its code, a design-only commit, or drift under the threshold costs no model run; said: "if user prompts and docs are updated during design and creates plan, then primary model is responsible and writes for the user. If changes are written and updated due to code changes, then this should be the efficient follow through"
 - [x] D2 · Triage cost? → decided: Claude (agent) 2026-12-29: one triage run per pass over short bundles (about 600 words each); `unsure` escalates
 
 ## Decision log
