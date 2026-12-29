@@ -15,40 +15,61 @@ that finishes a slice, ticks a plan or adds a folder leaves the docs behind unti
 agent gets round to it. The design should follow the code on its own, whichever agent wrote the code, while every
 decision still reaches the person.
 
-**What.** An opt-in, experimental way of running Anaxi: a separate process beside a project, never started by the
-plugin and never the default. It watches git, not the agent. After each commit it runs upkeep's mechanical part with
+**What.** An opt-in, experimental way of running Anaxi: a pass of its own, started by a commit (a post-commit hook),
+a watcher or CI, never by the plugin and never the default. It follows git, not the agent. After each commit it runs upkeep's mechanical part with
 no model (the index, chat answers, `plan close` when the last box is ticked, files no item covers); then, debounced,
 it starts its own headless model session for the judgment part (re-verify a drifted item, draft proposals with
 `infer`, draft items from new code as `/anaxi:adopt` does, write as-built notes). That session is separate from the
-coding agent's: a different prompt (the bundle Anaxi already builds), the same or another model. It never ticks a why
-or a what; decisions go on the round. What it changes lands as the person chose: a commit, a branch to merge, or a
+coding agent's: a different prompt (the bundle Anaxi already builds), the same or another model. It records a why, a what
+or an answer only from a person's quoted words; the rest go on the round as proposals. What it changes lands as the person chose: a commit, a branch to merge, or a
 list waiting for approval. Done when, on the example, a commit that ticks a plan's last task and adds an uncovered
 file ends, with no session open, in the plan closed, the item marked built, and a drafted item on a branch.
 
-**Shape.** One command, `anaxi overseer` (`tools/anaxi-overseer.mjs`, the loop and the service install) over
-`tools/lib/overseer.mjs` (one pass). A pass, from the latest commit, in its own worktree (`.git/anaxi-overseer/`):
-1. *Mechanical, no model:* `upkeep --write` (index, chat answers), `plan close` for a plan whose last box is ticked.
-   Committed on the branch at once.
-2. *Find the work:* @drift-both's measure on every built item (`drift`, whether or not the project turned it on),
-   plus `coverage --since` for new uncovered code. Commits that carry `Anaxi: no-design-impact` are already left out.
-3. *Cut it into jobs, one per item:* each job is that item's `verify @id --bundle` (its code diff, design diff and the
-   contracts, bounded at 3,000 words), or `infer @id` for an item with open questions, or a coverage folder for new
-   code. A large change is many small jobs, never one large diff: a 200-file commit that touches 6 items is 6 jobs, and
-   a file shared by many items only counts for the items whose `contract:` names it, or once as a shared-code note.
-4. *Order and cap:* jobs over the threshold first, then by how many items use the item (a contract others build on
-   matters most), at most `maxJobs` a pass (default 6) and `maxRuns` a day (20); the rest wait for the next pass and
-   `status` says how many.
-5. *Two tiers of model:* `triage` (default: the same command as `agent`) reads each bundle and answers in one line,
-   `holds`, `fact` or `behaviour`; `holds` runs `verify --by agent`, and only `fact` and `behaviour` go to `agent`,
-   which edits the design (`→ from code <day>` for facts) or writes proposals. A cheap model can triage and a stronger
-   one write, or one command can do both.
-6. *Land it:* the branch `anaxi/upkeep`, one commit per job, each naming its item and why; the round shows "N changes
-   waiting". Every model run is logged (`.git/anaxi-overseer.log`: the item, the tier, words in and out, the result).
+**Shape.** One pass, `anaxi overseer --once` (`tools/lib/overseer.mjs`), and three ways to start it, all optional
+and all running the same pass (`tools/anaxi-overseer.mjs`):
+- *post-commit hook* (the local default): `anaxi init` adds it beside the pre-commit hook. It never runs a model in
+  the commit: it writes a stamp and, if no pass is running (a lock in `.git/anaxi-overseer/`), starts one detached that
+  waits for the debounce. Any agent that commits starts it, and nothing has to stay running. It does nothing for
+  commits on `anaxi/upkeep` or with `ANAXI_OVERSEER=1` set (the pass's own commits share the hooks).
+- *watch*: `anaxi overseer` (or `--install` as a login service) for a machine that wants it always on.
+- *CI*: `anaxi overseer --once --pr` after each push, opening or updating a pull request from `anaxi/upkeep`; the agent
+  CLI's key is a CI secret. For a team, where no one machine should own it.
+The coding agent's own session keeps what it has, at no extra cost: the commit warning names `verify @id --bundle`,
+and the Stop hook (Claude Code) runs upkeep. The overseer is for what that session leaves behind.
 
-Chosen over one model session per commit (a large commit would be one unbounded diff, and the model would choose what
-to look at) and over running inside the coding agent's session (it slows the work, and only Claude Code has the
-hooks). The risky part is trust: a model writing design text. That is why it writes only facts and proposals, never a
-why, a what or an answer, and why its changes wait on a branch by default.
+A pass, from the latest commit, in its own worktree (`.git/anaxi-overseer/wt`):
+1. *Mechanical, no model:* chat answers, `plan close` for a plan whose last box is ticked. The index isn't committed
+   on the branch: the pre-commit hook regenerates it where the branch is merged, so it never conflicts.
+2. *Find the work:* @drift-both's measure on every built item (whether or not the project turned `drift` on), minus
+   what the ledger says was already looked at, plus `coverage --since` for new uncovered code. Commits with
+   `Anaxi: no-design-impact` are already left out. *Ledger:* each job's commit on `anaxi/upkeep` carries a trailer
+   (`Anaxi-Overseer: @id holds|fact|behaviour <sha>`), so an item judged at `<sha>` is measured from there next time
+   even before the branch is merged, locally and in CI alike; merging writes the item's own baseline.
+3. *Cut it into jobs, by item, not by diff:* one job per drifted item (its `verify @id --bundle`), `infer @id` for an
+   item with open questions, a coverage folder for new code. A 200-file commit touching 6 items is 6 jobs. A file
+   shared by many items (more than 3) counts for an item only through its `contract:`; otherwise it becomes one
+   *shared job*: the file's diff and each item's title and contract heading, and triage names the items it changes,
+   which then get their own jobs. One cheap call instead of one per item, and nothing silently dropped.
+4. *Order and cap:* over the threshold first, then by how many items use the item; at most `maxJobs` a pass (6) and
+   `maxRuns` a day (20), each bundle at most `words` (3,000); the rest wait, and `status` says how many.
+5. *Two tiers:* `triage` (default: the `agent` command) gets every job of the pass in one run, each as a short bundle
+   (the diff stat, the top hunks, the contract headings: about 600 words), and answers one line each: `holds`, `fact`,
+   `behaviour`, or `unsure` (treated as `behaviour`). `holds` runs `verify --by agent` with no further run. Only `fact`
+   and `behaviour` go to `agent`, one run per job, with the full bundle.
+6. *What `agent` may write:* facts the code now shows (`→ from code <day>`); proposals on unchecked questions; and a
+   why, a what or a person's answer only when a person already gave it somewhere it can quote (a commit message, a PR
+   or review comment, a chat answer, the project's other docs), recorded as `→ decided: <person> <day> (<where>,
+   recorded by the overseer): "<their words>"`. With no such source it proposes and the question goes on the round.
+   Questions anyone may decide (D2 and deeper) it decides as any agent does.
+7. *Land it:* `anaxi/upkeep`, one commit per job, naming its item, the tier and the source of any answer it recorded;
+   those commits always wait for approval, even with `"apply": "auto"`. The round shows "N changes waiting". Every run
+   is logged (`.git/anaxi-overseer.log`: item, tier, words in and out, result).
+
+Chosen over one model session per commit (a large commit would be one unbounded diff, and the model would choose
+what to look at), over running only inside the coding agent's session (it slows the work, depends on the agent
+following an instruction, and only Claude Code has the hooks), and over a daemon as the only local way (it has to be
+kept running). The risky part is trust: a model writing design text. That is why it writes a why, a what or an
+answer only from a person's own quoted words, and why its changes wait on a branch.
 
 ## Open questions
 
@@ -57,11 +78,14 @@ why, a what or an answer, and why its changes wait on a branch by default.
 - [x] D1 · (decide: person) Which model, and how is it called? → decided: Tomasz Michalik 2026-12-03 (in chat): a command in `anaxi.json`, `"overseer": { "agent": "claude -p" }` (or `codex exec`, `opencode run`, any command that reads a prompt and edits files), so it uses whatever the machine is logged into; one session per batch of commits, given the bundle and the skill, with a word budget; said: "A. A command set in anaxi.json (claude -p, codex exec, opencode run) … no API keys stored in Anaxi"
 - [x] D2 · How does it avoid colliding with the coding agent? → decided: Tomasz Michalik 2026-12-03 (in chat): it works in its own git worktree from the latest commit, never the working tree; mechanical runs after each commit, model runs debounced (default 10 minutes with no new commit, or when a plan slice is done); if the branch no longer merges cleanly, it starts again from the new commit; said: "A. It works in its own git worktree from the latest commit … model runs wait for 10 minutes with no new commit, or for a finished slice"
 - [x] D2 · What does it cost, and who sees it? → decided: Tomasz Michalik 2026-12-03 (in chat): a model run only on triggers (a done slice, a finished plan, a commit touching an item's `code:`, new uncovered code), a cap per day (`"maxRuns": 20`), and a log at `.git/anaxi-overseer.log` that `status` summarises in one line; said: "A. Model runs only on triggers … a daily cap of 20 runs, and a log that status sums up in one line"
-- [ ] D2 · (decide: person) Where does it run: a process on one machine (decided 2026-12-03), and also as a CI job after each push? → proposed: both, the same pass: `anaxi overseer --once` in CI (GitHub Actions, with the agent CLI and its key as a secret) opens or updates a pull request from `anaxi/upkeep`; locally `anaxi overseer` keeps doing it on the machine. CI is the easier start for a team, since nobody keeps a process running
-- [ ] D2 · (decide: person) Two tiers of model, a cheap one to sort and a stronger one to write? → proposed: yes, `"overseer": { "triage": "claude -p --model haiku", "agent": "claude -p --model sonnet" }`; `triage` defaults to `agent`, so one command is enough
-- [ ] D2 · (decide: person) How much per pass? → proposed: at most 6 jobs a pass and 20 model runs a day, each job one bundle of at most 3,000 words; the rest wait, and `status` says how many
+- [x] D2 · (decide: person) Where does it run? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): every way, one pass: a post-commit hook that starts it detached (the local default), `anaxi overseer` as a watcher, and `--once --pr` in CI; the coding agent's own session keeps the commit warning and upkeep; said: "can we have it as a sidecar, hook or instruction to review a commit and update the anaxi docs based on it if needed? OR does it need to be in CI to be easier? We could build both paths"
+- [x] D2 · (decide: person) Two tiers of model? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, `"triage": "claude -p --model haiku", "agent": "claude -p --model sonnet"`; `triage` defaults to `agent`; said: "Yes to 2"
+- [x] D2 · (decide: person) How much per pass? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): 6 jobs a pass, 20 model runs a day, 3,000 words a job; said: "3. Limits per pass: 6 jobs, 20 runs a day, 3,000 words a job?" (accepted with 2)
+- [x] D2 · (decide: person) May it write a why, a what or an answer? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, when a person's answer is known and it can quote it; it doesn't decide those itself; said: "It should be able to write these … if the decision fact/answer is known, but it may not always decide itself"
 - [x] D2 · How is a large commit handled? → decided: Claude (agent) 2026-12-29: by item, not by diff: one bounded job per drifted item (its `verify --bundle`), shared code counted only through `contract:` or once as a note; see Shape
-- [x] D2 · What may the model write? → decided: Claude (agent) 2026-12-29: facts the code now shows, marked `→ from code <day>`, `verify --by agent` when the design holds, and proposals on unchecked questions; never a why, a what or an answer (as @drift-both and @decided already say)
+- [x] D2 · How does a pass not redo items still waiting on the branch? → decided: Claude (agent) 2026-12-29: a trailer per job commit on `anaxi/upkeep` is the ledger; it works in CI, where `.git` state doesn't survive
+- [x] D2 · How is the shared-code note handled? → decided: Claude (agent) 2026-12-29: one shared job, triage names the affected items, and only those get jobs
+- [x] D2 · Triage cost? → decided: Claude (agent) 2026-12-29: one triage run per pass over short bundles (about 600 words each); `unsure` escalates
 
 ## Decision log
 

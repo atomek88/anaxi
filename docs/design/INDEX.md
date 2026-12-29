@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**4 designing · 1 building · 43 built · 3 parked · runway 0 · ⚑ 3 for a person · ◆ 4 complex**
+**4 designing · 1 building · 43 built · 3 parked · runway 0 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -36,7 +36,7 @@
 | 🎯 | [Drift in both directions](living-docs/drift-both.md) `@drift-both` | D3 | D3 | ✓ | [@built](progress/built.md), [@engine](shared/engine.md), [@check](cli/check.md), [@mcp](agents/mcp.md) | @hub, @overseer, @time-machine | 0 |
 | ⏸️ | [The hub loop](living-docs/hub.md) `@hub` | D1 | D3 (now D1) | — | [@decided](decisions/decided.md), [@stages](visibility/stages.md), [@drift-both](living-docs/drift-both.md) | — | 0 |
 | 🎯 | [One place per fact](living-docs/one-place.md) `@one-place` · parts: [8.5 One place per fact](../../tools/SPEC.md#85-one-place-per-fact) | D3 | D3 | ✓ | [@engine](shared/engine.md), [@format](shared/format.md), [@upkeep](living-docs/upkeep.md) | — | 0 |
-| ⬇️ | [The overseer (experimental): docs kept up after every commit](living-docs/overseer.md) `@overseer` | D2 | D4 | · | [@core](portability/core.md), [@upkeep](living-docs/upkeep.md), [@infer](agents/infer.md), [@decision-round](decisions/decision-round.md), [@drift-both](living-docs/drift-both.md) | — | 3 |
+| ⬇️ | [The overseer (experimental): docs kept up after every commit](living-docs/overseer.md) `@overseer` | D2 | D4 | · | [@core](portability/core.md), [@upkeep](living-docs/upkeep.md), [@infer](agents/infer.md), [@decision-round](decisions/decision-round.md), [@drift-both](living-docs/drift-both.md) | — | 0 |
 | 🎯 | [A time machine](living-docs/time-machine.md) `@time-machine` | D2 | D3 (now D2) | · | [@engine](shared/engine.md), [@drift-both](living-docs/drift-both.md), [@stages](visibility/stages.md) | — | 0 |
 | 🎯 | [Upkeep: the routine part, done without asking](living-docs/upkeep.md) `@upkeep` | D3 | D3 | ✓ | [@decided](decisions/decided.md), [@chat-answers](decisions/chat-answers.md), [@decision-round](decisions/decision-round.md), [@infer](agents/infer.md) | @upgrade, @one-place, @overseer | 0 |
 | 🎯 | [Adapters: Anaxi in Codex and OpenCode, as in Claude Code](portability/adapters.md) `@adapters` | D3 | D3 | ▤ 1/1 | [@core](portability/core.md), [@hard-gate](agents/hard-gate.md), [@skill](agents/skill.md), [@mcp](agents/mcp.md), [@shared-hook](enforcement/shared-hook.md), [@decided](decisions/decided.md) | @onboard | 0 |
@@ -62,7 +62,6 @@
 
 ## Nudges
 
-- ❓ **The overseer (experimental): docs kept up after every commit** 3 open: Where does it run: a process on one machine (decided 2026-12-03), and also as a CI job after each push? (D2) · Two tiers of model, a cheap one to sort and a stronger one to write? (D2) · How much per pass? (D2)
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D2 → D4. Questions for D3: D3.contracts, D3.failure
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
