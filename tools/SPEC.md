@@ -93,7 +93,13 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `anaxi.json` only when it has no roots; `--if-unset` prints nothing when they're set.
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
-  `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. The pre-commit hook runs `truth --staged`
+  `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. `--staged` also says, one line each, when
+  staged code belongs to a built item whose file and part files aren't staged (@drift-both): `anaxi: <file> (+n)
+  changes @id (built, checked <day>) without its design: if the design still holds, add "Anaxi: no-design-impact @id"
+  to the commit message; else update <doc>`; a file in more than three built items is one line, `anaxi: <file> is
+  shared code of @a, @b, @c +n: if this changes what one of them does, update that item's design`. JSON: `behind: {
+  items: [{ id, title, doc, checked, files }], shared: [{ file, ids }] }`. It never changes the exit code;
+  `gate.design: "off"` turns it off. The pre-commit hook runs `truth --staged`
   on every commit; `anaxi-init` writes the hook to `tools/hooks/` as a marked block and sets `core.hooksPath`, unless
   `.git/hooks` holds the project's own hooks (which `core.hooksPath` would switch off): then the block goes there.
   Explicit files exit 1 when any is held. No `anaxi.json`: exit 0, silent.

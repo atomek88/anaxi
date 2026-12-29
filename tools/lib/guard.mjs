@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { findRoot, loadConfig, settingsFor, whoDecides } from './config.mjs';
 import { evaluate, gateFor, gate, itemsForFile } from './engine.mjs';
+import { codeMapNote } from './keepup.mjs';
 
 const TOOLS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const AGENTS = ['claude', 'codex', 'opencode'];
@@ -97,7 +98,7 @@ function editRule(cfg, model, held, cwd, session, { path: file, after }) {
 }
 
 /** An edit: the warning for the first file that has one. */
-export function guardEdit({ cwd = process.cwd(), session, files = [] }) {
+export function guardEdit({ cwd = process.cwd(), session, files = [], codeMap = false }) {
   const first = files[0]?.path;
   if (!first) return {};
   const abs = path.resolve(cwd, first);
@@ -107,6 +108,19 @@ export function guardEdit({ cwd = process.cwd(), session, files = [] }) {
   // what the gate holds now: unbuilt items with planned code that aren't ready
   const held = model.items.filter((it) => it.codePaths?.length && it.built !== 'yes' && !gate(model, it).ready);
   for (const f of files) { const w = editRule(cfg, model, held, cwd, session, f); if (w) return { warn: w }; }
+  // agents without an after-edit hook (Codex, OpenCode) hear before the edit what Claude Code hears after it, once per
+  // file per session: which items the file belongs to, and to keep their design in step (@code-map)
+  if (!codeMap || cfg.hooks?.codeMap === false) return {};
+  const seen = path.join(os.tmpdir(), `anaxi-codemap-${String(session || 'none').replace(/[^\w-]/g, '')}.txt`);
+  let done = ''; try { done = fs.readFileSync(seen, 'utf8'); } catch {}
+  for (const f of files) {
+    const a = path.resolve(cwd, f.path);
+    if (/\.(md|markdown)$/i.test(a) || done.split('\n').includes(a)) continue;
+    const note = codeMapNote(model, path.relative(cfg.root, a).split(path.sep).join('/'), cwd, a);
+    if (!note) continue;
+    try { fs.appendFileSync(seen, `${a}\n`); } catch {}
+    return { context: note };
+  }
   return {};
 }
 
@@ -169,7 +183,8 @@ export function brief({ cwd = process.cwd(), agent = 'claude' }) {
   const tail = agent === 'claude'
     ? 'Use the anaxi skill before designing or building a marked item. Commands: anaxi_tour (MCP) or anaxi tour to get to know the project, /anaxi:status, /anaxi:assess <file|@id>, /anaxi:gate @id, /anaxi:watch, /anaxi:init. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.'
     : 'Use the anaxi skill (.agents/skills/anaxi) before designing or building a marked item. Commands: anaxi tour (the project for someone new to it), anaxi status, anaxi gate @id, anaxi context @id. MCP tools: anaxi_context (what to read before building), anaxi_gate, anaxi_status.';
-  return { context: `Anaxi project (design depth, from ${path.relative(cwd, cfg.file) || 'anaxi.json'}):\n${shown.join('\n')}\n${tail}` };
+  const keep = 'Anaxi never edits the docs: when a change alters what a built item does, update its design in the same commit; if the design still holds, put "Anaxi: no-design-impact @id" in the commit message.';
+  return { context: `Anaxi project (design depth, from ${path.relative(cwd, cfg.file) || 'anaxi.json'}):\n${shown.join('\n')}\n${tail}\n${keep}` };
 }
 
 /** A Codex or OpenCode patch (`*** Begin Patch` … `*** End Patch`): each file it adds, updates or deletes, with its text
@@ -291,7 +306,7 @@ export async function runGuard(kind, agent = 'claude') {
     const read = READERS[agent] || READERS.claude;
     let r = {};
     if (kind === 'brief') { rememberHome(); r = brief({ cwd: e.cwd || e.directory || process.cwd(), agent }); }
-    else if (kind === 'edit') r = guardEdit(read('edit', e));
+    else if (kind === 'edit') r = guardEdit({ ...read('edit', e), codeMap: agent !== 'claude' });
     else if (kind === 'bash') r = guardBash(read('bash', e));
     const out = answer(agent, kind, r);
     if (out) console.log(out);

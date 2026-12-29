@@ -4,7 +4,7 @@ depth: D2
 risk: 1·0·1·1
 about: [agents, engine]
 uses: ["@built", "@engine", "@mcp"]
-built: yes (2026-12-16)
+built: yes (2026-12-29)
 code: [../../../tools/lib/engine.mjs, ../../../tools/lib/where.mjs, ../../../tools/lib/coverage.mjs, ../../../tools/anaxi-mcp.mjs, ../../../tools/anaxi-check.mjs, ../../../hooks/after-edit.mjs]
 ---
 # Code → design lookup (`code:` as the map)
@@ -17,8 +17,9 @@ never read, and the design and the code drift apart silently.
 (`code: [../../src/messaging/**, ../../src/shared/queue.ts]`), so a file can belong to several items, which is how
 cross-cutting code is described: an @auth or @logging item lists what it spans. Nothing is written in code or config
 files. From the map: `anaxi_for_file(path)` and `anaxi-check file <path>` list the items a file belongs to, with
-their depth, built state, drift and contract links; and when Claude edits a mapped file, the plugin tells it once per
-file per session which items it touches and to check the change against them. Done when an agent editing a mapped file
+their depth, built state, drift and contract links; and when an agent edits a mapped file, it is told once per
+file per session which items it touches and to check the change against them: Claude Code after the edit (its
+after-edit hook), Codex and OpenCode before it (their edit hook, which is all they have; since 2026-12-29). Done when an agent editing a mapped file
 names the item and reads its contract before changing behaviour. Out of scope: finding the mapping automatically.
 
 The other way round, from a piece of text: `anaxi where "TEXT"` (`anaxi_where`) finds the code files under the roots

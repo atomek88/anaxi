@@ -1070,5 +1070,35 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(drift(), 'move: an edit after the move still is');
   fs.rmSync(mr, { recursive: true }); }
 
+{ // keeping the design up (@drift-both, @code-map): the commit says when a built item's code changes without its design;
+  // Codex and OpenCode hear which items a file belongs to before their first edit of it
+  const ku = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-ku-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: ku, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(ku, f)), { recursive: true }); fs.writeFileSync(path.join(ku, f), t); };
+  g('init', '-q');
+  W('anaxi.json', '{ "docs": ["**/*.md"] }\n');
+  const it = (id, code) => `---\nanaxi: "${id}"\ndepth: D1\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [${code}]\n---\n# ${id}\n**Why.** ${ten}\n**What.** ${ten}\n`;
+  W('a.md', it('@a', 'src/a.ts, src/shared.ts')); for (const x of ['b', 'c', 'd']) W(`${x}.md`, it(`@${x}`, 'src/shared.ts'));
+  W('src/a.ts', '1\n'); W('src/shared.ts', '1\n'); g('add', '-A'); g('commit', '-qm', 'one');
+  const truth = () => JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'truth', '--staged', '--json', '--dir', ku], { encoding: 'utf8' })).behind;
+  W('src/a.ts', '2\n'); g('add', '-A');
+  let b = truth();
+  ok(b.items.length === 1 && b.items[0].id === '@a' && b.items[0].checked === '2026-01-01', `keep up: staged code of a built item without its design is listed (${JSON.stringify(b)})`);
+  ok(/anaxi: src\/a\.ts changes @a \(built, checked 2026-01-01\) without its design: if the design still holds, add "Anaxi: no-design-impact @a" to the commit message; else update a\.md/.test(execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), 'truth', '--staged', '--dir', ku], { encoding: 'utf8' })), 'keep up: one line, with the trailer and the doc to update');
+  W('a.md', `${it('@a', 'src/a.ts, src/shared.ts')}\nChanged.\n`); g('add', '-A');
+  ok(!truth().items.length, 'keep up: staging its design too says nothing');
+  g('commit', '-qm', 'two'); W('src/shared.ts', '2\n'); g('add', '-A');
+  b = truth();
+  ok(!b.items.length && b.shared.length === 1 && b.shared[0].ids.length === 4, `keep up: a file in more than three built items is one shared line (${JSON.stringify(b)})`);
+  W('anaxi.json', '{ "docs": ["**/*.md"], "gate": { "design": "off" } }\n');
+  ok(!truth().shared.length, 'keep up: gate.design: "off" turns it off');
+  W('anaxi.json', '{ "docs": ["**/*.md"] }\n');
+  const edit = (agent, sid) => execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'guard', 'edit', '--agent', agent], { encoding: 'utf8', input: JSON.stringify(agent === 'opencode' ? { cwd: ku, session: sid, tool: 'edit', input: { filePath: 'src/a.ts' } } : { cwd: ku, session_id: sid, tool_name: 'Write', tool_input: { file_path: path.join(ku, 'src/a.ts'), content: '3\n' } }) });
+  const sid = `ku${Date.now()}`;
+  ok(/src\/a\.ts is part of the design of @a/.test(edit('codex', sid)) && edit('codex', sid) === '', 'keep up: Codex hears which items a file belongs to, once a session');
+  ok(/is part of the design of @a/.test(edit('opencode', `${sid}o`)), 'keep up: OpenCode too');
+  ok(edit('claude', `${sid}c`) === '', 'keep up: Claude Code hears it from its after-edit hook instead, not twice');
+  fs.rmSync(ku, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

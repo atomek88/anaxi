@@ -7,8 +7,15 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
 ## Unreleased
 
+### For your project
+- do: nothing; the new commit warning runs in the pre-commit hook you have. When it names an item whose design still holds, add `Anaxi: no-design-impact @id` to the commit message
+- optional: `"gate": { "design": "off" }` turns the commit warning off
+
 ### Changes
 
+- 2026-12-29 · hook · the pre-commit hook says, one line per item, when staged code belongs to a built item whose design isn't staged, with the trailer to add if the design still holds (`Anaxi: no-design-impact @id`) or the doc to update; shared code (in more than three built items) is one line per file; on by default, never blocks (`gate.design: "off"`) · a commit that changed what a built item does, with no doc edit, passed silently
+- 2026-12-29 · agents · Codex and OpenCode hear, before their first edit of a code file in a session, which items it belongs to and to keep their design in step, as Claude Code does after its edit · only Claude Code got the reminder
+- 2026-12-29 · docs · what Anaxi does by itself and what it leaves to the agent, said plainly in QUICKSTART, README, the AGENTS.md section and the session brief · users expected Anaxi to update the docs itself
 - 2026-12-28 · tools · other docs leave out a copy of Anaxi (init's `tools/anaxi/`, or any folder holding `tools/anaxi-check.mjs`) · in a project set up by `anaxi init`, Anaxi's own manuals filled the tour's list and pushed out the project's docs
 
 ## 0.18 · 2026-12-27

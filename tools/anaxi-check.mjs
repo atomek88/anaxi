@@ -47,6 +47,7 @@ import { doctor } from './lib/doctor.mjs';
 import { upgrade, upgradeText, upgradeDone } from './lib/upgrade.mjs';
 import { findOther, otherOutline, NOTE as OTHER_NOTE } from './lib/others.mjs';
 import { cost, costText } from './lib/cost.mjs';
+import { designBehind, behindText } from './lib/keepup.mjs';
 import { suggestRoots } from './lib/roots.mjs';
 import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
@@ -632,7 +633,7 @@ switch (cmd) {
 
   case 'truth': { // do the docs still describe the code? N25, N33, N38 (@shared-hook); warns unless gate.truth is block
     const TRUTH = ['N25', 'N33', 'N38'];
-    let list = model.nudges.filter((n) => TRUTH.includes(n.code));
+    let list = model.nudges.filter((n) => TRUTH.includes(n.code)), behind = { items: [], shared: [] };
     if (flag('staged')) {
       const git = (args) => execFileSync('git', args, { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
       let staged = [];
@@ -644,10 +645,14 @@ switch (cmd) {
         const files = n.files.filter((f) => set.has(f));
         return files.length ? [{ ...n, files, message: `${files.length} staged file${files.length > 1 ? 's' : ''} belong${files.length > 1 ? '' : 's'} to no item: ${files.slice(0, 3).join(', ')}${files.length > 3 ? ' …' : ''}; add them to the code: of the item they implement, or to code.ignore` }] : [];
       });
+      behind = designBehind(model, staged); // @drift-both: a built item's code changes, its design doesn't (only warns)
     }
     const block = cfg.gate?.truth === 'block';
-    if (flag('json')) json({ format: 'anaxi/1', mode: block ? 'block' : 'warn', nudges: list });
-    else for (const n of list) console.log(`${n.code} ${n.item ? `${model.items.find((it) => it.key === n.item)?.id || n.title} ` : ''}${n.message}`);
+    if (flag('json')) json({ format: 'anaxi/1', mode: block ? 'block' : 'warn', nudges: list, behind });
+    else {
+      for (const n of list) console.log(`${n.code} ${n.item ? `${model.items.find((it) => it.key === n.item)?.id || n.title} ` : ''}${n.message}`);
+      for (const l of behindText(behind)) console.log(l);
+    }
     if (list.length && !flag('json')) console.log(dim(block ? '\nThe docs no longer describe the code (gate.truth: block); bypass: git commit --no-verify' : '\nThe docs no longer describe the code: fix them in this commit, or soon ("gate": { "truth": "block" } makes this stop a commit)'));
     process.exitCode = block && list.length ? 1 : 0;
     break;

@@ -64,7 +64,6 @@
 
 - ✂️ **Drift in both directions** at D3, but focus: next caps it at D2 for now: over-documented
 - ⬇️ **The overseer (experimental): docs kept up after every commit** D1 → D4. Questions for D2: D2.shape, D2.decisions
-- ⚠️ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** building from plan "any-agent", but its design changed after the code (design 2026-12-27, code 2026-12-27): check the code still matches, then verify the slice again, or write what differs under "## As built"
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **The core: Anaxi without Claude Code** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent

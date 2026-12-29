@@ -13,7 +13,9 @@ supersedes: ["@reverify"]
 
 **Built already (0.11, 2026-11-09).** The per-part fix: N23 counts only a part's own section of a shared file (and a
 section item's own section), through `git log -L`, so an edit elsewhere in SPEC.md no longer flags every item with a
-part there. The rest of this item stays opt-in and unbuilt.
+part there. **And (0.19, 2026-12-29), on by default:** the pre-commit warning when a built item's code is staged
+without its design (`truth --staged`, `lib/keepup.mjs`). The rest of this item (N26, the counting, `drift`, `verify`)
+stays opt-in and unbuilt.
 
 **Optional.** Decided 2026-11-09: two-way drift is an opt-in job, not core. A project turns it on with `"drift": true`
 in `anaxi.json`, or runs `anaxi-check drift --fail` as a job in its own CI, if it has one. Off, Anaxi behaves as in
@@ -91,10 +93,9 @@ the built icon whenever the code side has commits, and `↯` when `over` is true
   `anaxi_verify` (MCP, a write) takes `{ id, bundle: true }` for the same read. `> recheck.md` makes it a prompt file
   for tools without MCP.
 
-The skill and `anaxi_verify` always pass `--by agent`. *Pre-commit* (only when `drift` is on). On every commit: staged non-markdown files →
-items through the code map → built items whose file and part files aren't staged → one line each on stderr:
-`anaxi: rules.ts changes @recurring (built yes, checked 2026-10-31) without its design; if the design still holds,
-add "Anaxi: no-design-impact" to the message, else update features/recurring-tasks.md`. This never fails the commit.
+The skill and `anaxi_verify` always pass `--by agent`. *Pre-commit* (on by default, built; `gate.design: "off"` turns it off; its lines and JSON: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs), `truth`). Staged code → items through the code map → built items whose
+file and part files aren't staged: one line each, one per file for shared code (in more than three built items). The
+trailer it suggests is the one the counting leaves out. It never fails the commit.
 `anaxi_status` rows carry `drift`.
 
 ## Open questions
@@ -118,3 +119,7 @@ add "Anaxi: no-design-impact" to the message, else update features/recurring-tas
   and the bundle stayed as @reverify until now. Said: "finish - mark @reverify as replaced by @drift-both, and move its
   one real idea (a bounded bundle of what changed, for whoever checks) into @drift-both's verify; point @hub and
   @overseer at @drift-both instead."
+- 2026-12-29 (in chat, Tomasz Michalik): the pre-commit warning (a built item's code staged without its design) is on
+  by default, warn only; the counting and N26 stay opt-in, as decided 2026-11-09. It runs inside `truth --staged`, so
+  every installed hook has it without reinstalling. Said: "yes to 1. Warn at commit when a built item's code changes
+  without its doc" and "on by default".

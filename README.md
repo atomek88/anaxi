@@ -105,6 +105,9 @@ docs (slices, test-first tasks, gate breakpoints) that agents tick as the code l
 
 ## What it deliberately does not do
 
+- **It doesn't write your docs.** It says what's out of step (at commit, at an agent's first edit of a file, in
+  status) and the agent or the person updates the design. It never edits a doc that isn't part of the design.
+  [QUICKSTART](QUICKSTART.md#4-use-it-in-your-sprint) lists what it does by itself.
 - **No code in the method's scope.** D4 can hold code *examples* in the docs. The docs never live in the code,
   and Anaxi never tracks shipped status. That belongs to your tracker and your repo.
 - **No required structure.** No tree, ID ledger, word counts, document kinds or mandatory headings. `@ids`

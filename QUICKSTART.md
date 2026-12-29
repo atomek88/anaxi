@@ -198,6 +198,17 @@ docs:
     - run: node tools/anaxi/tools/anaxi-check.mjs truth   # exits 1 only with "gate": { "truth": "block" }
 ```
 
+**What Anaxi does by itself, and what it leaves to your agent.** Anaxi reads the docs and the code and says what's
+out of step; it never edits a design doc, and never touches docs that aren't part of the design.
+- *By itself:* regenerates `INDEX.md`; records answers given in the chat (`upkeep --write`); warns at commit when
+  staged code belongs to a built item whose design isn't staged, when a planned `code:` path is missing, and when code
+  belongs to no item; tells the agent, the first time it edits a code file in a session, which items it belongs to.
+- *Left to the agent (and the skill says how):* updating an item's design when the code changes what it does, in the
+  same change, or saying the design still holds (`Anaxi: no-design-impact @id` in the commit message); writing
+  missing levels; proposing decisions for the person.
+- *Left to the person:* decisions about why and what. Nothing rewrites the docs on its own yet (the overseer, @overseer,
+  is planned).
+
 **New to a project?** `anaxi tour` (or **Start here** in the reader) walks through it in reading order: what it is,
 how to read the marks, the parts with a line each (what others use first), how they work together, where the code is,
 how to run it, and what not to rely on yet. `--area ui` narrows it to the part you're joining. All of it comes from
