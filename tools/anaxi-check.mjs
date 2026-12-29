@@ -54,6 +54,7 @@ import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
 import { upkeep, upkeepLine } from './lib/upkeep.mjs';
 import { coverage } from './lib/coverage.mjs';
+import { statusLine as overseerLine, briefLine as overseerBrief, overseerChecks, suggestion as overseerSuggestion } from './lib/oversee-setup.mjs';
 import { tour, tourText, orientation } from './lib/tour.mjs';
 import { where, whereText } from './lib/where.mjs';
 import { why, whyText } from './lib/why.mjs';
@@ -191,6 +192,7 @@ switch (cmd) {
     for (const n of model.nudges.filter((x) => x.code === 'N43')) console.log(`⤴ ${n.message} (N43)`); // @upgrade
     console.log(stageLine(model));
     if (planLine(model)) console.log(planLine(model));
+    { const o = overseerLine(cfg); if (o) console.log(o); } // @overseer, when it's on
     if (flag('upkeep')) { // the session-start hook, near the top so it isn't cut (@decision-round, @upkeep): what's ready to settle, and the routine work
       const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
       if (ready) console.log(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);
@@ -377,7 +379,7 @@ switch (cmd) {
     break;
   }
   case 'doctor': { // @doctor: is Anaxi set up right here? Read-only; exit 1 when something is broken
-    const checks = doctor(cfg, model);
+    const checks = [...doctor(cfg, model), ...overseerChecks(cfg), ...[overseerSuggestion(model)].filter(Boolean)];
     if (flag('json')) json({ format: 'anaxi/1', checks });
     else {
       const mark = { ok: green('✓'), warn: yellow('!'), fail: red('✗') };
@@ -813,6 +815,7 @@ switch (cmd) {
     const u = upkeep(model), ready = u.person.find((x) => x.code === 'round');
     if (ready) out.push(`⚑ round: ${ready.text.replace(/: anaxi-check round$/, '')} (anaxi-check round)`);
     const l = upkeepLine(u); if (l) out.push(l);
+    { const o = overseerBrief(cfg); if (o) out.push(o); } // @overseer: one line, only when there's something to act on
     out.push('', ...orientation(t), 'New here? anaxi tour: the whole project in reading order, a line per part. anaxi status: every item.');
     const open = model.items.filter((it) => it.lifecycle === 'current' && it.stage !== 'built');
     const B = usesBuilt(model.all);

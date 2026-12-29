@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**3 designing · 1 ready · 1 building · 42 built · 1 drifting · 3 parked · runway 1 · ◆ 4 complex**
+**3 designing · 1 ready · 1 building · 43 built · 3 parked · runway 1 · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -62,7 +62,6 @@
 
 ## Nudges
 
-- ⚠️ **The checker (anaxi-check)** built, but its design changed after the code (design 2026-12-29, not committed, code 2026-12-29): check the code still matches, then write the day you checked (built: yes (2026-12-29))
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** slice 2 of plan "any-agent" is done, but its gate "🛑 gate verify: in a real Codex session on the example, a held edit runs and the agent reads the warning" isn't ticked: run it, and tick it when it passes
 - ▤ **Adapters: Anaxi in Codex and OpenCode, as in Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ▤ **The core: Anaxi without Claude Code** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent

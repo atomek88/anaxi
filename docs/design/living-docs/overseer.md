@@ -6,13 +6,13 @@ about: [living-docs, agents, experimental]
 uses: ["@core", "@upkeep", "@infer", "@decision-round", "@drift-both"]
 focus: now
 built: no
-code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/hooks/post-commit]
+code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../../../tools/lib/ledger.mjs, ../../../tools/lib/pass.mjs, ../../../tools/lib/review.mjs, ../../../tools/lib/oversee-setup.mjs, ../../../tools/hooks/post-commit]
 ---
 # The overseer (experimental): docs kept up after every commit
 
-**Built so far:** steps 1–3 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]`, one pass
-(`--once`), and `review`, `merge`, `drop`, tested with shell scripts as the model. Setup, the hook, the watcher, doctor
-and the surfaces are not built, and no real model has run it yet.
+**Built so far:** steps 1–4 of the implementation plan (2026-12-29): `--dry [--replay N]`, one pass (`--once`),
+`review`, `merge`, `drop`, `--setup`, the post-commit hook, the watcher and its login service, `--pr` for CI, and doctor,
+status and brief lines; tested with shell scripts as the model. No real model has run it yet.
 
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
@@ -216,6 +216,13 @@ and a failed pass; the hook exits at once when not enabled.
   left to change (the check was already written that day) is recorded as merged, with no commit. `--said "…"` puts the
   person's words in the merge commit, before its trailer. Found on the way: `verify` twice on one day rewrites the same
   text, so the second can't move @drift-both's baseline; the overseer's ledger covers it, a person's `verify` doesn't.
+- 2026-12-29 · Step 4 (`tools/lib/oversee-setup.mjs`, `tools/hooks/post-commit`). `--setup` installs the post-commit
+  block itself; `anaxi init` only names the overseer, so a project that never turns it on has no hook to run. Setup
+  takes flags only and asks nothing, even on a terminal: an agent runs it for the person as often as they do. It
+  rewrites `anaxi.json` as formatted JSON. Login status is known only for `codex` (`codex login status`); for the
+  others doctor says nothing until a pass fails. Found by the tests: git exports `GIT_INDEX_FILE` and the like to
+  hooks, so a pass started from the hook broke its worktree; both the kick and the pass now drop them. The watcher polls
+  the followed branch every 30 seconds.
 
 ## Open questions
 

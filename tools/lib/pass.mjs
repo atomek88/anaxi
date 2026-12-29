@@ -19,7 +19,8 @@ const TOOLS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT = 10 * 60 * 1000, STALE = 30 * 60 * 1000;
 const count = (s) => String(s || '').split(/\s+/).filter(Boolean).length;
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
-const ENV = { ...process.env, ANAXI_OVERSEER: '1', NO_COLOR: '1' };
+// git exports GIT_DIR, GIT_INDEX_FILE and the like to hooks: a pass the post-commit hook started must not inherit them
+const ENV = { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|INDEX_FILE|WORK_TREE|PREFIX|OBJECT_DIRECTORY|COMMON_DIR)$/.test(k))), ANAXI_OVERSEER: '1', NO_COLOR: '1' };
 const sh = (cwd, args, input) => execFileSync('git', ['-c', 'user.name=anaxi overseer', '-c', 'user.email=overseer@anaxi', ...args], { cwd, encoding: 'utf8', input, env: ENV, stdio: [input == null ? 'ignore' : 'pipe', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
 const check = (root, args) => spawnSync('node', [path.join(TOOLS, 'anaxi-check.mjs'), ...args, '--dir', root], { encoding: 'utf8', env: ENV });
 

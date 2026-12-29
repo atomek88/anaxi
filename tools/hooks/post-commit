@@ -1,0 +1,20 @@
+#!/bin/sh
+# Anaxi post-commit hook (@overseer, experimental): after a commit on the followed branch, start one overseer pass in
+# the background, which waits for the debounce (10 minutes with no new commit) and then keeps the design up with the
+# code. Never runs a model in the commit and prints nothing. Does nothing unless the project's anaxi.json turns the
+# overseer on, and nothing for the overseer's own commits.
+# Install: anaxi overseer --setup writes this as a marked block into the post-commit hook.
+[ -n "$ANAXI_OVERSEER" ] && exit 0
+root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" = "anaxi/upkeep" ] && exit 0
+cfgs="$(git -C "$root" ls-files -- anaxi.json '*/anaxi.json' 2>/dev/null | head -5)"
+[ -n "$cfgs" ] || exit 0
+on=0; for f in $cfgs; do grep -qs '"overseer"' "$root/$f" && on=1; done
+[ "$on" = 1 ] || exit 0
+home="${ANAXI_HOME:-}"
+[ -z "$home" ] && [ -d "$root/tools/anaxi" ] && home="$root/tools/anaxi"
+[ -z "$home" ] && [ -f "$HOME/.anaxi/home" ] && home="$(cat "$HOME/.anaxi/home")"
+[ -z "$home" ] && command -v anaxi >/dev/null 2>&1 && home="$(anaxi --home)"
+[ -n "$home" ] && [ -f "$home/tools/anaxi-overseer.mjs" ] || exit 0
+for f in $cfgs; do grep -qs '"overseer"' "$root/$f" && (node "$home/tools/anaxi-overseer.mjs" --kick --dir "$(dirname "$root/$f")" >/dev/null 2>&1 &); done
+exit 0

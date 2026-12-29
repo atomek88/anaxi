@@ -12,7 +12,7 @@ import { skeleton, criteria, order, parsePlan } from './lib/plan.mjs';
 import { transition } from './lib/lifecycle.mjs';
 import { VERSION, satisfies } from './lib/version.mjs';
 import { blocks, visible, words, context, outline, walkSteps } from './lib/read.mjs';
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn, spawnSync, execFileSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let fails = 0;
@@ -1224,6 +1224,41 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   const pt = parseTriage('- @a holds\n`@b` behavior\nnoise\nshared @c @d\n');
   ok(pt.verdicts.get('@a') === 'holds' && pt.verdicts.get('@b') === 'behaviour' && pt.shared.join() === '@c,@d', 'overseer: triage answers parse, loosely');
   fs.rmSync(op, { recursive: true }); fs.rmSync(bin, { recursive: true }); }
+
+{ // turning the overseer on (@overseer): setup, the post-commit hook, kick and the debounce, doctor, the status and brief lines
+  const os2 = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-os-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: os2, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(os2, f)), { recursive: true }); fs.writeFileSync(path.join(os2, f), t); };
+  const O = (...a) => { const r = spawnSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), ...a, '--dir', os2], { encoding: 'utf8' }); return { code: r.status, out: `${r.stdout}${r.stderr}` }; };
+  const C = (...a) => { const r = spawnSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', os2], { encoding: 'utf8' }); return `${r.stdout}${r.stderr}`; };
+  g('init', '-q', '-b', 'main'); W('anaxi.json', '{ "docs": ["**/*.md"] }\n');
+  W('r.md', `---\nanaxi: "@r"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [src/]\n---\n# R\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** It works.\n`); W('src/a.ts', '0\n');
+  g('add', '-A'); g('commit', '-qm', 'built');
+  const { kick, overseerChecks, statusLine, briefLine, hookInstalled } = await import('./lib/oversee-setup.mjs');
+  const cfgOf = () => loadConfig(os2);
+  ok(kick(cfgOf()).why === 'not enabled' && !overseerChecks(cfgOf()).length && !statusLine(cfgOf()) && !briefLine(cfgOf()), 'overseer: off by default; nothing starts, nothing is said');
+  const hookOff = spawnSync('sh', [path.join(HERE, 'hooks', 'post-commit')], { cwd: os2, encoding: 'utf8' });
+  ok(hookOff.status === 0 && !hookOff.stdout && !hookOff.stderr, 'post-commit hook: exits at once, silently, when the overseer is off');
+  let r = O('--setup', '--agent', 'sh -c "cat >/dev/null"', '--ci', 'github');
+  const j = JSON.parse(fs.readFileSync(path.join(os2, 'anaxi.json'), 'utf8'));
+  ok(r.code === 0 && j.overseer.enabled === true && j.overseer.agent === 'sh -c "cat >/dev/null"' && j.docs.length === 1 && hookInstalled(cfgOf()) && fs.existsSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml')) && /What it would have done here/.test(r.out), `overseer --setup: settings, the hook, the CI workflow, then the replay (${r.out.slice(0, 400)})`);
+  const hk = fs.readFileSync(path.join(os2, '.git', 'hooks', 'post-commit'), 'utf8');
+  O('--setup', '--agent', 'sh -c "cat >/dev/null"'); ok(fs.readFileSync(path.join(os2, '.git', 'hooks', 'post-commit'), 'utf8') === hk && (hk.match(/>>> anaxi overseer/g) || []).length === 1, 'overseer --setup: run twice, the hook block is written once');
+  ok(/ANTHROPIC_API_KEY/.test(fs.readFileSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml'), 'utf8')) && !/sk-/.test(fs.readFileSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml'), 'utf8')), 'overseer --setup --ci github: names the secret, never a key');
+  g('checkout', '-qb', 'feature');
+  ok(/it follows main/.test(kick(cfgOf()).why || ''), 'overseer: a commit on another branch starts nothing');
+  g('checkout', '-q', 'main');
+  W('anaxi.json', JSON.stringify({ docs: ['**/*.md'], overseer: { enabled: true, agent: 'no-such-model-cli -p', debounce: '1s' } }) + '\n'); g('add', '-A'); g('commit', '-qm', 'setup');
+  let ch = overseerChecks(cfgOf());
+  ok(ch.some((c) => c.level === 'fail' && /no-such-model-cli.*isn't on PATH/.test(c.text)), `doctor: a model command that isn't installed (${JSON.stringify(ch)})`);
+  for (let i = 1; i <= 5; i++) { W('src/a.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  const k = kick(cfgOf()); // the hook already started one on these commits: then this one only stamps
+  let lg = ''; for (let i = 0; i < 60 && !/"ok":false/.test(lg); i++) { spawnSync('sleep', ['0.25']); try { lg = fs.readFileSync(path.join(os2, '.git', 'anaxi-overseer.log'), 'utf8'); } catch {} }
+  ok((k.started || /a pass is waiting/.test(k.why)) && /"ok":false,"error":"triage: /.test(lg) && !/index file open failed/.test(lg), `overseer: a commit (the hook) starts a pass in the background after the debounce, and its failure is logged (${JSON.stringify(k)} ${lg.slice(-300)})`);
+  ch = overseerChecks(cfgOf());
+  ok(ch.some((c) => c.level === 'fail' && /the last pass failed/.test(c.text)) && /the last pass failed/.test(briefLine(cfgOf()) || '') && /overseer: 0 waiting · \d+ of 20 runs today · last pass \d\d:\d\d failed/.test(statusLine(cfgOf()) || ''), `doctor, the brief and status say a failed pass once (${JSON.stringify(ch)} | ${briefLine(cfgOf())} | ${statusLine(cfgOf())})`);
+  { const st = C('status'), dc = C('doctor'); ok(/overseer: 0 waiting .* failed/.test(st) && /overseer +the last pass failed/.test(dc), `status and doctor show it (${st.slice(0, 300)} | ${dc.split('\n').filter((l) => /overseer/.test(l)).join(' / ')})`); }
+  fs.rmSync(os2, { recursive: true }); }
 
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

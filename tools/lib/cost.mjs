@@ -58,12 +58,30 @@ function summary(cs) {
   };
 }
 
-/** { format, last, all: summary, newer, older, changes } or null outside git. */
+/** What the overseer cost (@overseer), from its log: { weeks: [{ week, triage, agent, words }], escalation, verdicts }
+ *  or null with no log. */
+function overseerCost(cfg) {
+  let file; try { file = path.join(path.resolve(cfg.root, execFileSync('git', ['rev-parse', '--git-common-dir'], { cwd: cfg.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()), 'anaxi-overseer.log'); } catch { return null; }
+  if (!fs.existsSync(file)) return null;
+  const runs = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+  const weeks = new Map(), verdicts = {};
+  for (const r of runs) {
+    if (r.tier && r.wordsIn != null) {
+      const d = new Date(r.at); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const w = d.toISOString().slice(0, 10);
+      const e = weeks.get(w) || { week: w, triage: 0, agent: 0, words: 0 }; e[r.tier]++; e.words += (r.wordsIn || 0) + (r.wordsOut || 0); weeks.set(w, e);
+    }
+    if (r.tier === 'agent' && r.verdict) verdicts[r.verdict] = (verdicts[r.verdict] || 0) + 1;
+  }
+  const t = runs.filter((r) => r.tier === 'triage' && r.verdict && r.id !== '*');
+  return { weeks: [...weeks.values()].sort((a, b) => b.week.localeCompare(a.week)).slice(0, 8), escalation: t.length ? Math.round((100 * t.filter((r) => r.verdict !== 'holds').length) / t.length) : null, verdicts };
+}
+
+/** { format, last, all: summary, newer, older, changes, overseer } or null outside git. */
 export function cost(model, { last = 50 } = {}) {
   const cs = changes(model, last);
   if (!cs) return null;
   const half = Math.floor(cs.length / 2);
-  return { format: 'anaxi/1', last, all: summary(cs), newer: half >= 5 ? summary(cs.slice(0, half)) : null, older: half >= 5 ? summary(cs.slice(half)) : null,
+  return { format: 'anaxi/1', last, all: summary(cs), newer: half >= 5 ? summary(cs.slice(0, half)) : null, older: half >= 5 ? summary(cs.slice(half)) : null, overseer: overseerCost(model.cfg),
     changes: cs.map((c) => ({ hash: c.hash, day: c.day, subject: c.subject, files: c.files, lines: c.lines })) };
 }
 
@@ -85,6 +103,11 @@ export function costText(c) {
   if (c.newer && c.older) {
     const n = c.newer, o = c.older;
     out.push(`  lately: the newer ${n.changes} against the older ${o.changes}: ${n.files.all} files a change against ${o.files.all}, ${n.files.design} design files against ${o.files.design}${n.designPer100Code != null && o.designPer100Code != null ? `, design ${n.designPer100Code} lines per 100 of code against ${o.designPer100Code}` : ''}`);
+  }
+  if (c.overseer?.weeks.length) {
+    const o = c.overseer;
+    out.push('', 'The overseer (from its log):', ...o.weeks.map((w) => `  week of ${w.week}: ${w.triage} triage + ${w.agent} agent run${w.agent === 1 ? '' : 's'}, ${w.words.toLocaleString('en')} words`));
+    out.push(`  ${o.escalation != null ? `${o.escalation}% of triaged jobs went on to the agent; ` : ''}agent results: ${Object.entries(o.verdicts).map(([k, v]) => `${v} ${k}`).join(', ') || 'none yet'}`);
   }
   out.push('', 'Design: items, their parts, plans and anaxi.json (the generated index isn\'t counted). Other docs: markdown outside the design, which Anaxi doesn\'t keep up to date. --last N for more or fewer changes.');
   return out.join('\n');

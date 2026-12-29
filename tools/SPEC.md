@@ -137,6 +137,19 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   a conflict is aborted and the job marked `stale` (the next pass redoes it); the trailer becomes `merged`.
   `drop @id… [--why "…"]` rebuilds `anaxi/upkeep` without them and records `dropped` (not redone until new code).
   After `--once`, holds are merged when the main tree is on `follow` with nothing staged (never with `CI` set).
+- `anaxi overseer --setup [--agent CMD] [--triage CMD] [--follow BRANCH] [--ci github] [--no-hook] [--test] [--json]`:
+  finds `claude`, `codex`, `opencode` on PATH, picks the first that isn't logged out when `--agent` isn't given (its
+  non-interactive flags filled in), writes `overseer` in `anaxi.json` with `enabled: true`, writes the marked
+  `# >>> anaxi overseer` block into the post-commit hook (where `core.hooksPath` points, else `.git/hooks`),
+  `--ci github` writes `.github/workflows/anaxi-overseer.yml` (never a key), `--test` sends each command one tiny
+  prompt, then prints `--dry --replay 20`. `--kick` (what the hook runs): with the overseer on and the branch `follow`,
+  writes `.git/anaxi-overseer/stamp` and, unless a live pass holds the lock, starts `--once --wait` detached; silent.
+  `--once --wait` holds the lock until no stamp is newer than `debounce`. No flag: the watcher (polls `follow` every 30
+  s, then the debounce, then a pass); `--install` / `--uninstall` a login service (launchd on macOS, systemd --user on
+  Linux). `--once --pr`: after the pass, push `anaxi/upkeep` and `refs/anaxi/overseer`, then `gh pr create` or `gh pr
+  edit` with `review` as the body; holds aren't landed. With the overseer on, `status` prints `overseer: N waiting · R of
+  M runs today · last pass HH:MM ok|failed`, the brief one line only for a failed pass or changes waiting, and `doctor`
+  its checks (@overseer).
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. `--staged` also says, one line each, when

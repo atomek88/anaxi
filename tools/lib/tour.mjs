@@ -11,6 +11,7 @@ import { openDecisions } from './decisions.mjs';
 import { CODE } from './roots.mjs';
 import { otherSummary } from './others.mjs';
 import { cost, costLine } from './cost.mjs';
+import { statusLine as overseerLine } from './oversee-setup.mjs';
 
 const STATE = { built: 'built', drifting: 'drifting', building: 'building', ready: 'ready', parked: 'parked', idea: 'designing', designing: 'designing' };
 const plain = (t) => t.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
@@ -151,7 +152,7 @@ export function tour(model, { area = null, read, withCost = false } = {}) {
   if (!develop) missing.push('develop');
   if (code.uncovered.length) missing.push('coverage');
   return {
-    format: 'anaxi/1', area, project, walks, code, develop, caution, missing, others, cost: upkeepCost,
+    format: 'anaxi/1', area, project, walks, code, develop, caution, missing, others, cost: upkeepCost, overseer: withCost ? overseerLine(model.cfg) : null,
     groups: order.map((g) => ({ topic: g.topic, shared: g.shared, items: g.items.map(({ it, ...x }) => x) })),
   };
 }
@@ -198,7 +199,7 @@ export function tourText(t) {
     const d = by('decision');
     if (d.length) out.push(`- ${d.length} decision${d.length > 1 ? 's wait' : ' waits'} on a person: ${[...new Set(d.map((c) => c.id))].join(', ')} (anaxi decisions)`);
   } else out.push('- Nothing: every item is built and matches its design.');
-  if (t.cost) out.push('', '## Keeping it up', `- ${t.cost.replace(/^per change/, 'Per change')}`);
+  if (t.cost) out.push('', '## Keeping it up', `- ${t.cost.replace(/^per change/, 'Per change')}`, `- ${t.overseer || 'After each commit, the overseer (experimental) can keep the design up with code the coding agent left behind: anaxi overseer --dry --replay 50 shows what it would do, with no model'}`);
   if (t.others?.length) {
     out.push('', '## Other docs', 'Also in the repo, and not part of the design: Anaxi reads them to point you there, and doesn\'t keep them up to date.');
     for (const d of t.others.slice(0, 15)) out.push(`- ${d.file}: ${d.title}${d.first && d.first !== d.title ? `. ${cut(d.first, 110)}` : ''}`);
