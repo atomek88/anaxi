@@ -13,6 +13,9 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
 ### Changes
 
+- 2026-12-29 · tools · `anaxi overseer --dry [--replay N]` (@overseer, experimental, step 1 of 5): with no model and writing nothing, the jobs a pass would cut now, their sizes in words, and every built item it skips with the reason; `--replay` totals what it would have done over the last N commits · see the value and the cost before turning it on
+- 2026-12-29 · tools · `verify @id --bundle` gives the item in full and each item it uses as one line per section (`--uses full` for everything); `drift --json` has `code.byCommit` and `design.shas` · on Anaxi's own repo bundles reached 35,000 words, past the 3,000 budget
+- 2026-12-29 · design · @overseer to D4: runs from a post-commit hook, a watcher or CI; follows only code that left its design behind; a ledger ref; dry run, review, setup, doctor · decided in chat
 - 2026-12-29 · tools · two-way drift (@drift-both): `anaxi drift [@id] [--fail]` gives, per built item, what moved in its code and design since it was checked (the commit that last changed its `built:` line), leaving out commits with `Anaxi: no-design-impact`; `anaxi verify @id [--by agent]` writes the day; `verify @id --bundle` (and `anaxi_verify`) is one bounded read of both diffs and the contracts; with `"drift": true`, N26 and `Δ12c↯` in status · a built item could take 40 commits of code and still show ✓
 - 2026-12-29 · design · @overseer at D2: one pass per commit in its own worktree, the mechanical part first, then one bounded job per drifted item (never one diff per commit), capped and ordered, a cheap model to sort and a stronger one to write, its changes on a branch; three choices wait on the person · it was a sketch
 - 2026-12-29 · format · `built: yes (2026-12-29, agent)` says an agent checked it; `contract:` names the paths of `code:` where any change matters

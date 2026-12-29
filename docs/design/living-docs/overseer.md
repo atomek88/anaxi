@@ -10,6 +10,9 @@ code: [../../../tools/anaxi-overseer.mjs, ../../../tools/lib/overseer.mjs, ../..
 ---
 # The overseer (experimental): docs kept up after every commit
 
+**Built so far:** step 1 of the implementation plan (2026-12-29): `anaxi overseer --dry [--replay N]`. The pass, review,
+setup and the rest are not built.
+
 **Why.** Upkeep (@upkeep) runs only when an agent session starts or stops, and only in Claude Code. A coding agent
 that finishes a slice, ticks a plan or adds a folder leaves the docs behind until someone opens a session and the
 agent gets round to it. The design should follow the code on its own, whichever agent wrote the code, while every
@@ -86,7 +89,7 @@ answer only from a person's own quoted words, and why its changes wait on a bran
 
 *Commands* (`anaxi overseer …`, all with `--json`):
 - `--dry [--replay N]`: no model, writes nothing. The jobs a pass would cut now, each with why, its tier sizes in words
-  (exact: bundles are built the same way every time) and what was skipped and why; then totals against the caps.
+  (exact: bundles are built the same way every time; a bundle is cut at `words` except the item's own text, which is never cut) and what was skipped and why; then totals against the caps.
   `--replay N` walks the last N commits on `follow`, grouping them into passes by the debounce, and totals passes,
   jobs, runs and words, using the items as they are now and the log's escalation rate (33% with no log); it says both.
 - `--once`: one pass (below). `--pr` (CI): then push `anaxi/upkeep` and the ledger, and open or update a pull request
@@ -192,6 +195,14 @@ without the design and over the threshold is one; a trailer leaves it out; a sha
 counts match; the stub agent's job lands on `anaxi/upkeep` and in the ledger; an edit to a second file is rejected;
 `drop` stops a redo; `merge` lands it and the drift is gone; a holds commits straight; doctor reports a missing command
 and a failed pass; the hook exits at once when not enabled.
+
+## As built
+
+- 2026-12-29 · Step 1. Shared files are one shared job a pass, not one per file: on this repo the per-file form held
+  16 shared jobs behind the cap. `drift` gained `code.byCommit` and `design.shas`, for telling followed-through commits
+  apart. The replay uses the items as they are now and an escalation rate, and says so. On this repo, over the last 50
+  commits: 22 triage runs and about 5 agent runs (≈49k tokens) in four weeks; 99 item-changes needed no model because
+  the design changed in the same commit.
 
 ## Open questions
 

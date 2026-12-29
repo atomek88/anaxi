@@ -48,7 +48,7 @@ import { upgrade, upgradeText, upgradeDone } from './lib/upgrade.mjs';
 import { findOther, otherOutline, NOTE as OTHER_NOTE } from './lib/others.mjs';
 import { cost, costText } from './lib/cost.mjs';
 import { designBehind, behindText } from './lib/keepup.mjs';
-import { drift as driftOf, driftText, bundle as verifyBundle } from './lib/git.mjs';
+import { drift as driftOf, driftText, bundle as verifyBundle, bundleContracts } from './lib/git.mjs';
 import { suggestRoots } from './lib/roots.mjs';
 import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
@@ -648,9 +648,8 @@ switch (cmd) {
     if (it.built !== 'yes') die(`${name(it)} isn't built (built: ${it.built || 'not set'}): nothing to verify`, 2);
     const d = it.changes || driftOf(model, it);
     if (flag('bundle')) {
-      const c = context(model, it, { uses: 'full' }), words = opt('words') ? +opt('words') : 3000;
-      const text = [c.item, ...(c.uses || [])].map((x) => `### ${x.id} — ${x.title} (${x.at})\n\n${x.markdown}`).join('\n\n');
-      console.log(verifyBundle(model, it, d, text, { words }));
+      const words = opt('words') ? +opt('words') : 3000;
+      console.log(verifyBundle(model, it, d, bundleContracts(model, it, { uses: opt('uses') === 'full' ? 'full' : 'outline' }), { words }));
       break;
     }
     const file = path.join(cfg.root, it.file), src = fs.readFileSync(file, 'utf8').split('\n');

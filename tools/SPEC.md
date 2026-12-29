@@ -101,11 +101,23 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `"drift": true`, items carry the block as `changes` (`drift` holds N23's times), `status` shows `Δ12c` (and `↯` when
   over), and N26 is raised.
 - `verify @id [--by agent] [--dry-run] [--json]` rewrites the item's `built:` mark to `built: yes (<today>[, agent])`;
-  exit 2 for an item that isn't built. `--bundle [--words N]` writes nothing and prints one markdown read: the drift
+  exit 2 for an item that isn't built. `--bundle [--words N] [--uses full]` writes nothing and prints one markdown read: the drift
   block, the code diff since the baseline (the stat, then whole files while the budget lasts, default 3,000 words,
-  then how to see the rest), the design diff, the contracts (the item and what it uses, at their targets, never cut)
+  then how to see the rest), the design diff, the contracts (the item in full, at its target, never cut; each item it uses
+  directly as one line per section, or with `--uses full` everything it uses in full)
   and what to do next. `anaxi_verify` (MCP) is the same: `{ id, bundle: true }` reads, without `bundle` it verifies as
   the agent.
+- `drift --json` per item also has `code.byCommit: [{ sha, added, removed, files: [{ file, lines }] }]` and
+  `design.shas`, so a commit that changed the code and the design together can be told apart (@overseer).
+- `anaxi overseer --dry [--replay N] [--json]` (`tools/anaxi-overseer.mjs`, experimental, @overseer) needs no model and
+  writes nothing. `--dry`: the jobs a pass would cut now, in order (contract, then over the threshold, then by how many
+  items use it), cut at `maxJobs` with the rest held, each with its words for triage and for the agent; the built items
+  it skips and why (followed through, no-design-impact, under the threshold, already judged, design-only); runs used
+  today. JSON: `{ head, branch, follow, jobs: [{ id, kind: item | shared, why, commits, code: { commits, lines, files },
+  contract?, ids?, files?, words: { triage, agent } }], held, skipped: [{ id, why }], runs, words, escalation, settings }`.
+  `--replay N`: the last N commits on `follow`, first parent, oldest first, grouped into passes by `debounce`, using
+  the items as they are now: `{ commits, from, to, passes, withWork, jobs, sharedJobs, triageRuns, agentRuns, words,
+  skipped: { followed, trailer, under }, cappedDays, escalation }`; agent runs use the log's escalation rate, or 33%.
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. `--staged` also says, one line each, when

@@ -15,7 +15,7 @@ import { VERSION, HOME } from './lib/version.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const [cmd, ...rest] = process.argv.slice(2);
-const SCRIPTS = { watch: 'anaxi-watch.mjs', mcp: 'anaxi-mcp.mjs' };
+const SCRIPTS = { watch: 'anaxi-watch.mjs', mcp: 'anaxi-mcp.mjs', overseer: 'anaxi-overseer.mjs' };
 
 if (cmd === '--version' || cmd === '-v' || cmd === 'version') console.log(VERSION);
 else if (cmd === '--home') console.log(HOME); // where the method is: for a skill copied into a project (@adapters)
@@ -50,6 +50,7 @@ else if (cmd === 'guard') {
     '  plan --open    what\'s left in the build plans, task by task, with file:line\n' +
     '  uses @id · file PATH · coverage · decisions [--who]   what depends on it · what a file belongs to · code no item covers · who decided what\n' +
     '  nudges, gate, plan, round, heard, upkeep, doctor, index, check, …   the rest (tools/SPEC.md has every command)\n' +
+    '  overseer --dry [--replay N]   experimental: what keeping the design up after each commit would do and cost (no model)\n' +
     '  watch     the reader in a browser\n  mcp       the MCP server, for agents\n  init      set up a project; --agent codex|opencode|claude adds that agent\'s files\n' +
     '  guard     edit|bash|brief [--agent claude|codex|opencode]: an agent\'s hook (event on stdin)\n' +
     '  --version, --home\n\n' +

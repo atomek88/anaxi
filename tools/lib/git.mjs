@@ -3,6 +3,7 @@
 // `verify` (in the CLI) is the only writer, and it rewrites only the `built:` mark.
 import fs from 'node:fs';
 import path from 'node:path';
+import { context } from './read.mjs';
 import { execFileSync } from 'node:child_process';
 import { globRe } from './config.mjs';
 
@@ -60,7 +61,7 @@ export function drift(model, it) {
   const ign = (cfg.nudges?.drift?.ignore || []).map(globRe);
   const contract = (it.contract || []).map((c) => path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c)));
   const under = (f, p) => (isGlob(p) ? globRe(p).test(f) : f === p || f.startsWith(`${p.replace(/\/$/, '')}/`));
-  const code = { commits: 0, added: 0, removed: 0, files: [], contract: [], skipped: [] }, files = new Map();
+  const code = { commits: 0, added: 0, removed: 0, files: [], contract: [], skipped: [], byCommit: [] }, files = new Map();
   const paths = (it.codePaths || []).map(spec), toRoot = rooted(cfg);
   if (paths.length) {
     let log = '';
@@ -68,13 +69,14 @@ export function drift(model, it) {
     for (const block of log.split('@@').filter(Boolean)) {
       const [head, ...rest] = block.split('\n'), [sha, tr = ''] = head.split('\t');
       if (leftOut(tr.split('\x1f').filter(Boolean), it.id)) { code.skipped.push(sha); continue; }
-      let counted = false;
+      let counted = false; const one = { sha, added: 0, removed: 0, files: [] };
       for (const l of rest.filter(Boolean)) {
         const [a, d, g] = l.split('\t'); const f = g && toRoot(g); if (!f || ign.some((re) => re.test(f))) continue;
+        one.added += +a || 0; one.removed += +d || 0; one.files.push({ file: f, lines: (+a || 0) + (+d || 0) });
         counted = true; code.added += +a || 0; code.removed += +d || 0; files.set(f, (files.get(f) || 0) + (+a || 0) + (+d || 0));
         if (contract.some((p) => under(f, p)) && !code.contract.includes(f)) code.contract.push(f);
       }
-      if (counted) code.commits++;
+      if (counted) { code.commits++; code.byCommit.push(one); }
     }
     let wt = ''; try { wt = git(cfg, ['diff', 'HEAD', '--numstat', '--', ...paths]); } catch {}
     for (const l of wt.split('\n').filter(Boolean)) { // uncommitted: counted, not as a commit
@@ -95,7 +97,7 @@ export function drift(model, it) {
     try { for (const l of git(cfg, ['log', ...range, '--no-patch', '--format=%h', '-L', `${r[0]},${r[1]}:${p.file}`]).split('\n').filter(Boolean)) dc.add(l); } catch {}
   }
   let dirty = false; try { dirty = !!git(cfg, ['diff', 'HEAD', '--name-only', '--', it.file, ...(it.parts || []).map((p) => p.file)]).trim(); } catch {}
-  const design = { commits: dc.size, uncommitted: dirty };
+  const design = { commits: dc.size, uncommitted: dirty, shas: [...dc] };
   const t = cfg.nudges?.drift || {}, cMax = t.commits ?? 5, lMax = t.lines ?? 200;
   const over = code.commits >= cMax || code.added + code.removed >= lMax || code.contract.length > 0;
   const codeMoved = code.commits > 0 || code.added + code.removed > 0, designMoved = design.commits > 0 || dirty;
@@ -123,6 +125,15 @@ export function driftMessage(it, d) {
 }
 
 const count = (s) => s.split(/\s+/).filter(Boolean).length;
+
+/** What the item must still do, for the bundle: the item in full and, for each item it uses directly, one line per
+ *  section (its outline). uses: 'full' gives the whole text of everything it uses, as `context` does. */
+export function bundleContracts(model, it, { uses = 'outline' } = {}) {
+  const c = context(model, it, { uses });
+  const head = (x) => `### ${x.id} — ${x.title} (${x.at})`;
+  if (uses === 'full') return [c.item, ...(c.uses || [])].map((x) => `${head(x)}\n\n${x.markdown}`).join('\n\n');
+  return [`${head(c.item)}\n\n${c.item.markdown}`, ...(c.uses || []).filter((x) => x.direct).map((x) => `${head(x)}, what it uses\n\n${(x.outline || []).map((e) => `- ${e.label} (${e.level}): ${e.first}`).join('\n')}`)].join('\n\n');
+}
 
 /** The bundle: markdown whoever checks reads in one go. `contracts` is the item's and its uses' text (never cut). */
 export function bundle(model, it, d, contracts, { words = 3000 } = {}) {

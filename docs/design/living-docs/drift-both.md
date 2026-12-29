@@ -82,6 +82,8 @@ trailer it suggests is the one the counting leaves out. It never fails the commi
   reads it); `drift --json` names it `drift`.
 - 2026-12-29 · On the design side, a commit that only added the file at its path (a move: the baseline, from blame, is
   older) doesn't count.
+- 2026-12-29 · The bundle gives the item in full and each item it uses directly as one line per section; whole
+  texts of everything it used reached 35,000 words on this repo, past the 3,000 budget. `--uses full` keeps them.
 - 2026-12-29 · On this repo, with drift on, 35 of 42 built items show moved code and 24 are over the threshold: most
   share `tools/anaxi-check.mjs` and `tools/lib/engine.mjs`. That is why it stays opt-in.
 

@@ -1138,5 +1138,40 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(/^# Verify @r/.test(mv), 'anaxi_verify: the bundle over MCP');
   fs.rmSync(dr, { recursive: true }); }
 
+{ // the overseer's dry run (@overseer): jobs only for code that left its design behind, one shared job, the ledger, replay
+  const ov = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-ov-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: ov, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(ov, f)), { recursive: true }); fs.writeFileSync(path.join(ov, f), t); };
+  const D = (...a) => JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), '--dry', ...a, '--json', '--dir', ov], { encoding: 'utf8' }));
+  g('init', '-q', '-b', 'main');
+  W('anaxi.json', '{ "docs": ["**/*.md"], "nudges": { "drift": { "commits": 3, "lines": 1000 } } }\n');
+  const doc = (id, code, extra = '') => `---\nanaxi: "${id}"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [${code}]\n---\n# ${id}\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** It works.${extra}\n`;
+  W('r.md', doc('@r', 'src/r/, src/shared.ts')); for (const x of ['a', 'b', 'c', 'd']) W(`${x}.md`, doc(`@${x}`, `src/${x}.ts, src/shared.ts`));
+  for (const f of ['src/r/one.ts', 'src/shared.ts', 'src/a.ts']) W(f, '0\n');
+  g('add', '-A'); g('commit', '-qm', 'built');
+  let r = D(); ok(!r.jobs.length && !r.held.length, `overseer --dry: nothing moved, no job (${JSON.stringify(r.jobs)})`);
+  for (let i = 1; i <= 3; i++) { W('src/r/one.ts', `${i}\n`); W('r.md', doc('@r', 'src/r/, src/shared.ts', ` v${i}.`)); g('commit', '-qam', `r ${i} with its design`); }
+  r = D(); ok(!r.jobs.length && r.skipped.some((x) => x.id === '@r' && /followed through/.test(x.why)), `overseer --dry: code changed with its design is followed through, no job (${JSON.stringify(r.skipped)})`);
+  for (let i = 4; i <= 5; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `r ${i}`); }
+  r = D(); ok(!r.jobs.length && r.skipped.some((x) => x.id === '@r' && /under the threshold/.test(x.why)), 'overseer --dry: two commits behind, under the threshold');
+  W('src/r/one.ts', '6\n'); g('commit', '-qam', 'r 6\n\nAnaxi: no-design-impact @r');
+  r = D(); ok(!r.jobs.length, 'overseer --dry: a no-design-impact commit is left out');
+  W('src/r/one.ts', '7\n'); g('commit', '-qam', 'r 7');
+  r = D(); const j = r.jobs.find((x) => x.id === '@r');
+  ok(j && j.kind === 'item' && j.why === 'over' && j.code.commits === 3 && j.words.triage > 0 && j.words.agent > 0 && j.words.agent <= 3000, `overseer --dry: three commits behind is a job, with sizes (${JSON.stringify(j)})`);
+  W('src/shared.ts', '1\n'); g('commit', '-qam', 'shared');
+  r = D(); const sh = r.jobs.find((x) => x.kind === 'shared');
+  ok(sh && sh.files.length === 1 && sh.files[0].file === 'src/shared.ts' && sh.ids.length === 5 && r.jobs.filter((x) => x.kind === 'shared').length === 1 && !r.jobs.some((x) => x.id === '@a'), `overseer --dry: a file in more than 3 built items is one shared job, not a job per item (${JSON.stringify(r.jobs.map((x) => x.id))})`);
+  const { appendLedger } = await import('./lib/ledger.mjs');
+  appendLedger(ov, [{ id: '@r', verdict: 'holds', sha: g('rev-parse', '--short', 'HEAD').trim() }]);
+  r = D(); ok(!r.jobs.some((x) => x.id === '@r') && r.skipped.some((x) => x.id === '@r' && /already judged/.test(x.why)), `overseer --dry: the ledger's verdict stops a redo (${JSON.stringify(r.skipped)})`);
+  W('src/r/one.ts', '8\n'); g('commit', '-qam', 'r 8');
+  r = D(); ok(r.skipped.some((x) => x.id === '@r' && /under the threshold/.test(x.why)), 'overseer --dry: after a verdict, only newer commits count');
+  const rp = D('--replay', '20');
+  ok(rp.commits === 10 && rp.skipped.followed === 8 && rp.skipped.trailer === 1 && rp.jobs >= 1 && rp.sharedJobs >= 1 && rp.triageRuns >= 1, `overseer --replay: passes, jobs, followed through and left out (${JSON.stringify(rp)})`);
+  const txt = execFileSync('node', [path.join(HERE, 'anaxi.mjs'), 'overseer', '--dry', '--dir', ov], { encoding: 'utf8' });
+  ok(/Would run|Nothing to do/.test(txt) && /Skipped \(no model run\)/.test(txt) && /Not enabled/.test(txt), `anaxi overseer --dry: the text (${txt.slice(0, 200)})`);
+  fs.rmSync(ov, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);
