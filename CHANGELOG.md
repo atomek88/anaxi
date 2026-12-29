@@ -5,7 +5,10 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.18.1 · 2026-12-29
+
+Keeping the design in step: the commit says when a built item's code changed without its design, every agent hears
+which items a file belongs to, and the docs say plainly what Anaxi does by itself.
 
 ### For your project
 - do: nothing; the new commit warning runs in the pre-commit hook you have. When it names an item whose design still holds, add `Anaxi: no-design-impact @id` to the commit message
