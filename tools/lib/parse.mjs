@@ -20,7 +20,7 @@ export const SECTION_NAMES = {
 };
 
 export const KNOWN_FIELDS = new Set(['anaxi', 'depth', 'risk', 'target', 'about', 'uses', 'open', 'skip', 'caveats',
-  'later', 'focus', 'profile', 'part-of', 'parts', 'built', 'code', 'superseded-by', 'supersedes', 'retired', 'archived-from', 'source']);
+  'later', 'focus', 'profile', 'part-of', 'parts', 'built', 'code', 'contract', 'superseded-by', 'supersedes', 'retired', 'archived-from', 'source']);
 
 const FENCE = /^\s*(```|~~~)/;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
@@ -122,15 +122,17 @@ export function normalizeFields(raw, errs, where) {
         }).filter(Boolean);
         break;
       case 'built': { // no | yes, optionally with the day the code was last checked against the design
-        const m = String(val).trim().match(/^(no|partly|yes)\s*(?:\(?\s*(\d{4}-\d{2}-\d{2})\s*\)?)?$/i);
-        if (!m) errs.push(`${where}: built must be no or yes, optionally with a date: built: yes (2026-10-30)`);
+        const m = String(val).trim().match(/^(no|partly|yes)\s*(?:\(?\s*(\d{4}-\d{2}-\d{2})(?:\s*,\s*(agent))?\s*\)?)?$/i);
+        if (!m) errs.push(`${where}: built must be no or yes, optionally with a date: built: yes (2026-10-30), or (2026-10-30, agent) when an agent checked it`);
         else { // an old `partly` reads as yes, and N40 says to split the item
           f.built = m[1].toLowerCase() === 'no' ? 'no' : 'yes'; if (m[1].toLowerCase() === 'partly') f.legacyPartly = true;
           if (m[2]) f.builtChecked = m[2];
+          if (m[3]) f.builtBy = 'agent';
         }
         break;
       }
       case 'code': f.code = asList(val).map((x) => x.trim()).filter(Boolean); break;
+      case 'contract': f.contract = asList(val).map((x) => x.trim()).filter(Boolean); break; // @drift-both: a subset of code: where any change warns
       case 'superseded-by': {
         const m = String(val).match(/^@?([A-Za-z][\w-]*)\s*(?:\((.*)\))?/);
         if (!m) errs.push(`${where}: superseded-by needs an @id, e.g. superseded-by: @new (why)`);

@@ -1100,5 +1100,43 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(edit('claude', `${sid}c`) === '', 'keep up: Claude Code hears it from its after-edit hook instead, not twice');
   fs.rmSync(ku, { recursive: true }); }
 
+{ // drift in both directions (@drift-both): the code side since the item was checked, N26, verify, the bundle
+  const dr = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-dr-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dr, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(dr, f)), { recursive: true }); fs.writeFileSync(path.join(dr, f), t); };
+  const X = (...a) => { try { return { code: 0, out: execFileSync('node', [path.join(HERE, 'anaxi-check.mjs'), ...a, '--dir', dr], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; } catch (e) { return { code: e.status, out: `${e.stdout}${e.stderr}` }; } };
+  g('init', '-q');
+  W('anaxi.json', '{ "docs": ["**/*.md"], "drift": true, "nudges": { "drift": { "commits": 3, "lines": 1000 } } }\n');
+  const doc = (extra = '') => `---\nanaxi: "@r"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [src/]\ncontract: [src/api.ts]\n---\n# R\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** The API returns the list.${extra}\n`;
+  W('r.md', doc()); W('src/a.ts', '0\n'); W('src/api.ts', '0\n'); g('add', '-A'); g('commit', '-qm', 'built');
+  const n26 = () => evaluate(loadConfig(dr)).nudges.filter((n) => n.code === 'N26');
+  ok(!n26().length && JSON.parse(X('drift', '@r', '--json').out).items[0].drift.side === 'none', 'drift: nothing moved since the check, nothing said');
+  for (let i = 1; i <= 2; i++) { W('src/a.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
+  W('src/a.ts', '3\n'); g('commit', '-qam', 'rename only\n\nAnaxi: no-design-impact @r');
+  let d = JSON.parse(X('drift', '@r', '--json').out).items[0].drift;
+  ok(d.side === 'code' && d.code.commits === 2 && d.code.skipped.length === 1 && !d.over && !n26().length, `drift: commits counted, a no-design-impact commit left out, under the threshold no N26 (${JSON.stringify(d)})`);
+  W('src/a.ts', '4\n'); g('commit', '-qam', 'code 4');
+  const n = n26();
+  ok(n.length === 1 && /code moved since checked 20\d\d-\d\d-\d\d: 3 commits, \+\d+ −\d+ in src\/a\.ts/.test(n[0].message) && /↯|Δ3c/.test(X('status').out), `drift: N26 past the threshold, and Δ3c↯ in status (${n[0]?.message})`);
+  ok(X('drift', '--fail').code === 1 && X('drift').code === 0, 'drift: --fail exits 1 when an item is over');
+  W('src/api.ts', '1\n'); g('commit', '-qam', 'api');
+  ok(JSON.parse(X('drift', '@r', '--json').out).items[0].drift.code.contract.join() === 'src/api.ts', 'drift: a change to a contract: path is named');
+  W('r.md', doc(' Now paged.')); g('commit', '-qam', 'design too');
+  const both = evaluate(loadConfig(dr)).nudges.filter((x) => x.item && (x.code === 'N26' || x.code === 'N23'));
+  ok(both.length === 1 && both[0].code === 'N26' && /design and code both changed/.test(both[0].message), `drift: both sides moved is one N26 (${JSON.stringify(both.map((x) => x.code))})`);
+  const b = X('verify', '@r', '--bundle', '--words', '2000').out;
+  ok(/^# Verify @r: R/.test(b) && /## The code since it was checked/.test(b) && /src\/api\.ts/.test(b) && /## The design since it was checked/.test(b) && /Now paged/.test(b) && /## What it must still do/.test(b) && /The API returns the list/.test(b) && /anaxi verify @r/.test(b), `verify --bundle: the drift, both diffs, the contract and what to do (${b.slice(0, 400)})`);
+  const v = X('verify', '@r', '--by', 'agent');
+  ok(v.code === 0 && /built: yes \(2026-01-01\) → built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(v.out) && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(fs.readFileSync(path.join(dr, 'r.md'), 'utf8')), `verify: writes the day, and that an agent checked (${v.out})`);
+  ok(!evaluate(loadConfig(dr)).errors.length && evaluate(loadConfig(dr)).items[0].builtBy === 'agent', 'verify: (day, agent) reads back');
+  g('commit', '-qam', 'verified');
+  ok(!n26().length && JSON.parse(X('drift', '@r', '--json').out).items[0].drift.side === 'none', 'verify: the committed check is the new baseline');
+  W('anaxi.json', '{ "docs": ["**/*.md"] }\n'); W('src/a.ts', '9\n'); for (let i = 0; i < 4; i++) { W('src/a.ts', `${9 + i}x\n`); g('commit', '-qam', `more ${i}`); }
+  ok(!n26().length && JSON.parse(X('drift', '@r', '--json').out).items[0].drift.code.commits === 4, 'drift: off by default in the nudges, on request from drift');
+  ok(X('verify', '@nope').code !== 0, 'verify: an unknown item fails');
+  const mv = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', dr], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_verify', arguments: { id: '@r', bundle: true } } })}\n` })).result.content[0].text;
+  ok(/^# Verify @r/.test(mv), 'anaxi_verify: the bundle over MCP');
+  fs.rmSync(dr, { recursive: true }); }
+
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);

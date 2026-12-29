@@ -48,6 +48,7 @@ import { upgrade, upgradeText, upgradeDone } from './lib/upgrade.mjs';
 import { findOther, otherOutline, NOTE as OTHER_NOTE } from './lib/others.mjs';
 import { cost, costText } from './lib/cost.mjs';
 import { designBehind, behindText } from './lib/keepup.mjs';
+import { drift as driftOf, driftText, bundle as verifyBundle } from './lib/git.mjs';
 import { suggestRoots } from './lib/roots.mjs';
 import { infer, heard, selection } from './lib/infer.mjs';
 import { round, saveRound, loadRound, THEMES } from './lib/round.mjs';
@@ -628,6 +629,40 @@ switch (cmd) {
       }
     }
     if (!showOpen && list.some((p) => p.open.length)) console.log(dim('\nanaxi plan --open (or plan NAME) lists the open tasks, with file:line.'));
+    break;
+  }
+
+  case 'drift': { // @drift-both: what changed on each side of built items since they were checked
+    const list = positional[0] ? [find(positional[0])] : model.items.filter((it) => it.built === 'yes' && it.lifecycle === 'current');
+    const rows = list.map((it) => ({ it, d: it.changes || driftOf(model, it) }));
+    const shown = positional[0] || flag('all') ? rows : rows.filter((r) => r.d && r.d.side !== 'none');
+    if (flag('json')) json({ format: 'anaxi/1', items: shown.map((r) => ({ id: r.it.id, title: r.it.title, drift: r.d })) });
+    else if (!shown.length) console.log(`Nothing moved on ${rows.length} built item${rows.length === 1 ? '' : 's'} since they were checked.`);
+    else console.log(shown.map((r) => driftText(r.it, r.d)).join('\n\n'));
+    process.exitCode = flag('fail') && rows.some((r) => r.d?.over && r.d.side !== 'design') ? 1 : 0;
+    break;
+  }
+
+  case 'verify': { // @drift-both: the one writer; --bundle reads what whoever checks needs, in one go
+    const it = find(positional[0]);
+    if (it.built !== 'yes') die(`${name(it)} isn't built (built: ${it.built || 'not set'}): nothing to verify`, 2);
+    const d = it.changes || driftOf(model, it);
+    if (flag('bundle')) {
+      const c = context(model, it, { uses: 'full' }), words = opt('words') ? +opt('words') : 3000;
+      const text = [c.item, ...(c.uses || [])].map((x) => `### ${x.id} — ${x.title} (${x.at})\n\n${x.markdown}`).join('\n\n');
+      console.log(verifyBundle(model, it, d, text, { words }));
+      break;
+    }
+    const file = path.join(cfg.root, it.file), src = fs.readFileSync(file, 'utf8').split('\n');
+    const from = it.declared === 'front-matter' ? 0 : Math.max(0, it.line - 1);
+    const n = src.findIndex((l, i) => i >= from && /(^|[\s>|,])built:\s*yes\b/.test(l));
+    if (n < 0) die(`can't find ${name(it)}'s built: mark in ${it.file}`, 2);
+    const today = (() => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
+    const before = src[n].match(/built:\s*yes(\s*\([^)]*\))?/)[0], after = `built: yes (${today}${opt('by') === 'agent' ? ', agent' : ''})`;
+    if (!flag('dry-run')) { src[n] = src[n].replace(before, after); fs.writeFileSync(file, src.join('\n')); }
+    if (flag('json')) { json({ format: 'anaxi/1', item: it.id, before, after, written: !flag('dry-run'), cleared: d }); break; }
+    console.log(`${it.file}: ${before} → ${after}${flag('dry-run') ? ' (dry run: nothing written)' : ''}`);
+    if (d && d.side !== 'none') console.log(dim(driftText(it, d)));
     break;
   }
 

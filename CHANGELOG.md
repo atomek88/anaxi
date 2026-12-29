@@ -5,6 +5,17 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
+## Unreleased
+
+### For your project
+- optional: `"drift": true` in `anaxi.json` makes status, the reader and MCP measure each built item's code since it was checked, and raise N26 past `nudges.drift` (5 commits or 200 lines); `anaxi drift` shows it without turning it on
+- optional: `contract: [paths]` on an item, a part of its `code:` where any change counts as over the threshold
+
+### Changes
+
+- 2026-12-29 · tools · two-way drift (@drift-both): `anaxi drift [@id] [--fail]` gives, per built item, what moved in its code and design since it was checked (the commit that last changed its `built:` line), leaving out commits with `Anaxi: no-design-impact`; `anaxi verify @id [--by agent]` writes the day; `verify @id --bundle` (and `anaxi_verify`) is one bounded read of both diffs and the contracts; with `"drift": true`, N26 and `Δ12c↯` in status · a built item could take 40 commits of code and still show ✓
+- 2026-12-29 · format · `built: yes (2026-12-29, agent)` says an agent checked it; `contract:` names the paths of `code:` where any change matters
+
 ## 0.18.1 · 2026-12-29
 
 Keeping the design in step: the commit says when a built item's code changed without its design, every agent hears

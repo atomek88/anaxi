@@ -207,7 +207,10 @@ verify each slice, and `anaxi-check plan close` writes `built:` at the end (`/an
 the design and you keep it, write one line under `## As built` on the item (`- <day> · <sha> · <where>: what differs.
 Why: …`); if it goes against a person's decision, also add a `(decide: person)` question: keep it, or change the code. Before changing a file's behaviour, ask
 `anaxi_for_file` (the plugin also says it the first time you edit a mapped file): read those items' contracts, and
-update their design in the same change when behaviour changes. On N23 (the design changed after the code), read what changed in the design and check the code against it
+update their design in the same change when behaviour changes. On N26 (the code moved since the item was checked),
+read `anaxi verify @id --bundle` (or `anaxi_verify` with `bundle: true`): if the code and design still agree, `verify
+@id --by agent`; if a name, path or count is now different, fix it in the design marked `→ from code <day>`, then
+verify; if behaviour or a decision changed, add the question with `→ proposed:` and leave it for the person. On N23 (the design changed after the code), read what changed in the design and check the code against it
 before anything else; then fix the code, or write today's date on `built:` once it matches. On N24 (built ahead of its
 design), write the missing levels from what the code actually does, and say which parts you inferred. Never set
 `built: yes` on something you didn't build or check.

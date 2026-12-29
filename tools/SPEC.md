@@ -91,6 +91,21 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   `vendor`, `build`, …); test folders go to `code.ignore`. From each top folder with code it goes down while a folder
   has no code of its own and one child with code. Code right at the top gives `.`. `--write` adds `code` to
   `anaxi.json` only when it has no roots; `--if-unset` prints nothing when they're set.
+- `drift [@id | --all] [--json] [--fail]` (@drift-both): per built item, what moved since it was checked (the baseline: the
+  commit that last changed its `built:` line, from `git blame`; uncommitted, the end of the day it names): the code
+  side (commits, lines, the 10 files changed most, `contract:` paths changed, commits left out by an `Anaxi:
+  no-design-impact [@id …]` trailer) and the design side (commits that changed the item's file or a part's own section,
+  not ones that only moved it; uncommitted changes). Without an id, only items where something moved. JSON `{ items:
+  [{ id, title, drift: { side, since: { commit, day, by }, design: { commits, uncommitted }, code: { commits, added,
+  removed, files, contract, skipped }, over } }] }`. `--fail` exits 1 when an item's code is over the threshold. With
+  `"drift": true`, items carry the block as `changes` (`drift` holds N23's times), `status` shows `Δ12c` (and `↯` when
+  over), and N26 is raised.
+- `verify @id [--by agent] [--dry-run] [--json]` rewrites the item's `built:` mark to `built: yes (<today>[, agent])`;
+  exit 2 for an item that isn't built. `--bundle [--words N]` writes nothing and prints one markdown read: the drift
+  block, the code diff since the baseline (the stat, then whole files while the budget lasts, default 3,000 words,
+  then how to see the rest), the design diff, the contracts (the item and what it uses, at their targets, never cut)
+  and what to do next. `anaxi_verify` (MCP) is the same: `{ id, bundle: true }` reads, without `bundle` it verifies as
+  the agent.
 - `truth` (@shared-hook) prints N25 (a missing `code:` path), N33 (files no item owns) and N38 (a done slice not
   verified). `--staged` keeps to items whose doc or code is staged, a staged plan's items, and staged unowned files.
   `gate.truth`: `warn` (default) exits 0, `block` exits 1 when there is one. `--staged` also says, one line each, when

@@ -11,10 +11,11 @@ import { VERSION, satisfies, pinFor, pinned } from './version.mjs';
 import { chatAnswer } from './decisions.mjs'; // a cycle, used only at call time
 import { walks } from './read.mjs'; // the same
 import { dupes } from './dupes.mjs';
+import { drift as twoWay, driftMessage as twoWayMessage } from './git.mjs';
 
 const ICON = { blocked: '⛔', later: '⏸️', trim: '✂️', gap: '⬇️', open: '❓', enough: '🎯', none: '❓',
   superseded: '↪️', retired: '⏹️', archived: '🗄️' };
-const ORDER = ['N39', 'N43', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
+const ORDER = ['N39', 'N43', 'N26', 'N09', 'N02', 'N18', 'N15', 'N19', 'N21', 'N23', 'N24', 'N25', 'N40', 'N03', 'N05', 'N22', 'N01', 'N08', 'N07', 'N06', 'N14', 'N12', 'N10',
   'N11', 'N13', 'N16', 'N17', 'N20', 'N29', 'N38', 'N35', 'N30', 'N31', 'N33', 'N28', 'N41', 'N42', 'N44'];
 
 /**
@@ -199,6 +200,10 @@ export function evaluate(cfg, { read, files } = {}) {
   // what's built (FORMAT.md §2): the code paths, relative to the item's file, and the roll-up over marked sub-items
   for (const it of items) {
     it.codePaths = (it.code || []).map((c) => path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c)));
+    for (const c of it.contract || []) { // @drift-both: contract: is a subset of code:
+      const p = path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c));
+      if (!it.codePaths.some((x) => p === x || p.startsWith(`${x.replace(/\/$/, '')}/`))) warnings.push(`${it.file}:${it.line}: contract: ${c} isn't in its code: (a contract path must equal or sit under a code: entry)`);
+    }
     const marked = it.children.filter((c) => c.built);
     if (marked.length) it.builtParts = { yes: marked.filter((c) => c.built === 'yes').length, no: marked.filter((c) => c.built === 'no').length };
   }
@@ -322,6 +327,15 @@ function nudges(model) {
       add('N22', 'info', it, `has content through ${LV(it.shownN)} but claims ${it.depth}: raise its depth if those questions are answered`);
     }
     if (it.built || it.codePaths.length) builtNudges(model, it, add);
+    if (cfg.drift === true && it.built === 'yes' && model.clock) { // @drift-both, opt-in: the code side since it was checked
+      it.changes = twoWay(model, it);
+      const msg = twoWayMessage(it, it.changes);
+      if (msg) {
+        if (it.changes.side === 'both') for (let i = out.length - 1; i >= 0; i--) if (out[i].code === 'N23' && out[i].item === it.key) out.splice(i, 1); // one warning: reconcile
+        add('N26', 'warn', it, msg, { changes: it.changes });
+        it.drift ||= { code: 'moved' };
+      }
+    }
     for (const q of it.checklist) if (q.checked && q.decided?.agent && whoDecides(it.cfg, q) === 'person') {
       add('N29', 'info', it, `"${q.text}" (${q.level}) is a person's to decide, but ${q.decided.by} answered it: a person should confirm it (anaxi-check decisions --who)`);
     }
@@ -810,7 +824,8 @@ export function builtText(it) {
   const own = { yes: '✓', no: '·' }[it.built] || '';
   const p = it.builtParts, roll = p ? `${p.yes}/${p.yes + p.no}` : '';
   const b = it.build && it.built !== 'yes' ? `▤ ${it.build.done}/${it.build.slices}` : ''; // building, from its plan (@build-state)
-  return [b ? '' : own, roll, b].filter(Boolean).join(' ');
+  const c = it.changes?.code, moved = c?.commits ? `Δ${c.commits}c${it.changes.over ? '↯' : ''}` : ''; // @drift-both, when opted in
+  return [b ? '' : own, roll, b, moved].filter(Boolean).join(' ');
 }
 export const usesBuilt = (items) => items.some((it) => it.built || it.code?.length);
 
@@ -830,7 +845,7 @@ export function renderIndex(model, indexPath) {
     const parts = (it.parts || []).map((p) => `[${p.title.replace(/[[\]|]/g, '')}](${path.posix.relative(dir, p.file)}${p.anchor ? '#' + p.anchor : ''})`);
     return `| ${icon(it.status)} | ${it.parent ? '↳ ' : ''}${link(it)}${it.id ? ` \`${it.id}\`` : ''}${parts.length ? ` · parts: ${parts.join(', ')}` : ''} | ${it.depth ? at(it) : '—'} | ${targetText(it)} |${B ? ` ${builtText(it) || '—'} |` : ''} ${uses.join(', ') || '—'} | ${usedBy(it).join(', ') || '—'} | ${it.openList.length} |`;
   });
-  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N44: '✂️', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
+  const NI = { N02: '⛔', N15: '⛔', N03: '❓', N01: '⬇️', N05: '⚠️', N06: '✂️', N14: '❓', N10: '⏸️', N13: 'ℹ️', N23: '⚠️', N24: '⚠️', N25: '⚠️', N40: '✂️', N28: 'ℹ️', N41: 'ℹ️', N42: 'ℹ️', N44: '✂️', N26: '↯', N29: '⚑', N30: '▤', N31: '▤', N35: '▤', N38: '▤', N33: '⚠️', N39: '⚠️' };
   const nud = model.nudges.filter((n) => !(n.code === 'N02' && n.severity === 'info'))
     .map((n) => `- ${NI[n.code] || 'ℹ️'} **${n.title}** ${n.message}`);
   const later = items.flatMap((it) => it.later.map((l) => `- **${it.title}**: ${l.text}`));

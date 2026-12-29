@@ -11,6 +11,7 @@ const AGENT = {
   N33: 'map the files to the item they implement (/anaxi:adopt, or add them to its code:), or to code.ignore',
   N25: 'point code: at where the code is now',
   N24: 'write the missing levels from what the code does, marked → from code <day>',
+  N26: 'read anaxi verify @id --bundle; then verify --by agent, fix a fact → from code, or propose what changed',
   N44: 'keep the contract in one place: link the reference doc\'s section as a part (parts:) and cut the copy from the item',
   N43: 'anaxi upgrade: do what it lists for the project, then anaxi upgrade --done',
   N40: 'split the item: the built part one item (built: yes), the rest another (built: no), with what it waits on',

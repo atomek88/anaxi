@@ -4,18 +4,16 @@ depth: D3
 risk: 2·1·1·1
 about: [living-docs]
 uses: ["@built", "@engine", "@check", "@mcp"]
-focus: next
-built: no
-code: [../../../tools/lib/git.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/hooks/pre-commit]
+focus: now
+built: yes (2026-12-29)
+code: [../../../tools/lib/git.mjs, ../../../tools/lib/keepup.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/anaxi-mcp.mjs]
 supersedes: ["@reverify"]
 ---
 # Drift in both directions
 
-**Built already (0.11, 2026-11-09).** The per-part fix: N23 counts only a part's own section of a shared file (and a
-section item's own section), through `git log -L`, so an edit elsewhere in SPEC.md no longer flags every item with a
-part there. **And (0.19, 2026-12-29), on by default:** the pre-commit warning when a built item's code is staged
-without its design (`truth --staged`, `lib/keepup.mjs`). The rest of this item (N26, the counting, `drift`, `verify`)
-stays opt-in and unbuilt.
+**Built** in three steps: the per-part fix for N23 (0.11, 2026-11-09); the pre-commit warning, on by default
+(0.18.1); and the rest (0.19, 2026-12-29): the counting and N26, opt-in, and `drift`, `verify`, `verify --bundle` and
+`anaxi_verify`, which work whether or not it's on.
 
 **Optional.** Decided 2026-11-09: two-way drift is an opt-in job, not core. A project turns it on with `"drift": true`
 in `anaxi.json`, or runs `anaxi-check drift --fail` as a job in its own CI, if it has one. Off, Anaxi behaves as in
@@ -65,38 +63,27 @@ an `Anaxi: no-design-impact` trailer is left out (`Anaxi: no-design-impact @a @b
 only). Test files count. Globs in `nudges.drift.ignore` are left out.
 *Opt-in.* `drift` in `anaxi.json`, default `false`. When it's off, `drift` and `verify` still work on request, and nothing else reads git for drift. *Thresholds.* Settings: `nudges.drift: { commits: 5, lines: 200, ignore: [] }`. The code side is over the threshold
 at `commits ≥ 5` or `added + removed ≥ 200`, or on any counted change to a `contract:` path.
-*Nudges.*
-- Design side only: N23, as today but measured from the baseline.
-- Code side over the threshold: N26 (warn), `code moved since checked 2026-10-31: 12 commits, +340 −90 in
-  src/recurring/ → check the design still holds, then anaxi-check verify @recurring; or update the design`. A
-  contract change adds `, including its contract (src/recurring/rules.ts)`.
-- Both sides: one N26, `design and code both changed since checked 2026-10-31 (…): reconcile them, then verify`.
-
-*JSON.* Every built item gets `drift: { side: "none"|"design"|"code"|"both", since: { commit, day, by:
-"person"|"agent" }, design: { commits }, code: { commits, added, removed, files, contract, skipped }, over }`.
-`files` holds at most 10 entries; `skipped` lists the commits left out by the trailer. `status` shows `Δ12c` after
-the built icon whenever the code side has commits, and `↯` when `over` is true.
-*Commands.*
-- `anaxi-check drift [@id | --all] [--json] [--fail]` prints that block per item. It exits 0, or 1 with `--fail`
-  when any item is over the threshold.
-- `anaxi-check verify @id [--by agent] [--dry-run] [--json]` rewrites only the `built:` mark, to today's local day,
-  keeping the state. `--by agent` writes `, agent`; a verify without it drops `, agent`. It prints `built: yes
-  (2026-10-31) → built: yes (2026-11-09)` and the drift it clears. It exits 0 when written, and 2 for an item with no
-  `built:` or with `built: no`.
-- `anaxi-check verify @id --bundle [--words N]` writes nothing and prints, as markdown a person or an agent reads in
-  one go: the drift block; the code diff since the baseline, limited to the item's `code:` (the diff stat always, then
-  hunks until the budget runs out, then `… N more hunks: git diff <baseline> -- <path>`); the design diff since then;
-  the item's contracts and acceptance criteria, and the contracts of what it uses (always, never cut). Budget 3,000
-  words, `--words` to change it. Then the checker: confirms they agree and runs `verify`; edits the design where the
-  code is now the truth and it's a descriptive fact (names, paths, counts), marked `→ from code <day>`; or adds an
-  unchecked question with `→ proposed:` where it's behaviour, a decision (@decided) or a broken contract.
-  `anaxi_verify` (MCP, a write) takes `{ id, bundle: true }` for the same read. `> recheck.md` makes it a prompt file
-  for tools without MCP.
+*Nudges.* Design side only: N23, as before. Code side over the threshold, or both sides: N26, one warning
+([NUDGES.md](../../../NUDGES.md#readiness-and-change)).
+*Commands and JSON.* `drift`, `verify`, `verify --bundle`, `anaxi_verify`: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs).
+What the checker does with a bundle (verify; a fact edited `→ from code <day>`; a proposal for behaviour or a
+decision): the skill.
 
 The skill and `anaxi_verify` always pass `--by agent`. *Pre-commit* (on by default, built; `gate.design: "off"` turns it off; its lines and JSON: [tools/SPEC.md §1](../../../tools/SPEC.md#1-anaxi-checkmjs), `truth`). Staged code → items through the code map → built items whose
 file and part files aren't staged: one line each, one per file for shared code (in more than three built items). The
 trailer it suggests is the one the counting leaves out. It never fails the commit.
 `anaxi_status` rows carry `drift`.
+
+## As built
+
+- 2026-12-29 · The clock stays in the engine; `tools/lib/git.mjs` holds only the drift measure and the bundle. Moving
+  the clock out would touch every surface for no change in behaviour.
+- 2026-12-29 · The block is `changes` on items and in JSON (`drift` already holds N23's two times, and the stage
+  reads it); `drift --json` names it `drift`.
+- 2026-12-29 · On the design side, a commit that only added the file at its path (a move: the baseline, from blame, is
+  older) doesn't count.
+- 2026-12-29 · On this repo, with drift on, 35 of 42 built items show moved code and 24 are over the threshold: most
+  share `tools/anaxi-check.mjs` and `tools/lib/engine.mjs`. That is why it stays opt-in.
 
 ## Open questions
 
@@ -123,3 +110,5 @@ trailer it suggests is the one the counting leaves out. It never fails the commi
   by default, warn only; the counting and N26 stay opt-in, as decided 2026-11-09. It runs inside `truth --staged`, so
   every installed hook has it without reinstalling. Said: "yes to 1. Warn at commit when a built item's code changes
   without its doc" and "on by default".
+- 2026-12-29 (in chat, Tomasz Michalik): finish this item: the counting and N26 (still opt-in), `drift`, `verify`,
+  `verify --bundle` and `anaxi_verify`. Said: "release 0.18.1 then finish @drift-both and design overseer".

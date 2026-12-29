@@ -4,6 +4,7 @@
 // Every call re-reads the docs (≈0.1 s), so answers are always current. Read-only, except anaxi_index, which writes
 // the generated index (and nothing else) so an agent never edits it by hand.
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadConfig, LV } from './lib/config.mjs';
@@ -28,6 +29,7 @@ const TOOLS = [
   { name: 'anaxi_gate', description: 'Whether an item is designed enough to build (N09), and what blocks it. Check before implementing anything with a depth mark.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
   { name: 'anaxi_questions', description: 'The questions that apply to an item at each level (core, project and its own checklist), optionally for one level.', inputSchema: { type: 'object', properties: { ...ID, level: { type: 'string', description: 'e.g. D2' }, ...DIR }, required: ['id'] } },
   { name: 'anaxi_context', description: 'Exactly what to read before building or reviewing an item: its text up to a depth (default its target) plus each item it uses, transitively and once each, at the level needed, and the gate. Superseded items are replaced by their successor unless history is true. Use this instead of reading the design docs file by file.', inputSchema: { type: 'object', properties: { ...ID, at: { type: 'string', description: 'depth to read to, e.g. D2 (default: the item\'s target)' }, history: { type: 'boolean', description: 'read a superseded item itself, and decision logs' }, uses: { type: 'string', enum: ['full', 'outline'], description: 'outline: each used item as its outline (one line a section), to get to know an item; full (default) to build it' }, ...DIR }, required: ['id'] } },
+  { name: 'anaxi_verify', description: 'Settle drift on a built item (@drift-both). With bundle: true (read-only), one bounded read with everything a check needs: what changed in its code and design since it was last checked, and the contracts it must still meet. Without it, it writes the day you checked into the item\'s built: mark, as an agent\'s check; do that only after confirming the code and design agree.', inputSchema: { type: 'object', properties: { ...ID, bundle: { type: 'boolean', description: 'read the bundle; write nothing' }, words: { type: 'number', description: 'the bundle\'s word budget (default 3000)' }, dry_run: { type: 'boolean', description: 'say what would be written' }, ...DIR }, required: ['id'] } },
   { name: 'anaxi_index', description: 'Regenerate the project\'s generated index (anaxi.json "index", e.g. INDEX.md) after changing any marks. Never edit that file by hand. check: true only reports whether it is stale.', inputSchema: { type: 'object', properties: { check: { type: 'boolean', description: 'report only, write nothing' }, ...DIR } } },
   { name: 'anaxi_related', description: 'Everything an item is connected to, both ways, with each other item\'s depth and status: uses and used-by (with the level needed and whether it blocks), mentions, changed-with (named in a decision log: past changes went together), supersedes, sub-items; and the item\'s role (feature, shared, foundation). Call before changing an item, to see what else the change touches.', inputSchema: { type: 'object', properties: { ...ID, ...DIR }, required: ['id'] } },
   { name: 'anaxi_outline', description: 'Where each answer is in an item (or, given a path, in one of the project\'s other markdown docs), without reading it: every section and lead-in in order with its level, label, link (file#anchor), word count and first sentence, plus its own questions and answers. Read this first, then only the section that answers your question.', inputSchema: { type: 'object', properties: { ...ID, at: { type: 'string', description: 'only up to this depth, e.g. D2' }, ...DIR }, required: ['id'] } },
@@ -77,7 +79,7 @@ const CALLS = {
       return calls.map((c, i) => {
         const args = { ...(a.dir && !c.args?.dir ? { dir: a.dir } : {}), ...(c.args || {}) };
         let body;
-        if (c.tool === 'anaxi_batch' || c.tool === 'anaxi_index') body = `anaxi: ${c.tool} can't run in a batch`;
+        if (c.tool === 'anaxi_batch' || c.tool === 'anaxi_index' || (c.tool === 'anaxi_verify' && !c.args?.bundle)) body = `anaxi: ${c.tool} can't run in a batch`;
         else if (!CALLS[c.tool]) body = `anaxi: unknown tool ${c.tool}`;
         else { try { const r = CALLS[c.tool](args); body = typeof r === 'string' ? r : JSON.stringify(r); } catch (e) { body = `anaxi: ${e.message}`; } }
         return `## ${i + 1}. ${c.tool}${Object.keys(c.args || {}).length ? ` ${JSON.stringify(c.args)}` : ''}\n\n${body}`;
@@ -93,6 +95,10 @@ const CALLS = {
     own: it.checklist.filter((q) => !a.level || q.level === a.level).map((q) => ({ level: q.level, text: q.text, answered: q.checked, answer: q.answer })) }; },
   anaxi_context: (a) => { const m = load(a.dir); const it = find(m, a.id); const c = context(m, it, { at: a.at, history: !!a.history, uses: a.uses === 'outline' ? 'outline' : 'full' });
     const x = it.successor && !a.history && it.lifecycle !== 'current' ? it.successor : it, g = gate(m, x); return { ...notReady(x, g), ...c, gate: { ready: g.ready, why: g.why } }; },
+  anaxi_verify: (a) => { // the CLI is the one writer of built: marks; the server runs it
+    const args = [path.join(HERE, 'anaxi-check.mjs'), 'verify', a.id, ...(a.bundle ? ['--bundle', ...(a.words ? ['--words', String(a.words)] : [])] : ['--by', 'agent', ...(a.dry_run ? ['--dry-run'] : [])]), '--dir', projectDir(a.dir)];
+    try { return execFileSync('node', args, { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } }); } catch (e) { throw new Error((e.stderr || e.stdout || e.message).trim()); }
+  },
   anaxi_index: (a) => { const m = load(a.dir); const { cfg } = m;
     if (!cfg.index) throw new Error('this project has no generated index (anaxi.json "index" is not set)');
     const file = path.resolve(cfg.root, cfg.index), text = renderIndex(m, path.posix.normalize(cfg.index));

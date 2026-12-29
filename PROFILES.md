@@ -84,6 +84,7 @@ Every key is optional. A project with no `anaxi.json` gets the defaults.
 | `nudges.off` / `severity` | switch nudges off, or change their severity. N09 (gate) can't be switched off |
 | `nudges.levelWords` | words a level needs before it counts as written (default 10; `0` turns the gap check off). A floor against empty or skipped levels, not a measure of detail |
 | `reader.diagrams` | the reader draws ` ```mermaid ` blocks as diagrams (default true); false shows them as code (@reader-visuals) |
+| `drift` / `nudges.drift` | two-way drift (@drift-both): `true` makes status, the reader and MCP measure each built item's code since it was checked and raise N26 (default `false`; `anaxi drift` and `verify` work either way); thresholds `{ "commits": 5, "lines": 200, "ignore": [globs] }` |
 | `gate.design` | the pre-commit hook: say when staged code belongs to a built item whose design isn't staged (@drift-both): `warn` (default) or `off`; never blocks |
 | `gate.commit` / `gate.truth` | the pre-commit hook: the gate for staged code (`warn`, the default, `block` or `off`); whether the docs still describe the code (N25, N33, N38): `warn` (default) or `block` (@shared-hook) |
 | `code.roots` / `code.ignore` / `code.unmapped` | the source folders every file in which should belong to an item (paths from the project root, may start with `../`; default none, which turns the check off; `anaxi-check roots` suggests them); globs left out; N33's severity, `warn` (default) or `block` (@code-roots) |
