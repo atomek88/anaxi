@@ -26,12 +26,15 @@ Done when: a fresh clone, after the printed `git config core.hooksPath tools/hoo
 - `anaxi-init.sh`: if `core.hooksPath` is unset, write `tools/hooks/pre-commit` (or update one Anaxi wrote) and set it.
   If the project already has a hooks path, add the Anaxi lines to that hook, marked, and never overwrite the rest.
 - The hook runs `anaxi-check truth --staged`, which prints the truth nudges for items touched by staged files and
-  exits 1 only when `gate.truth` is `block`.
+  exits 1 only when `gate.truth` is `block`. With `--staged` it also lists built items whose code is staged but whose
+  design is not (@drift-both); that list only warns, never blocks. → from code 2026-12-29
+- The hook finds Anaxi at `$ANAXI_HOME`, a vendored `tools/anaxi`, `~/.anaxi/home`, then the npm package (`anaxi --home`);
+  if none is found it says so and skips. → from code 2026-12-29
 - `gate: { commit: …, truth: "warn" | "block" }`; `warn` is the default, following the rule "call out, don't block".
 
 **Contract.**
 *Command.* `anaxi-check truth [--staged] [--json]`: N25, N33 and N38 (with `--staged`, only for items whose files or
-docs are staged). Exit 0, or 1 with `gate.truth: "block"` and a nudge.
+docs are staged). Exit 0, or 1 with `gate.truth: "block"` and a nudge. `--json` prints `{ format, mode: "warn" | "block", nudges, behind }`. → from code 2026-12-29
 *Init.* Prints `Shared hook: tools/hooks/pre-commit. Other clones: git config core.hooksPath tools/hooks`.
 *CI.* A QUICKSTART example: check out with full history, then run `anaxi-ci.sh` and `anaxi-check truth`.
 
@@ -44,3 +47,4 @@ docs are staged). Exit 0, or 1 with `gate.truth: "block"` and a nudge.
 ## As built
 - 2026-12-01 · slice 6: `anaxi-init` sets `core.hooksPath` only when `.git/hooks` holds nothing of the project's own (or only an Anaxi hook); otherwise the marked block goes into `.git/hooks/pre-commit`, and init says how to share it. Why: `core.hooksPath` switches off every hook in `.git/hooks`, so setting it there would silently drop the project's own hooks
 - 2026-12-01 · slice 6: the hook prints `truth`'s output to stderr, with a line saying the docs no longer describe the code. Why: git shows a hook's stderr; the contract didn't say where it goes
+- 2026-12-29 · `anaxi-init`: a hook that runs Anaxi's checks but lacks the markers (maybe edited by hand) is kept, never rewritten; init says so, and says to add the `truth --staged` line if it's missing. In a project that already has `anaxi.json`, init only installs the hook and suggests `code.roots`. → from code 2026-12-29
