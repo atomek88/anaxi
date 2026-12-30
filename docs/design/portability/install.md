@@ -20,3 +20,7 @@ machine Anaxi is developed on; keep working copies on local disk with the NAS as
 CI (the `anaxi--vX.Y.Z` tag, or a vendored copy); then run `/anaxi:doctor` (or `anaxi-check doctor`).
 
 Done when a new machine is set up from QUICKSTART alone and `doctor` is all ✓.
+
+## Open questions
+
+- [ ] D1 · QUICKSTART now sets up a machine differently from this What: one curl line (`tools/setup-machine.sh <folder> [--pull|--dry-run|--dev]`) installs the npm package `anaxi` and the plugin and checks every project in a folder; the npm package gives a global `anaxi` CLI (`anaxi doctor`, `anaxi init --agent codex,opencode`, `anaxi upgrade`) that Codex and OpenCode use with no plugin; the plugin needs the `claude` command (the desktop app has none); updating also means `npm i -g anaxi@latest` and `anaxi upgrade` per project. Should the What say this, and should the Why and "Done when" cover non-Claude agents and the desktop app? → proposed: yes. Rewrite the What around three steps (machine once, each project with `anaxi init`, update with `anaxi upgrade`), name `setup-machine` and the npm package, and reword "Done when" to "a new machine is set up from QUICKSTART alone and `anaxi doctor` is all ✓ in each project".
