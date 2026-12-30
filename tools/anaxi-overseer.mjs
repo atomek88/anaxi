@@ -9,7 +9,8 @@
 //   anaxi overseer merge @id… | --all | --holds [--said "…"]   onto the current branch
 //   anaxi overseer drop @id… [--why "…"]       off anaxi/upkeep, and not redone until new code
 //   anaxi overseer prompt @id                  the job as the overseer would give it, for an agent to do in a session with the person
-//   anaxi overseer --setup [--agent CMD] [--triage CMD] [--follow BRANCH] [--ci github] [--no-hook] [--test]
+//   anaxi overseer --setup [--agent CMD] [--triage CMD] [--follow BRANCH] [--edit items|all] [--apply approve|auto]
+//                          [--ci github] [--no-hook] [--test]
 //   anaxi overseer                             the watcher: a pass after the followed branch moves (--install: at login)
 //   anaxi overseer --once --wait | --kick      what the post-commit hook runs: wait for the debounce, then a pass
 //   anaxi overseer --once --pr                 in CI: then push anaxi/upkeep and the ledger, and open or update a PR
@@ -51,7 +52,7 @@ if (flag('help') || sub === 'help') {
   if (!r) die('not a git repo: nothing to oversee');
   console.log(flag('json') ? JSON.stringify(r, null, 2) : n != null ? replayText(r) : dryText(r));
 } else if (flag('setup')) {
-  const r = setup(model.cfg, { agent: opt('agent'), triage: opt('triage'), follow: opt('follow'), ci: opt('ci'), hook: !flag('no-hook'), test: flag('test') });
+  const r = setup(model.cfg, { agent: opt('agent'), triage: opt('triage'), follow: opt('follow'), ci: opt('ci'), hook: !flag('no-hook'), test: flag('test'), edit: opt('edit'), apply: opt('apply') });
   if (flag('json')) console.log(JSON.stringify({ format: 'anaxi/1', ...r }, null, 2));
   else {
     for (const l of r.lines) console.log(`${l.what.padEnd(8)} ${l.text}`);

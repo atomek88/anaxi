@@ -24,7 +24,8 @@ O="node ${CLAUDE_PLUGIN_ROOT}/tools/anaxi-overseer.mjs"
   name the secret to add.
 - **`review`**: run `$O review` and show it. For an item the person asks about, `$O review @id` (the code that moved it
   beside the design change; `--code` for the hunks). Explain each change in a sentence.
-- **`merge @id…` / `drop @id…`**: only on the person's word in this conversation. Pass their words:
+- **`merge @id…` / `drop @id…`**: only on the person's word in this conversation. A merge of several is one commit,
+  through the project's hooks; if a hook refuses it, nothing lands: tell the person what the hook said. Pass their words:
   `$O merge @id --said "<their words>"`, `$O drop @id --why "<their words>"`. A refused merge (stale, uncommitted
   files) says why: tell them, don't work around it.
 

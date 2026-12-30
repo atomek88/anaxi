@@ -28,7 +28,7 @@ export function settings(cfg) {
     if (!follow) for (const b of ['main', 'master']) { try { git(cfg, ['rev-parse', '--verify', '-q', `refs/heads/${b}`]); follow = b; break; } catch {} }
   }
   return { enabled: o.enabled === true, agent: o.agent || null, triage: o.triage || o.agent || null, follow: follow || 'main',
-    apply: o.apply || 'approve', debounce: ms(o.debounce), maxJobs: o.maxJobs ?? 6, maxRuns: o.maxRuns ?? 20, words: o.words ?? 3000 };
+    apply: o.apply || 'approve', edit: o.edit === 'all' ? 'all' : 'items', debounce: ms(o.debounce), maxJobs: o.maxJobs ?? 6, maxRuns: o.maxRuns ?? 20, words: o.words ?? 3000 };
 }
 
 /** Where the overseer keeps its state, in the repo's .git (shared by its worktrees): { dir, log }, or null outside git. */

@@ -1206,7 +1206,9 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(!/→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && !g('status', '--porcelain').trim(), 'overseer --once: the working tree is never touched');
   const led = g('log', 'refs/anaxi/overseer', '--format=%B');
   ok(/Anaxi-Overseer: @r fact/.test(led) && /Anaxi-Overseer: @s holds/.test(led), 'overseer --once: a verdict per job in the ledger');
-  ok(r.jobs.find((j) => j.id === '@s')?.landed && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(fs.readFileSync(path.join(op, 's.md'), 'utf8')), 'overseer --once: a holds lands on the followed branch when it is checked out and clean');
+  ok(!r.jobs.find((j) => j.id === '@s')?.landed && !/agent\)/.test(fs.readFileSync(path.join(op, 's.md'), 'utf8')) && g('log', '-1', '--format=%s').trim() === 'code 2', 'overseer --once: by default nothing lands on the followed branch by itself, holds included');
+  const mh = O('merge', '--holds');
+  ok(mh.merged?.[0]?.id === '@s' && mh.merged[0].ok && /built: yes \(\d{4}-\d\d-\d\d, agent\)/.test(fs.readFileSync(path.join(op, 's.md'), 'utf8')), `overseer merge --holds: the holds land when asked (${JSON.stringify(mh)})`);
   let rv = O('review');
   ok(rv.jobs.map((j) => j.id).join() === '@r' && rv.jobs[0].verdict === 'fact' && rv.jobs[0].from.length === 2 && /one\.ts now/.test(rv.jobs[0].reason), `overseer review: one line per waiting job, the landed holds gone (${JSON.stringify(rv.jobs)})`);
   const one = O('review', '@r');
@@ -1216,6 +1218,18 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(dr0.dropped?.[0]?.ok && !O('review').jobs.length && /Anaxi-Overseer: @r dropped/.test(g('log', 'refs/anaxi/overseer', '--format=%B')), `overseer drop: off the branch, in the ledger (${JSON.stringify(dr0)})`);
   const logf = path.join(op, '.git', 'anaxi-overseer.log'), lines = fs.readFileSync(logf, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   ok(lines.some((l) => l.tier === 'triage' && l.wordsIn > 0) && lines.some((l) => l.tier === 'agent' && l.id === '@r' && l.ok), 'overseer --once: every run is logged, with its words');
+  { // the project's own pre-commit hook runs on the overseer's commits (a secret scan here), and its own check comes first
+    W('.git/hooks/pre-commit', '#!/bin/sh\ngit diff --cached | grep -q "DO-NOT-COMMIT" && { echo "secret scan: blocked" >&2; exit 1; }\nexit 0\n'); fs.chmodSync(path.join(op, '.git/hooks/pre-commit'), 0o755);
+    const hooked = script('hooked', 'printf "Uses DO-NOT-COMMIT here.  → from code 2026-12-29\\n" >> r.md; echo "REASON: the hook should stop this"');
+    const keyed = script('keyed', 'printf "Set api_key = \\"Zx81Kq0Lp2Mn3Bv4Cx5Zq6Wr7\\" first.  → from code 2026-12-29\\n" >> r.md; echo "REASON: wrote a key"');
+    for (const [agent, re, label] of [[hooked, /pre-commit hook refused/, 'the project\'s pre-commit hook refuses a job: rejected, nothing committed'], [keyed, /looks like a secret/, 'a made-up key in an edit is rejected before any commit']]) {
+      cfgJ(agent); g('commit', '-qam', `agent ${label.slice(0, 10)}`);
+      for (let i = 0; i < 2; i++) { W('src/r/one.ts', `${label.length}${i}\n`); g('commit', '-qam', `code for ${label.slice(0, 10)} ${i}`); }
+      const before = g('rev-list', '--count', 'main..anaxi/upkeep').trim(); const rr = O('--once'), jr = rr.jobs?.find((j) => j.id === '@r');
+      ok(jr?.verdict === 'rejected' && re.test(jr.reason) && g('rev-list', '--count', 'main..anaxi/upkeep').trim() === before && !/DO-NOT-COMMIT|Zx81Kq/.test(g('show', 'anaxi/upkeep:r.md')), `overseer: ${label} (${JSON.stringify(rr.jobs)})`);
+    }
+    fs.rmSync(path.join(op, '.git/hooks/pre-commit'));
+  }
   cfgJ(bad); g('commit', '-qam', 'bad agent');
   for (let i = 3; i <= 4; i++) { W('src/r/one.ts', `${i}\n`); g('commit', '-qam', `code ${i}`); }
   r = O('--once'); const rj = r.jobs.find((j) => j.id === '@r');
@@ -1234,7 +1248,7 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   r = O('--once'); ok(r.jobs.find((j) => j.id === '@r')?.verdict === 'fact', `overseer --once: new code reopens a dropped item (${JSON.stringify(r.jobs)})`);
   W('notes.txt', 'x\n');
   const mg = O('merge', '@r', '--said', 'merge @r');
-  ok(mg.merged?.[0]?.ok && /→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && /Merged on the person's word: "merge @r"/.test(g('log', '-1', '--format=%B')) && /Anaxi-Overseer: @r merged/.test(g('log', 'refs/anaxi/overseer', '--format=%B')) && !O('review').jobs.length, `overseer merge: onto the current branch, with the person's words, in the ledger (${JSON.stringify(mg)})`);
+  ok(mg.merged?.[0]?.ok && /→ from code/.test(fs.readFileSync(path.join(op, 'r.md'), 'utf8')) && !g('status', '--porcelain', '--', 'r.md').trim() && /Merged on the person's word: "merge @r"/.test(g('log', '-1', '--format=%B')) && /Anaxi-Overseer: @r merged/.test(g('log', 'refs/anaxi/overseer', '--format=%B')) && !O('review').jobs.length, `overseer merge: onto the current branch, with the person's words, in the ledger (${JSON.stringify(mg)})`);
   r = O('--once'); ok(r.ok && !r.jobs.length, `overseer --once: nothing to redo after a merge (${JSON.stringify(r)})`);
   const { checkEdit, parseTriage } = await import('./lib/pass.mjs');
   ok(!fs.existsSync(path.join(op, '.git', 'anaxi-overseer', 'wt')), 'overseer: the worktree is outside .git, where agent CLIs refuse to write');
@@ -1260,6 +1274,13 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   const j = JSON.parse(fs.readFileSync(path.join(os2, 'anaxi.json'), 'utf8'));
   ok(r.code === 0 && j.overseer.enabled === true && j.overseer.agent === 'sh -c "cat >/dev/null"' && j.docs.length === 1 && hookInstalled(cfgOf()) && fs.existsSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml')) && /What it would have done here/.test(r.out), `overseer --setup: settings, the hook, the CI workflow, then the replay (${r.out.slice(0, 400)})`);
   const hk = fs.readFileSync(path.join(os2, '.git', 'hooks', 'post-commit'), 'utf8');
+  { const { installHook, hookState } = await import('./lib/oversee-setup.mjs'), hf = path.join(os2, '.git', 'hooks', 'post-commit');
+    fs.writeFileSync(hf, '#!/bin/sh\necho mine\nexit 0\n# >>> anaxi overseer (old)\nold block\n# <<< anaxi overseer\n');
+    ok(hookState(cfgOf()) === 'unreachable', 'doctor: an overseer block after the hook\'s exit 0 is unreachable');
+    installHook(cfgOf()); const t2 = fs.readFileSync(hf, 'utf8');
+    ok(hookState(cfgOf()) === 'ok' && t2.indexOf('>>> anaxi overseer') < t2.indexOf('echo mine') && /\n\(\n[\s\S]*\n\) \|\| true\n# <<< anaxi overseer/.test(t2) && !/old block/.test(t2) && /exit 0\n?$/.test(t2), `overseer --setup: the block moves to the top, in a subshell, before the project's exit 0 (${t2.slice(0, 200)})`);
+    const ran = spawnSync('sh', [hf], { cwd: os2, encoding: 'utf8', env: { ...process.env, ANAXI_OVERSEER: '1' } }); // its own lines only: no pass started ok(ran.status === 0 && /mine/.test(ran.stdout), 'post-commit: the project\'s own lines still run after the overseer\'s block');
+    fs.writeFileSync(hf, hk); }
   O('--setup', '--agent', 'sh -c "cat >/dev/null"'); ok(fs.readFileSync(path.join(os2, '.git', 'hooks', 'post-commit'), 'utf8') === hk && (hk.match(/>>> anaxi overseer/g) || []).length === 1, 'overseer --setup: run twice, the hook block is written once');
   ok(/ANTHROPIC_API_KEY/.test(fs.readFileSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml'), 'utf8')) && !/sk-/.test(fs.readFileSync(path.join(os2, '.github', 'workflows', 'anaxi-overseer.yml'), 'utf8')), 'overseer --setup --ci github: names the secret, never a key');
   g('checkout', '-qb', 'feature');

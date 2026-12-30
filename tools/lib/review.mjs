@@ -87,35 +87,47 @@ export function reviewOneText(j) {
     '', `Why: ${j.reason || '—'}`, '', `merge ${j.id} · drop ${j.id} --why "…"`].join('\n');
 }
 
-/** Merge jobs onto the current branch, oldest first: [{ id, ok, why }]. which: ids, 'all' or 'holds'. */
+/** Merge jobs onto the current branch as one commit (one test round, however many jobs), through the project's own
+ *  hooks: [{ id, ok, why }]. which: ids, 'all' or 'holds'. Each job's change is applied without the generated index
+ *  (the pre-commit hook writes it). A job that doesn't apply, or a commit the hooks refuse, leaves the tree as it was. */
 export function merge(cfg, which, { said = null } = {}) {
   const t = top(cfg), jobs = waiting(cfg), out = [];
   const pick = which === 'all' ? jobs : which === 'holds' ? jobs.filter((j) => j.verdict === 'holds') : jobs.filter((j) => which.includes(j.id));
   for (const id of Array.isArray(which) ? which : []) if (!jobs.some((j) => j.id === id)) out.push({ id, ok: false, why: 'no such job waiting' });
   if (git(t, ['diff', '--cached', '--name-only']).trim()) return [...out, ...pick.map((j) => ({ id: j.id, ok: false, why: 'staged changes: commit or unstage them first' }))];
   let head = null; try { head = git(t, ['rev-parse', '--short', 'HEAD']).trim(); } catch {}
+  const index = cfg.index ? path.relative(t, path.resolve(cfg.root, cfg.index)).split(path.sep).join('/') : null;
+  const applied = [], bodies = [];
+  const dirtyAtStart = new Set(git(t, ['status', '--porcelain']).split('\n').filter(Boolean).map((l) => l.slice(3).replace(/^"|"$/g, ''))); // before anything is applied
   for (const j of pick) {
     if (j.stale) { out.push({ id: j.id, ok: false, why: 'stale: its design changed since; the next pass redoes it' }); continue; }
-    if (!j.files.length) { appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]); out.push({ id: j.id, ok: true, empty: true }); continue; } // changes nothing
-    const dirty = git(t, ['status', '--porcelain', '--', ...j.files]).trim();
-    if (dirty) { out.push({ id: j.id, ok: false, why: `uncommitted changes to ${j.files.join(', ')}` }); continue; }
-    try {
-      git(t, ['cherry-pick', '--no-commit', j.sha]);
-      if (!git(t, ['diff', '--cached', '--name-only']).trim()) { // already true here (a check written the same day): nothing to commit
-        appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]); out.push({ id: j.id, ok: true, empty: true }); continue;
-      }
-      const body = git(t, ['log', '-1', '--format=%B', j.sha]).trimEnd().replace(/^Anaxi-Overseer: (\S+) (\S+) (\S+)$/m, 'Anaxi-Overseer: $1 merged $3');
-      const msg = said ? body.replace(/\n\nAnaxi-Overseer:/, `\n\nMerged on the person's word: "${said}"\n\nAnaxi-Overseer:`) : body; // the trailer stays last
-      execFileSync('git', ['commit', '-q', '--no-verify', '-F', '-'], { cwd: t, input: `${msg}\n`, encoding: 'utf8', env: { ...process.env, ANAXI_OVERSEER: '1' }, stdio: ['pipe', 'pipe', 'pipe'] }); // its own commit starts no pass
-      appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]);
-      out.push({ id: j.id, ok: true });
-    } catch (e) {
-      try { git(t, ['cherry-pick', '--abort']); } catch { try { git(t, ['reset', '-q', '--merge']); } catch {} }
+    const files = j.files.filter((f) => f !== index);
+    if (!files.length) { appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]); out.push({ id: j.id, ok: true, empty: true }); continue; } // changes nothing
+    if (!applied.some((x) => x.id === j.id) && files.some((f) => dirtyAtStart.has(f))) { out.push({ id: j.id, ok: false, why: `uncommitted changes to ${files.filter((f) => dirtyAtStart.has(f)).join(', ')}` }); continue; }
+    const patch = git(t, ['diff', `${j.sha}~1`, j.sha, '--', ...files]);
+    try { git(t, ['apply', '--index', '--3way', '-'], patch); }
+    catch (e) {
+      try { git(t, ['checkout', 'HEAD', '--', ...files]); git(t, ['reset', '-q', 'HEAD', '--', ...files]); } catch {}
       appendLedger(cfg.root, [{ id: j.id, verdict: 'stale', sha: j.judged }]);
-      out.push({ id: j.id, ok: false, why: `conflict: left as it was; the next pass redoes it (${String(e.stderr || e.message).trim().split('\n')[0]})` });
+      out.push({ id: j.id, ok: false, why: `doesn't apply here any more: left as it was; the next pass redoes it (${String(e.stderr || e.message).trim().split('\n')[0]})` }); continue;
     }
+    if (!git(t, ['diff', '--cached', '--name-only', '--', ...files]).trim()) { appendLedger(cfg.root, [{ id: j.id, verdict: 'merged', sha: head || j.judged }]); out.push({ id: j.id, ok: true, empty: true }); continue; } // already true here
+    applied.push(j); bodies.push(git(t, ['log', '-1', '--format=%B', j.sha]).trimEnd());
   }
-  return out;
+  if (!applied.length) return out;
+  const reasons = bodies.map((b, i) => `- ${applied[i].id}: ${(b.split('\n\n')[1] || '').trim().split('\n')[0]}`);
+  const subject = applied.length === 1 ? bodies[0].split('\n')[0] : `anaxi overseer: ${applied.length} design updates (${applied.map((j) => j.id).slice(0, 4).join(' ')}${applied.length > 4 ? ' …' : ''})`;
+  const msg = `${subject}\n\n${applied.length === 1 ? (bodies[0].split('\n\n')[1] || '').trim() : reasons.join('\n')}${said ? `\n\nMerged on the person's word: "${said}"` : ''}\n\n${applied.map((j) => `Anaxi-Overseer: ${j.id} merged ${j.judged}`).join('\n')}\n`;
+    try {
+    execFileSync('git', ['commit', '-q', '-F', '-'], { cwd: t, input: msg, encoding: 'utf8', env: { ...process.env, ANAXI_OVERSEER: '1', GIT_OPTIONAL_LOCKS: '0' }, stdio: ['pipe', 'pipe', 'pipe'] }); // the project's hooks run; its own commit starts no pass
+  } catch (e) { // the hooks refused it (a secret scan, a check): nothing lands, the jobs stay waiting
+    const all = applied.flatMap((j) => j.files.filter((f) => f !== index));
+    try { git(t, ['reset', '-q', 'HEAD', '--', ...all]); git(t, ['checkout', '--', ...all]); } catch {}
+    const why = `your pre-commit hook refused the merge, so nothing landed: ${String(e.stderr || e.stdout || e.message).trim().split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 120)}`;
+    return [...out, ...applied.map((j) => ({ id: j.id, ok: false, why }))];
+  }
+  appendLedger(cfg.root, applied.map((j) => ({ id: j.id, verdict: 'merged', sha: head || j.judged })));
+  return [...out, ...applied.map((j) => ({ id: j.id, ok: true }))];
 }
 
 /** Drop jobs from anaxi/upkeep and record it: [{ id, ok, why }]. */
@@ -134,11 +146,13 @@ export function drop(cfg, ids, { why = '' } = {}) {
   return out;
 }
 
-/** After a pass: holds land on the followed branch directly when it's checked out in the main tree, nothing is
- *  staged and the item's files are clean; otherwise they wait. Never in CI. */
+/** After a pass, only with "apply": "auto": holds land on the followed branch, as one commit, when it's checked out
+ *  in the main tree, nothing is staged and the item's files are clean; otherwise (and by default) they wait for
+ *  review like any job. Never in CI. */
 export function landHolds(cfg) {
-  if (process.env.CI) return [];
-  const s = settings(cfg), t = top(cfg);
+  const s = settings(cfg);
+  if (process.env.CI || s.apply !== 'auto') return [];
+  const t = top(cfg);
   let branch = null; try { branch = git(t, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(); } catch {}
   if (branch !== s.follow) return [];
   const idx = path.resolve(t, git(t, ['rev-parse', '--git-path', 'index.lock']).trim());

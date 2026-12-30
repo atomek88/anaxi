@@ -5,6 +5,20 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
+## Unreleased
+
+### For your project
+- do: if you turned the overseer on, run `anaxi overseer --setup` again: it moves its post-commit block to the top of the hook (an older one after an `exit 0` never ran), and says what it may edit
+- old: holds no longer land on your branch by themselves; `anaxi overseer review` and `merge --holds` take them, or set `"apply": "auto"`
+- optional: `"overseer": { "edit": "all" }` lets it edit the project's own docs that items point at; by default only Anaxi's item pages
+
+### Changes
+
+- 2026-12-29 · tools · the overseer's commits and merges go through the project's own hooks (never `--no-verify`), and it rejects anything that looks like a key before committing · from agent users: a made-up key it wrote reached `main`, where the same in a person's commit was stopped
+- 2026-12-29 · tools · `overseer.edit`: `"items"` (default) edits only the item's own page, the docs it points at are read; `"all"` as before · it edited a project's own docs
+- 2026-12-29 · tools · holds wait for review like any job (`"apply": "auto"` lands them); a merge of several jobs is one commit · each holds was a commit to `main` and a test round
+- 2026-12-29 · tools · setup puts the post-commit block right after the shebang, in a subshell, and moves an old one; doctor warns about a block after an `exit` · in hydra it sat after `exit 0` and never ran
+
 ## 0.20.0 · 2026-12-29
 
 The overseer, experimental but usable: run on Anaxi's own repo and on a second project, with what those runs found

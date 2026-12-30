@@ -127,7 +127,9 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   depth, target, risk, built, code or uses, or to a decided question; each added line a `→ from code <day>` fact, an
   unchecked `→ proposed:` question, or an answer: an agent's, or a person's quoting words found in a commit message or a
   markdown file, wherever it is; elsewhere, any line, except in the why and the what, D0 and D1) or reset; one commit per job (`Anaxi-Overseer: @id <verdict> <head>` trailer); a verdict per job on
-  `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. With `code.roots`, files no item
+  `refs/anaxi/overseer`; a JSON line per run and per pass in `.git/anaxi-overseer.log`. Commits run the project's hooks
+  (never `--no-verify`); a refusal, or an added line that looks like a credential (`SECRET` in `pass.mjs`), rejects the
+  job. With `"edit": "items"` (default) the agent may edit only the item's own file; its parts are given as read-only. With `code.roots`, files no item
   covers added since the last `coverage` verdict (else the last 20 commits) are one `coverage:<folder>` job each, sent
   to `agent` without triage: it fills a `new --small` skeleton beside the nearest item (`source: code`, `built: yes`,
   `code:`, the why as proposed questions) or adds the files to a nearby item's `code:`; checked (only those files, no
@@ -144,7 +146,9 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   onto the current branch, oldest first: refused for a stale job, staged changes, or uncommitted changes to its files;
   a conflict is aborted and the job marked `stale` (the next pass redoes it); the trailer becomes `merged`.
   `drop @id… [--why "…"]` rebuilds `anaxi/upkeep` without them and records `dropped` (not redone until new code).
-  After `--once`, holds are merged when the main tree is on `follow` with nothing staged (never with `CI` set).
+  A merge of several jobs is one commit, through the project's hooks (a refusal leaves the tree as it was and the jobs
+  waiting); each job's diff is applied without the generated index. Only with `"apply": "auto"` are holds merged
+  after `--once` (the main tree on `follow`, nothing staged, never with `CI` set).
 - `anaxi overseer --setup [--agent CMD] [--triage CMD] [--follow BRANCH] [--ci github] [--no-hook] [--test] [--json]`:
   finds `claude`, `codex`, `opencode` on PATH, picks the first that isn't logged out when `--agent` isn't given (its
   non-interactive flags filled in), writes `overseer` in `anaxi.json` with `enabled: true`, writes the marked

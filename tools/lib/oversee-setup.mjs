@@ -71,23 +71,35 @@ function hooksDir(top) {
   return hp ? path.resolve(top, hp) : path.resolve(top, git(top, ['rev-parse', '--git-path', 'hooks']));
 }
 
-/** Write Anaxi's overseer block into the post-commit hook, as a marked block beside anything else in it. */
+/** Write Anaxi's overseer block into the post-commit hook: right after the shebang, in a subshell, so an `exit` in
+ *  the project's own lines can't skip it and its own `exit`s can't skip the project's lines. A block already there
+ *  (anywhere, even after an `exit 0`, where older versions put it) is moved. */
 export function installHook(cfg) {
   const top = git(cfg.root, ['rev-parse', '--show-toplevel']), dir = hooksDir(top), file = path.join(dir, 'post-commit');
-  const block = `${HOOK_START} (written by anaxi overseer --setup)\n${fs.readFileSync(path.join(HERE, '..', 'hooks', 'post-commit'), 'utf8').split('\n').filter((l) => !l.startsWith('#!')).join('\n').trim()}\n${HOOK_END}`;
+  const body = fs.readFileSync(path.join(HERE, '..', 'hooks', 'post-commit'), 'utf8').split('\n').filter((l) => !l.startsWith('#!')).join('\n').trim();
+  const block = `${HOOK_START} (written by anaxi overseer --setup; it starts a pass in the background and never stops the rest)\n(\n${body}\n) || true\n${HOOK_END}`;
   fs.mkdirSync(dir, { recursive: true });
-  let text = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '#!/bin/sh\n', what;
-  if (text.includes(HOOK_START)) { text = text.replace(new RegExp(`${HOOK_START}[\\s\\S]*?${HOOK_END}`), block); what = 'updated'; }
-  else { text = `${text.trimEnd()}\n${block}\n`; what = fs.existsSync(file) ? 'added to' : 'created'; }
-  fs.writeFileSync(file, text); fs.chmodSync(file, 0o755);
-  return { file: path.relative(top, file), what };
+  const had = fs.existsSync(file);
+  let text = had ? fs.readFileSync(file, 'utf8') : '#!/bin/sh\n';
+  const moved = text.includes(HOOK_START);
+  text = text.replace(new RegExp(`\\n?${HOOK_START}[\\s\\S]*?${HOOK_END}\\n?`), '\n');
+  const lines = text.split('\n'), at = lines[0].startsWith('#!') ? 1 : 0;
+  if (!at) lines.unshift('#!/bin/sh');
+  lines.splice(at || 1, 0, block);
+  fs.writeFileSync(file, `${lines.join('\n').replace(/\n{3,}/g, '\n\n').trimEnd()}\n`); fs.chmodSync(file, 0o755);
+  return { file: path.relative(top, file), what: moved ? 'updated' : had ? 'added to' : 'created' };
 }
 
-export function hookInstalled(cfg) {
-  const top = tryGit(cfg.root, ['rev-parse', '--show-toplevel']); if (!top) return false;
+/** 'ok', 'unreachable' (after a line that exits the hook first: re-run --setup) or null when it isn't installed. */
+export function hookState(cfg) {
+  const top = tryGit(cfg.root, ['rev-parse', '--show-toplevel']); if (!top) return null;
   const f = path.join(hooksDir(top), 'post-commit');
-  return fs.existsSync(f) && fs.readFileSync(f, 'utf8').includes(HOOK_START);
+  if (!fs.existsSync(f)) return null;
+  const lines = fs.readFileSync(f, 'utf8').split('\n'), start = lines.findIndex((l) => l.startsWith(HOOK_START));
+  if (start < 0) return null;
+  return lines.slice(0, start).some((l) => /^\s*exit\b/.test(l)) ? 'unreachable' : 'ok';
 }
+export function hookInstalled(cfg) { return hookState(cfg) === 'ok'; }
 
 // ------------------------------------------------------------------ the login service (the watcher, always on)
 
@@ -162,7 +174,7 @@ jobs:
  * --setup: [{ what, text }] lines, and the settings written. Flags only (any shell, CI, an agent): agent, triage,
  * follow, ci ('github'), hook (false: --no-hook), test (spend one tiny run per command).
  */
-export function setup(cfg, { agent, triage, follow, ci, hook = true, test = false } = {}) {
+export function setup(cfg, { agent, triage, follow, ci, hook = true, test = false, edit, apply } = {}) {
   const out = [], say = (what, text) => out.push({ what, text });
   const found = Object.keys(CLIS).filter(on);
   say(found.length ? 'found' : 'missing', found.length ? `model CLIs: ${found.map((b) => { const l = loggedIn(b); return `${b}${l === true ? ' (logged in)' : l === false ? ' (logged out)' : ''}`; }).join(', ')}` : 'no model CLI on PATH (claude, codex or opencode): --agent "…" names another');
@@ -171,9 +183,10 @@ export function setup(cfg, { agent, triage, follow, ci, hook = true, test = fals
   if (!cfg.file) { say('missing', 'no anaxi.json: anaxi init first'); return { lines: out, ok: false }; }
   const json = JSON.parse(fs.readFileSync(cfg.file, 'utf8'));
   const prev = json.overseer || {};
-  json.overseer = { ...prev, enabled: true, ...(a ? { agent: a } : {}), ...(tr ? { triage: tr } : {}), ...(follow ? { follow } : {}) };
+  json.overseer = { ...prev, enabled: true, ...(a ? { agent: a } : {}), ...(tr ? { triage: tr } : {}), ...(follow ? { follow } : {}), ...(edit ? { edit } : {}), ...(apply ? { apply } : {}) };
   fs.writeFileSync(cfg.file, `${JSON.stringify(json, null, 2)}\n`);
   say(prev.enabled ? 'updated' : 'enabled', `overseer in ${path.basename(cfg.file)}: ${a ? `agent "${a}"` : 'no agent command yet (--agent "…")'}${tr && tr !== a ? `, triage "${tr}"` : ''}`);
+  say('note', `it edits ${json.overseer.edit === 'all' ? 'items and the project\'s own docs they point at (edit: "all")' : 'only the items\' own pages; the project\'s own docs they point at are read, never edited ("edit": "all" allows it)'}; every change, holds included, waits for anaxi overseer review${json.overseer.apply === 'auto' ? ' (apply: "auto": holds land by themselves)' : ''}, and lands through your hooks`);
   if (a && !CLIS[a.split(/\s+/)[0]]) say('note', `"${a.split(/\s+/)[0]}" isn't a CLI Anaxi knows: it must read the prompt on stdin and edit files in the folder it runs in`);
   if (hook) { const h = installHook({ ...cfg }); say(h.what, `${h.file} (the overseer's block: starts a pass after a commit on ${settings({ ...cfg, overseer: json.overseer }).follow}, prints nothing)`); }
   else say('skipped', 'the post-commit hook (--no-hook): run anaxi overseer, or --install, or CI');
@@ -197,7 +210,8 @@ export function overseerChecks(cfg) {
   if (!s.enabled) return out; // the suggestion to turn it on is suggestion(), which needs the model
   const top = tryGit(cfg.root, ['rev-parse', '--show-toplevel']);
   const wf = top && fs.existsSync(path.join(top, '.github', 'workflows', 'anaxi-overseer.yml')), svc = serviceFile(cfg) && fs.existsSync(serviceFile(cfg));
-  if (!hookInstalled(cfg) && !wf && !svc) add('warn', 'enabled, but nothing starts it: no post-commit hook, no login service, no CI workflow', 'anaxi overseer --setup');
+  if (hookState(cfg) === 'unreachable') add('warn', 'the post-commit hook exits before the overseer\'s block, so commits never start it', 'anaxi overseer --setup (moves the block to the top)');
+  else if (!hookInstalled(cfg) && !wf && !svc) add('warn', 'enabled, but nothing starts it: no post-commit hook, no login service, no CI workflow', 'anaxi overseer --setup');
   for (const [tier, cmd] of [['agent', s.agent], ['triage', s.triage]]) {
     if (!cmd) { if (tier === 'agent') add('fail', 'no model command (overseer.agent)', 'anaxi overseer --setup --agent "claude -p"'); continue; }
     const bin = cmd.split(/\s+/)[0];

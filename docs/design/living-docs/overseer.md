@@ -123,10 +123,13 @@ changed; `anaxi check` has no new error; no change to `depth`, `target`, `risk`,
 fact line carries `→ from code <day>`; an answer it records quotes words found verbatim in the source it names
 (commit messages on `follow`, other docs, the chat-answers file; PR and review comments in CI through `gh`).
 
-*Where it lands*: a `holds` runs `verify --by agent`; it commits straight to `follow` when that's checked out in the
-main tree and the item's files are clean, and otherwise (or in CI) waits like any job. Every other job is one commit on
-`anaxi/upkeep` (`anaxi overseer: @id <verdict>`, its reason, the commits that moved it, and the source of any answer).
-With `"apply": "auto"` the mechanical part commits to `follow`; with `"commit"`, every job does, when the tree is clean.
+*Where it lands*: every job, a `holds` included, is one commit on `anaxi/upkeep` (`anaxi overseer: @id <verdict>`, its
+reason, the commits that moved it, and the source of any answer), made through the project's own hooks, never
+`--no-verify`; a commit the hooks refuse is `rejected`. Nothing reaches `follow` until a person merges it, and a merge
+of several jobs is one commit (one test round), through the hooks again. Only `"apply": "auto"` lands holds by
+themselves (one commit, when `follow` is checked out and clean). *What it edits*: `"edit": "items"` (default), only the
+item's own file; the project's own docs an item points at as parts are read, and a stale line there becomes a
+proposed question; `"edit": "all"` lets it edit them too. Setup says which is on.
 
 *The ledger*: `refs/anaxi/overseer`, a chain of empty commits, one per verdict, each with
 `Anaxi-Overseer: @id <holds|fact|behaviour|rejected|merged|dropped> <sha>` (sha: the head it judged). An item's work
@@ -194,7 +197,7 @@ In this order; each step is usable alone:
 Tests in `tools/selftest.mjs`, in a temporary repo: a commit that changes code with its design is no job; the same
 without the design and over the threshold is one; a trailer leaves it out; a shared file is one shared job; `--replay`
 counts match; the stub agent's job lands on `anaxi/upkeep` and in the ledger; an edit to a second file is rejected;
-`drop` stops a redo; `merge` lands it and the drift is gone; a holds commits straight; doctor reports a missing command
+`drop` stops a redo; `merge` lands it and the drift is gone; a holds waits for review (`merge --holds`); a merge goes through the project's hooks; a made-up key is rejected; doctor reports a missing command
 and a failed pass; the hook exits at once when not enabled.
 
 ## As built
@@ -267,6 +270,15 @@ and a failed pass; the hook exits at once when not enabled.
   (`core.hooksPath`), so setup ran with `--no-hook` there. Then: all 21 of its built items still say `built: partly`,
   so no check could be recorded on any of them; `verify` now writes the day on such a mark and keeps the word.
 
+- 2026-12-29 · From agent users' feedback (the first outside use). (1) Commits skipped the project's hooks
+  (`--no-verify`), so a made-up key the model wrote into a page reached `main`, where the same key in a person's commit
+  was stopped: every commit now goes through the hooks, a refusal rejects the job, and `secretIn` rejects anything
+  that looks like a credential before any commit, and the prompt says never to write one. (2) It edited the project's
+  own docs through parts: `edit` defaults to the item's own page. (3) Holds landed on `main` by themselves, each a
+  commit and a test round: they wait now, and a merge is one commit. (4) In hydra, setup appended the block after the
+  hook's `exit 0`, so it never ran: the block goes right after the shebang in a subshell, and doctor warns about one
+  that can't be reached. Until a project has these, `/anaxi:overseer here @id` does one page with the person.
+
 ## Open questions
 
 - [x] D1 · (decide: person) How is it turned on? → decided: Tomasz Michalik 2026-12-03 (in chat): `"overseer": { "enabled": true }` in `anaxi.json`, marked experimental, plus starting it: `anaxi overseer` in a terminal, or `anaxi overseer --install` for a login service (launchd on macOS); the plugin never starts it, and `doctor` says when it's enabled but not running; said: "A. Two switches: the project allows it (overseer.enabled in anaxi.json), and a machine runs it (anaxi overseer, or --install)"
@@ -278,7 +290,7 @@ and a failed pass; the hook exits at once when not enabled.
 - [x] D2 · (decide: person) Two tiers of model? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, `"triage": "claude -p --model haiku", "agent": "claude -p --model sonnet"`; `triage` defaults to `agent`; said: "Yes to 2"
 - [x] D2 · (decide: person) How much per pass? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): 6 jobs a pass, 20 model runs a day, 3,000 words a job; said: "3. Limits per pass: 6 jobs, 20 runs a day, 3,000 words a job?" (accepted with 2)
 - [x] D2 · (decide: person) May it write a why, a what or an answer? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, when a person's answer is known and it can quote it; it doesn't decide those itself; said: "It should be able to write these … if the decision fact/answer is known, but it may not always decide itself"
-- [x] D2 · (decide: person) Do `holds` verdicts wait for approval? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): no; a holds only rewrites the checked date, so it commits to the followed branch when that's checked out and the item's files are clean (else it waits, and `merge --holds` takes it; in CI it goes in the pull request); facts, proposals and recorded answers always wait; chose "No, commit directly"
+- [x] D2 · (decide: person) Do `holds` verdicts wait for approval? → replaced 2026-12-29 (in chat, Tomasz Michalik, from agent users' feedback, recorded by the agent): yes, they wait like any job; only `"apply": "auto"` lands them; said: "It commits to main by itself when a page is still correct, and each of those commits stars a test round"; it was: decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): no; a holds only rewrites the checked date, so it commits to the followed branch when that's checked out and the item's files are clean (else it waits, and `merge --holds` takes it; in CI it goes in the pull request); facts, proposals and recorded answers always wait; chose "No, commit directly"
 - [x] D2 · (decide: person) Which branch does it follow? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): the default branch only; `follow` changes it; chose "Default branch only"
 - [x] D2 · (decide: person) Hand a found job to the coding agent first? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): no wait; a job runs in the pass that finds it, and the brief still names items whose design is behind; chose "Run straight away"
 - [x] D2 · (decide: person) May doctor suggest turning it on? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, one info line in doctor when in-step is below 70%, never in the brief; chose "Yes, one info line"
@@ -286,6 +298,8 @@ and a failed pass; the hook exits at once when not enabled.
 - [x] D3 · The contract and failure: settings, commands, the job, triage and agent prompts, checks, the ledger, hooks, log, surfaces, setup, doctor → decided: Claude (agent) 2026-12-29: written above, from the adoption design reviewed with the person
 - [x] D2 · (decide: person) How strict is the check on what the agent writes? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): strict on the why, the what, marks and decided questions; free where the code is the evidence (D2 and deeper); said: "we want the docs to be close, probabilistic to the project and possible code. It does not have to be perfect, but knowledgeably documenting the system"
 - [x] D2 · (decide: person) Can a person and the session's agent do a job by hand? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): yes, `anaxi overseer prompt @id` and `/anaxi:overseer here @id`; said: "Does anaxi also provide agent the tool and knowledge to update the anaxi docs manually with agent and human in the loop if needed? this would be a good break fix in case automatic fails"
+- [x] D2 · (decide: person) Do the project's own checks run on what the overseer commits? → decided: Tomasz Michalik 2026-12-29 (in chat, from agent users' feedback, recorded by the agent): yes, every commit and merge goes through the project's hooks, and the overseer rejects anything that looks like a key first; said: "It skips key check, made up key written into a page reached main in the copy; normal commit with th same kind of key was stopped"
+- [x] D2 · (decide: person) May it edit the project's own docs, not just Anaxi pages? → decided: Tomasz Michalik 2026-12-29 (in chat, recorded by the agent): only with `"edit": "all"`; by default the item's own page, and setup says so; said: "It can edit your existing docs, not just anaxi pages (maybe this is fine but should be on/off noted)"
 - [x] D4 · The build order and tests → decided: Claude (agent) 2026-12-29: five steps, each usable alone, dry run first; see Build
 - [x] D2 · How is a large commit handled? → decided: Claude (agent) 2026-12-29: by item, not by diff: one bounded job per drifted item (its `verify --bundle`), shared code counted only through `contract:` or once as a note; see Shape
 - [x] D2 · How does a pass not redo items still waiting on the branch? → decided: Claude (agent) 2026-12-29: a trailer per job commit on `anaxi/upkeep` is the ledger; it works in CI, where `.git` state doesn't survive

@@ -99,11 +99,13 @@ export function triagePrompt(jobs) {
     ...jobs.map((j) => `---\n## Job ${j.id}\n\n${j.prompt}`)].join('\n');
 }
 
-export function agentPrompt(j, files) {
+export function agentPrompt(j, files, readOnly = []) {
   return [`You keep this project's design docs in step with its code, for Anaxi. The item ${j.id} is built, and its code`,
     'changed since its design was last checked. Below is everything you need: what changed in the code, the design as it',
     'is, and what it must still do. Change the design only as these rules allow, then stop:',
     `- Edit only: ${files.join(', ')}.`,
+    ...(readOnly.length ? [`- Read, never edit: ${readOnly.join(', ')} (the project's own docs this item points at). If a line there is now wrong, say which in a proposed question on the item.`] : []),
+    '- Never write a key, token, password or other secret, real or made up, nor an example that looks like one: write <redacted>.',
     '- The shape, contracts, build notes and as-built notes (D2 and deeper): bring them in line with what the code does',
     '  now, as close as you can tell from the code. Mark a line you changed with `→ from code <today\'s date>` where it fits.',
     '- A choice someone should make (not just what the code does): add an unchecked question to the item\'s open questions,',
@@ -133,6 +135,16 @@ export function parseTriage(text) {
 
 // ------------------------------------------------------------------ the checks on what the agent wrote
 
+// anything that looks like a credential, real or made up: never committed (the project's own hook may not catch it)
+export const SECRET = /(sk-(ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|\b(api[_-]?key|secret|token|passw(or)?d|client[_-]?secret)\b\s*["']?\s*[:=]\s*["']?[A-Za-z0-9_\-\/+=]{16,})/i;
+/** The first added line in the tree's changes that looks like a secret, or null. */
+export function secretIn(wt) {
+  let d = ''; try { d = sh(wt, ['diff', '-U0', 'HEAD']); } catch {}
+  let untracked = []; try { untracked = sh(wt, ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean); } catch {}
+  const lines = [...d.split('\n').filter((l) => /^\+[^+]/.test(l)).map((l) => l.slice(1)), ...untracked.flatMap((f) => { try { return fs.readFileSync(path.join(wt, f), 'utf8').split('\n'); } catch { return []; } })];
+  return lines.find((l) => SECRET.test(l)) || null;
+}
+
 const FIELDS = ['depth', 'target', 'risk', 'built'];
 const marks = (it) => JSON.stringify({ ...Object.fromEntries(FIELDS.map((f) => [f, it?.fm?.[f] ?? it?.[f] ?? null])), code: it?.codePaths || [], uses: (it?.uses || []).map((u) => u.raw || u.item?.id) });
 
@@ -144,6 +156,7 @@ export function checkEdit(before, wtRoot, wt, j, files) {
   const outside = changed.filter((f) => !allowed.has(f));
   if (outside.length) return `edited outside the item: ${outside.slice(0, 3).join(', ')}`;
   if (!changed.length) return null;
+  const secret = secretIn(wt); if (secret) return `wrote something that looks like a secret (never committed): ${secret.trim().slice(0, 24)}…`;
   const after = evaluate(loadConfig(wtRoot));
   const newErrors = after.errors.filter((e) => !before.errors.includes(e));
   if (newErrors.length) return `anaxi check: ${newErrors[0]}`;
@@ -254,6 +267,7 @@ function checkDraft(before, w, j, rel, id, nearest) {
   const allowed = new Set([...(rel ? [wtRel(rel)] : []), ...nearest.map((n) => wtRel(n.file))]);
   const outside = changed.filter((f) => !allowed.has(f));
   if (outside.length) return `edited outside the draft: ${outside.slice(0, 3).join(', ')}`;
+  const secret = secretIn(w.wt); if (secret) return `wrote something that looks like a secret (never committed): ${secret.trim().slice(0, 24)}…`;
   const after = evaluate(loadConfig(w.root));
   const errs = after.errors.filter((e) => !before.errors.includes(e));
   if (errs.length) return `anaxi check: ${errs[0]}`;
@@ -284,11 +298,16 @@ function run(cmd, cwd, input) {
   return { ok: r.status === 0 && !r.error, out: r.stdout || '', error: r.error ? r.error.message : r.status ? (r.stderr || '').trim().split('\n')[0] || `exit ${r.status}` : null };
 }
 
+/** Commit a job on anaxi/upkeep with the project's own hooks (its secret scan, its checks): null, or why the hook
+ *  refused it, with the tree reset. Never --no-verify: what the overseer writes passes the same checks as a person's. */
 function commitJob(wt, j, verdict, reason, head, extra = '') {
   sh(wt, ['add', '-A']);
   const from = j.commits.length ? `\n\nFrom ${j.commits.length} commit${j.commits.length === 1 ? '' : 's'}: ${j.commits.slice(0, 12).join(' ')}` : '';
   const body = `anaxi overseer: ${j.id} ${verdict}\n\n${reason || ''}${from}${extra}\n\nAnaxi-Overseer: ${j.id} ${verdict} ${head}\n`;
-  sh(wt, ['commit', '-q', '--allow-empty', '--no-verify', '-F', '-'], body);
+  try { sh(wt, ['commit', '-q', '-F', '-'], body); return null; } catch (e) {
+    try { sh(wt, ['reset', '-q', '--hard']); sh(wt, ['clean', '-qfd']); } catch {}
+    return `the project's pre-commit hook refused it: ${String(e.stderr || e.stdout || e.message).trim().split('\n').filter(Boolean).slice(-1)[0]?.slice(0, 120) || 'no reason given'}`;
+  }
 }
 
 /**
@@ -309,7 +328,7 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       if (planOpen(p, closeReport(model, p))) continue;
       const r = check(w.root, ['plan', 'close', p.name]);
       if (r.status === 0) { if (model.cfg.index) try { sh(w.wt, ['checkout', '--', path.relative(w.wt, path.join(w.root, model.cfg.index))]); } catch {}
-        sh(w.wt, ['add', '-A']); try { sh(w.wt, ['commit', '-q', '--no-verify', '-m', `anaxi overseer: plan ${p.name} closed\n\nAnaxi-Overseer: plan:${p.name} merged ${w.head}`]); out.mechanical.push(`plan ${p.name} closed`); } catch {} }
+        sh(w.wt, ['add', '-A']); try { sh(w.wt, ['commit', '-q', '-m', `anaxi overseer: plan ${p.name} closed\n\nAnaxi-Overseer: plan:${p.name} merged ${w.head}`]); out.mechanical.push(`plan ${p.name} closed`); } catch {} }
     }
     // 2–4. the work, cut, ordered and capped, from the followed branch's own head: on anaxi/upkeep the waiting jobs'
     // checks would sit after the newer code and hide it. The ledger says what was judged already.
@@ -361,7 +380,7 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       if (left <= 0) { out.held++; draftsHeld = true; continue; }
       const d = draft(model, w, j, s, ap => { left--; return run(s.agent, w.wt, ap); });
       log(cfg, { pass, id: j.id, tier: 'agent', wordsIn: d.wordsIn, wordsOut: d.wordsOut, verdict: d.verdict, ok: d.ok, error: d.ok ? null : d.reason });
-      if (d.ok) commitJob(w.wt, { ...j, id: j.id, commits: [] }, 'drafted', `${d.reason || ''}\n\nDrafted ${d.newId} (${d.rel}) for ${j.files.length} file${j.files.length > 1 ? 's' : ''} no item covered: ${j.files.slice(0, 8).join(', ')}`.trim(), w.head);
+      if (d.ok) { const refused = commitJob(w.wt, { ...j, id: j.id, commits: [] }, 'drafted', `${d.reason || ''}\n\nDrafted ${d.newId} (${d.rel}) for ${j.files.length} file${j.files.length > 1 ? 's' : ''} no item covered: ${j.files.slice(0, 8).join(', ')}`.trim(), w.head); if (refused) Object.assign(d, { ok: false, verdict: 'rejected', reason: refused }); }
       else { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }
       appendLedger(cfg.root, [{ id: j.id, verdict: d.verdict, sha: w.head }]);
       out.jobs.push({ id: j.id, verdict: d.verdict, ok: d.ok, reason: d.ok ? `drafted ${d.newId}: ${d.reason || ''}`.trim() : d.reason });
@@ -374,13 +393,14 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       const verify = () => check(w.root, ['verify', j.id, '--by', 'agent']);
       if (j.verdict === 'holds') {
         const v = verify();
-        if (v.status === 0) commitJob(w.wt, j, 'holds', 'The design still describes the code (triage).', w.head); // else the mark can't take a day (an old built: partly): nothing to commit
-        appendLedger(cfg.root, [{ id: j.id, verdict: 'holds', sha: w.head }]); out.jobs.push({ id: j.id, verdict: 'holds', ok: true, ...(v.status === 0 ? {} : { reason: `holds; its built: mark can't be checked (${(v.stderr || '').trim().split('\n')[0].replace(/^anaxi-check: /, '')}): anaxi upgrade` }) }); continue;
+        const refused = v.status === 0 ? commitJob(w.wt, j, 'holds', 'The design still describes the code (triage).', w.head) : null; // else the mark can't take a day (an old built: partly): nothing to commit
+        appendLedger(cfg.root, [{ id: j.id, verdict: refused ? 'rejected' : 'holds', sha: w.head }]); out.jobs.push({ id: j.id, verdict: refused ? 'rejected' : 'holds', ok: !refused, ...(refused ? { reason: refused } : v.status === 0 ? {} : { reason: `holds; its built: mark can't be checked (${(v.stderr || '').trim().split('\n')[0].replace(/^anaxi-check: /, '')}): anaxi upgrade` }) }); continue;
       }
       if (left <= 0) { out.held++; continue; }
-      const ap = agentPrompt({ ...j, bundle: fullFor(j.id) }, files.map((x) => path.relative(w.wt, path.join(w.root, x)))), a = run(s.agent, w.wt, ap); left--;
+      const editable = s.edit === 'all' ? files : [it.file]; // by default only the item's own page; the docs it points at are read
+      const ap = agentPrompt({ ...j, bundle: fullFor(j.id) }, editable.map((x) => path.relative(w.wt, path.join(w.root, x))), files.filter((x) => !editable.includes(x)).map((x) => path.relative(w.wt, path.join(w.root, x)))), a = run(s.agent, w.wt, ap); left--;
       const reason = (a.out.match(/^REASON:\s*(.+)$/m) || [])[1]?.trim() || null;
-      let why = a.ok ? checkEdit(model, w.root, w.wt, j, files) : `agent: ${a.error}`;
+      let why = a.ok ? checkEdit(model, w.root, w.wt, j, editable) : `agent: ${a.error}`;
       const changed = !why && sh(w.wt, ['status', '--porcelain']).trim().length > 0;
       // it says it edited, but nothing changed: it couldn't write here (a CLI that asks before editing, or a refused path)
       if (!why && !changed && reason && /\b(add(ed)?|edit(ed)?|updat(ed)?|chang(ed)?|wr(o|i)te|propos(ed)?)\b/i.test(reason) && !/\b(no change|nothing|still holds|holds)\b/i.test(reason)) why = `the agent says it changed the design, but no file changed (can it edit without asking? ${reason.slice(0, 80)})`;
@@ -391,10 +411,13 @@ export function runPass(cfg, { pass = Date.now().toString(36) } = {}) {
       if (why) { sh(w.wt, ['reset', '-q', '--hard']); sh(w.wt, ['clean', '-qfd']); }
       else {
         if (verdict !== 'behaviour') verify(); // the design holds, or its facts were brought up to the code: checked
-        if (sh(w.wt, ['status', '--porcelain']).trim()) commitJob(w.wt, j, verdict, reason || (verdict === 'holds' ? 'The design still describes the code.' : ''), w.head);
+        const refused = sh(w.wt, ['status', '--porcelain']).trim() ? commitJob(w.wt, j, verdict, reason || (verdict === 'holds' ? 'The design still describes the code.' : ''), w.head) : null;
+        if (refused) why = refused;
       }
-      appendLedger(cfg.root, [{ id: j.id, verdict, sha: w.head }]);
-      out.jobs.push({ id: j.id, verdict, ok: !why, reason: why || reason });
+      const final = why ? 'rejected' : verdict;
+      if (why && verdict !== 'rejected') log(cfg, { pass, id: j.id, tier: 'commit', verdict: 'rejected', ok: false, error: why });
+      appendLedger(cfg.root, [{ id: j.id, verdict: final, sha: w.head }]);
+      out.jobs.push({ id: j.id, verdict: final, ok: !why, reason: why || reason });
     }
     log(cfg, { pass, head: w.head, jobs: out.jobs.length, held: out.held, ok: true });
     return out;
