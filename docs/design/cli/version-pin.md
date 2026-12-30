@@ -23,8 +23,8 @@ Done when, in a fixture: `"anaxi": ">=99.0"` gives N39 in `check` and `nudges`, 
 update; `">=0.1"` gives nothing; a new project from `anaxi-init` has `"anaxi": ">=<major>.<minor>"`.
 
 **Shape.** `tools/lib/version.mjs`: `VERSION` (from `.claude-plugin/plugin.json` beside the tools, which a vendored
-copy carries too) and `satisfies(version, range)`. Ranges: `>=X.Y[.Z]`, or an exact `X.Y.Z`. The engine adds N39
-when the project's range isn't met; an unreadable range is N39 too, saying so.
+copy carries too, else from `package.json`; null if neither → from code 2026-12-29) and `satisfies(version, range)`. Ranges: `>=X.Y[.Z]`, or an exact `X.Y.Z`. The engine adds N39
+when the project's range isn't met; an unreadable range is N39 too, saying so. `version.mjs` also exports `pinned(range)` (the X.Y of a `>=X.Y` pin) and `pinFor()` (the pin a new project gets); when the pin is met but older than this copy's `pinFor()`, the engine adds the info nudge N43, which points to `anaxi upgrade` (@upgrade), and never N39 → from code 2026-12-29.
 
 **Contract.**
 *Setting.* `"anaxi": ">=0.14"` at the top of `anaxi.json`.
