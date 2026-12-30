@@ -4,7 +4,7 @@ depth: D3
 risk: 2·0·1·1
 about: [agents]
 uses: ["@code-map", "@built", "@skill"]
-built: yes (2026-12-16)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/guard.mjs, ../../../hooks/before-edit.mjs, ../../../hooks/hooks.json, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-mcp.mjs]
 caveats: a file written through a shell command (echo > file, node -e) isn't seen; code in folders no item lists in code: isn't guarded; it warns, so an agent that ignores the warning still builds (the commit check, with gate.commit block, is the only hard stop)
 ---

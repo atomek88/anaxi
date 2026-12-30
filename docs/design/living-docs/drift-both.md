@@ -5,7 +5,7 @@ risk: 2·1·1·1
 about: [living-docs]
 uses: ["@built", "@engine", "@check", "@mcp"]
 focus: now
-built: yes (2026-12-29)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/git.mjs, ../../../tools/lib/keepup.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-check.mjs, ../../../tools/anaxi-mcp.mjs]
 supersedes: ["@reverify"]
 ---

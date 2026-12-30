@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [cli, portability, engine]
 uses: ["@engine", "@init", "@release"]
 focus: now
-built: yes (2026-12-01)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/version.mjs, ../../../tools/lib/engine.mjs, ../../../tools/anaxi-init.sh, ../../../tools/anaxi-check.mjs]
 ---
 # Version pin: a project says which Anaxi it needs

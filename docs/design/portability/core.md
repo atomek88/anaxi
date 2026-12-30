@@ -5,7 +5,7 @@ risk: 1·1·1·1
 about: [portability, cli]
 uses: ["@check", "@mcp", "@release", "@version-pin"]
 focus: now
-built: yes (2026-12-04)
+built: yes (2026-12-29, agent)
 code: [../../../package.json, ../../../tools/anaxi.mjs, ../../../tools/lib/version.mjs, ../../../tools/release.sh]
 ---
 # The core: Anaxi without Claude Code

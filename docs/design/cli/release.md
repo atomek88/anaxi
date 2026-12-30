@@ -4,7 +4,7 @@ depth: D2
 risk: 1·1·0·0
 about: [cli]
 uses: ["@check"]
-built: yes (2026-10-31)
+built: yes (2026-12-29, agent)
 code: [../../../tools/release.sh, ../../../.claude-plugin]
 ---
 # Releasing the plugin

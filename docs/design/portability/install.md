@@ -5,7 +5,7 @@ risk: 1·0·0·0
 about: [portability]
 uses: ["@release", "@doctor"]
 focus: now
-built: yes (2026-12-01)
+built: yes (2026-12-29, agent)
 code: [../../../QUICKSTART.md, ../../../README.md, ../../../TOOLING.md, ../../../skills/doctor/]
 ---
 # Installing Anaxi on every machine
