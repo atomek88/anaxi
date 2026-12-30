@@ -1,6 +1,6 @@
 # Design index · default profile · stage: building
 
-**3 designing · 1 building · 43 built · 1 drifting · 3 parked · runway 0 · ⚑ 1 for a person · ◆ 4 complex**
+**3 designing · 1 building · 44 built · 3 parked · runway 0 · ⚑ 1 for a person · ◆ 4 complex**
 
 ▤ 1 plan active: any-agent 37 of 39 tasks · [any-agent](plans/2026-12-03-any-agent.md)
 
@@ -68,7 +68,6 @@
 - ▤ **The core: Anaxi without Claude Code** its design changed in 2 commits since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
 - ❓ **Installing Anaxi on every machine** 1 open: QUICKSTART now sets up a machine differently from this What: one curl line (`tools/setup-machine.sh <folder> [--pull|--dry-run|--dev]`) installs the npm package `anaxi` and the plugin and checks every project in a folder; the npm package gives a global `anaxi` CLI (`anaxi doctor`, `anaxi init --agent codex,opencode`, `anaxi upgrade`) that Codex and OpenCode use with no plugin; the plugin needs the `claude` command (the desktop app has none); updating also means `npm i -g anaxi@latest` and `anaxi upgrade` per project. Should the What say this, and should the Why and "Done when" cover non-Claude agents and the desktop app? (D1)
 - ▤ **Setting up a machine in one command** its design changed in 1 commit since plan "any-agent" was made (b5d0677): re-read the plan's open tasks against it, then anaxi-check plan reread any-agent
-- ⚠️ **The engine** built, but its design changed after the code (design 2026-12-29, code 2026-12-29): check the code still matches, then write the day you checked (built: yes (2026-12-29))
 - ℹ️ **Runway** runway 0: nothing is ready to build while 3 items are designing
 
 ## Later
