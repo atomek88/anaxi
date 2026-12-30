@@ -5,7 +5,11 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.20.1 · 2026-12-29
+
+The overseer made safe to leave on, from agent users' feedback: its commits go through the project's own hooks and a
+made-up key is never written, it edits only Anaxi's item pages unless told otherwise, nothing lands on your branch
+without review, and its post-commit hook runs wherever the project's hook exits.
 
 ### For your project
 - do: if you turned the overseer on, run `anaxi overseer --setup` again: it moves its post-commit block to the top of the hook (an older one after an `exit 0` never ran), and says what it may edit
