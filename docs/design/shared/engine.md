@@ -11,7 +11,7 @@ parts:
   - "../../../tools/SPEC.md#4-structural-rules (D3)"
   - "../../../tools/SPEC.md#5-json-output (D3)"
   - "../../../tools/SPEC.md#81-reading-an-item (D3)"
-built: yes (2026-12-27)
+built: yes (2026-12-29, agent)
 code: [../../../tools/lib/config.mjs, ../../../tools/lib/parse.mjs, ../../../tools/lib/engine.mjs, ../../../tools/lib/read.mjs, ../../../tools/lib/lifecycle.mjs]
 ---
 # The engine
