@@ -49,9 +49,10 @@ export function escalation(cfg) {
   return t.length >= 5 ? { rate: t.filter((r) => r.verdict !== 'holds').length / t.length, known: true } : { rate: ASSUMED, known: false };
 }
 
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-/** Model runs logged today. */
-export function runsToday(cfg) { const t = today(); return readLog(cfg).filter((r) => r.tier && String(r.at || '').startsWith(t)).length; }
+/** The local day of a time (the log's `at` is UTC; the cap is per local day). */
+export const localDay = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+/** Model runs logged today, by the local clock. */
+export function runsToday(cfg) { const t = localDay(); return readLog(cfg).filter((r) => r.tier && r.wordsIn != null && r.at && localDay(r.at) === t).length; }
 
 
 /** Triage's short bundle: the drift line, the diff stat, the first hunks, the headings of the item's sections. */
@@ -99,7 +100,7 @@ export function findJobs(model, { words = true } = {}) {
     const contract = (it.contract || []).map((c) => path.posix.normalize(path.posix.join(path.posix.dirname(it.file), c)));
     const inContract = (f) => contract.some((p) => f === p || f.startsWith(`${p.replace(/\/$/, '')}/`) || (/[*?]/.test(p) && globRe(p).test(f)));
     const seen = ledger.get(id)?.verdict === 'stale' ? null : ledger.get(id), after = since(cfg, seen?.sha);
-    const designShas = new Set(d.design.shas);
+    const designShas = new Set(d.design.ownShas || d.design.shas); // the page itself, or an anchored part's section: not a README it links to
     let followed = 0, ledgered = 0;
     const behind = d.code.byCommit.filter((c) => {
       if (designShas.has(c.sha)) { followed++; return false; }
@@ -220,11 +221,11 @@ export function replay(model, last = 50) {
   }).reverse();
   const t = cfg.nudges?.drift || {}, cMax = t.commits ?? 5, lMax = t.lines ?? 200;
   const built = model.items.filter((x) => x.built === 'yes' && x.lifecycle === 'current');
-  const docsOf = new Map(built.map((it) => [it.key, new Set([it.file, ...(it.parts || []).map((p) => p.file)])]));
+  const docsOf = new Map(built.map((it) => [it.key, new Set([it.file])])); // the page itself: a whole-file part (a README) changing too says nothing
   const forFile = new Map(), itemsOf = (f) => { if (!forFile.has(f)) forFile.set(f, itemsForFile(model, f).filter((x) => built.includes(x))); return forFile.get(f); };
   const left = (trs, id) => trs.some((x) => { const m = x.trim().match(/^no-design-impact\b(.*)$/i); if (!m) return false; const ids = m[1].match(/@[\w-]+/g); return !ids || ids.includes(id); });
   const acc = new Map(), r = { commits: commits.length, from: null, to: null, passes: 0, withWork: 0, jobs: 0, sharedJobs: 0, triageRuns: 0, agentRuns: 0, words: 0, skipped: { followed: 0, trailer: 0, under: 0 }, cappedDays: [], escalation: e, follow: ref };
-  const day = (ms2) => new Date(ms2).toISOString().slice(0, 10), runsByDay = new Map();
+  const day = (ms2) => localDay(ms2), runsByDay = new Map();
   let pending = [], sharedPass = new Set();
   const endPass = (at) => {
     r.passes++;

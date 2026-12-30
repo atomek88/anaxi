@@ -135,8 +135,9 @@ export function parseTriage(text) {
 
 // ------------------------------------------------------------------ the checks on what the agent wrote
 
-// anything that looks like a credential, real or made up: never committed (the project's own hook may not catch it)
-export const SECRET = /(sk-(ant-)?[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|\b(api[_-]?key|secret|token|passw(or)?d|client[_-]?secret)\b\s*["']?\s*[:=]\s*["']?[A-Za-z0-9_\-\/+=]{16,})/i;
+// anything that looks like a credential, real or made up: never committed (the project's own hook may not catch it).
+// Prefixes match only at the start of a word: `task-agent-…` in a link is not an `sk-` key.
+export const SECRET = /((?<![A-Za-z0-9_-])sk-(ant-)?[A-Za-z0-9_-]{20,}|(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}|(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{30,}|(?<![A-Za-z0-9])github_pat_[A-Za-z0-9_]{30,}|(?<![A-Za-z0-9])xox[abprs]-[A-Za-z0-9-]{10,}|(?<![A-Za-z0-9])AIza[0-9A-Za-z_-]{35}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}|\b(api[_-]?key|secret|token|passw(or)?d|client[_-]?secret)\b\s*["']?\s*[:=]\s*["']?[A-Za-z0-9_\-\/+=]{16,})/i;
 /** The first added line in the tree's changes that looks like a secret, or null. */
 export function secretIn(wt) {
   let d = ''; try { d = sh(wt, ['diff', '-U0', 'HEAD']); } catch {}

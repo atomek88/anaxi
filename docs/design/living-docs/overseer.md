@@ -279,6 +279,14 @@ and a failed pass; the hook exits at once when not enabled.
   hook's `exit 0`, so it never ran: the block goes right after the shebang in a subshell, and doctor warns about one
   that can't be reached. Until a project has these, `/anaxi:overseer here @id` does one page with the person.
 
+- 2026-12-30 · More from agent users. (1) A commit that changed the code and a README the page links to (a whole-file
+  part) counted as followed through, so a worker's new kernel went unseen while `anaxi drift` still counted it:
+  followed through now means the item's own page, or the section an anchored part points at (`design.ownShas`), in
+  the overseer, the replay and the commit warning alike. (2) The daily cap compared the local day with the log's UTC
+  time, so in the evening (west of UTC) it counted no runs: runs are counted by local day, and the per-job triage
+  verdict lines no longer count as runs. (3) The key filter saw `sk-` inside `task-agent-…`: prefixes match only at
+  the start of a word.
+
 ## Open questions
 
 - [x] D1 · (decide: person) How is it turned on? → decided: Tomasz Michalik 2026-12-03 (in chat): `"overseer": { "enabled": true }` in `anaxi.json`, marked experimental, plus starting it: `anaxi overseer` in a terminal, or `anaxi overseer --install` for a login service (launchd on macOS); the plugin never starts it, and `doctor` says when it's enabled but not running; said: "A. Two switches: the project allows it (overseer.enabled in anaxi.json), and a machine runs it (anaxi overseer, or --install)"

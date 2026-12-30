@@ -11,7 +11,9 @@ const SHARED = 3; // a file in more built items than this is shared code: one li
 export function designBehind(model, staged) {
   if (model.cfg.gate?.design === 'off') return { items: [], shared: [] };
   const set = new Set(staged);
-  const docs = (it) => [it.file, ...(it.parts || []).map((p) => p.file)];
+  // the page itself, or a file holding an anchored part's section; a whole-file part (a README it links to) staged with
+  // the code says nothing about whether the page still holds
+  const docs = (it) => [it.file, ...(it.parts || []).filter((p) => p.anchor).map((p) => p.file)];
   const byItem = new Map(), shared = [];
   for (const f of staged.filter((x) => !/\.(md|markdown)$/i.test(x))) {
     const built = itemsForFile(model, f).filter((it) => it.built === 'yes' && it.lifecycle === 'current');

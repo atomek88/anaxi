@@ -109,8 +109,8 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   its outline and path; the first code hunk and the design diff cut to what's left)
   and what to do next. `anaxi_verify` (MCP) is the same: `{ id, bundle: true }` reads, without `bundle` it verifies as
   the agent.
-- `drift --json` per item also has `code.byCommit: [{ sha, added, removed, files: [{ file, lines }] }]` and
-  `design.shas`, so a commit that changed the code and the design together can be told apart (@overseer).
+- `drift --json` per item also has `code.byCommit: [{ sha, added, removed, files: [{ file, lines }] }]`,
+  `design.shas` and `design.ownShas` (only the page itself and anchored parts' sections, not whole-file parts), so a commit that changed the code and the design together can be told apart (@overseer).
 - `anaxi overseer --dry [--replay N] [--json]` (`tools/anaxi-overseer.mjs`, experimental, @overseer) needs no model and
   writes nothing. `--dry`: the jobs a pass would cut now, in order (contract, then over the threshold, then by how many
   items use it), cut at `maxJobs` with the rest held, each with its words for triage and for the agent; the built items

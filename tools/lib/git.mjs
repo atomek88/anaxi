@@ -89,15 +89,19 @@ export function drift(model, it) {
   // the design side: the item's file and its parts (a part with an anchor only by its own lines)
   let dc = new Set();
   // a commit that only added the file here is a move (the baseline, from blame, is older): not a design change
-  const own = (file) => { try { for (const c of git(cfg, ['log', ...range, '--format=@@%h', '--name-status', '--', file]).split('@@').filter(Boolean)) { const [sha, ...ls] = c.split('\n'); if (ls.some((l) => /^[MT]/.test(l))) dc.add(sha); } } catch {} };
-  own(it.file);
+  // ownShas: commits that changed the item's own page or the section an anchored part points at. A whole-file part
+  // (a README the page links to) counts as a design change, but not as the design following its code: a commit that
+  // changes the code and the README says nothing about whether the page still holds.
+  const ownShas = new Set();
+  const own = (file, mine) => { try { for (const c of git(cfg, ['log', ...range, '--format=@@%h', '--name-status', '--', file]).split('@@').filter(Boolean)) { const [sha, ...ls] = c.split('\n'); if (ls.some((l) => /^[MT]/.test(l))) { dc.add(sha); if (mine) ownShas.add(sha); } } } catch {} };
+  own(it.file, true);
   for (const p of it.parts || []) { // a part with an anchor counts only by its own section: its heading to the next at its level or above
     const r = p.anchor && section(cfg, p.file, p.line);
-    if (!r) { own(p.file); continue; }
-    try { for (const l of git(cfg, ['log', ...range, '--no-patch', '--format=%h', '-L', `${r[0]},${r[1]}:${p.file}`]).split('\n').filter(Boolean)) dc.add(l); } catch {}
+    if (!r) { own(p.file, p.file === it.file); continue; }
+    try { for (const l of git(cfg, ['log', ...range, '--no-patch', '--format=%h', '-L', `${r[0]},${r[1]}:${p.file}`]).split('\n').filter(Boolean)) { dc.add(l); ownShas.add(l); } } catch {}
   }
   let dirty = false; try { dirty = !!git(cfg, ['diff', 'HEAD', '--name-only', '--', it.file, ...(it.parts || []).map((p) => p.file)]).trim(); } catch {}
-  const design = { commits: dc.size, uncommitted: dirty, shas: [...dc] };
+  const design = { commits: dc.size, uncommitted: dirty, shas: [...dc], ownShas: [...ownShas] };
   const t = cfg.nudges?.drift || {}, cMax = t.commits ?? 5, lMax = t.lines ?? 200;
   const over = code.commits >= cMax || code.added + code.removed >= lMax || code.contract.length > 0;
   const codeMoved = code.commits > 0 || code.added + code.removed > 0, designMoved = design.commits > 0 || dirty;

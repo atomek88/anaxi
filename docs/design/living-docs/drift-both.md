@@ -89,6 +89,9 @@ trailer it suggests is the one the counting leaves out. It never fails the commi
   rest. `anaxi_verify` has no `uses` argument, so agents get the outline form → from code 2026-12-29.
 - 2026-12-29 · `verify` and the baseline also read an old `built: partly` line (the day changes, the word stays; N40
   still asks for the split): on carpe-diem every built item had one.
+- 2026-12-30 · `design.ownShas`: the commits that changed the page itself or an anchored part's section. The commit
+  warning and the overseer use it: a README the page links to (a whole-file part), staged or committed with the code,
+  is a design change for N23 but doesn't say the page still holds.
 - 2026-12-29 · On this repo, with drift on, 35 of 42 built items show moved code and 24 are over the threshold: most
   share `tools/anaxi-check.mjs` and `tools/lib/engine.mjs`. That is why it stays opt-in.
 

@@ -5,6 +5,14 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
+## Unreleased
+
+### Changes
+
+- 2026-12-30 · tools · a README the page links to (a whole-file part), changed in the same commit as the code, no longer counts as the design following the code, for the overseer and the commit warning; only the page itself or an anchored part's section does · from agent users: a worker's new kernel was hidden this way
+- 2026-12-30 · tools · the overseer's daily cap counts runs by local day (the log is UTC), and per-job triage lines aren't runs · from agent users: from 6 pm to midnight it counted none
+- 2026-12-30 · tools · the key filter matches `sk-`, `AKIA` and the like only at the start of a word · it rejected a link with `task-agent-…`
+
 ## 0.20.1 · 2026-12-29
 
 The overseer made safe to leave on, from agent users' feedback: its commits go through the project's own hooks and a

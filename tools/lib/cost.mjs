@@ -67,7 +67,7 @@ function overseerCost(cfg) {
   const weeks = new Map(), verdicts = {};
   for (const r of runs) {
     if (r.tier && r.wordsIn != null) {
-      const d = new Date(r.at); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const w = d.toISOString().slice(0, 10);
+      const d = new Date(r.at); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const w = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; // local week
       const e = weeks.get(w) || { week: w, triage: 0, agent: 0, words: 0 }; e[r.tier]++; e.words += (r.wordsIn || 0) + (r.wordsOut || 0); weeks.set(w, e);
     }
     if (r.tier === 'agent' && r.verdict) verdicts[r.verdict] = (verdicts[r.verdict] || 0) + 1;

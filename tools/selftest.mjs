@@ -1320,6 +1320,28 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   ok(!O('--once').jobs.length, 'overseer: the next pass doesn\'t draft it again');
   fs.rmSync(oc, { recursive: true }); fs.rmSync(bin, { recursive: true }); }
 
+{ // from agent users: a README the page links to doesn't hide code changes; the daily cap is by local day; the key filter
+  const rd = fs.mkdtempSync(path.join(os.tmpdir(), 'anaxi-rd-'));
+  const g = (...a) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: rd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const W = (f, t) => { fs.mkdirSync(path.dirname(path.join(rd, f)), { recursive: true }); fs.writeFileSync(path.join(rd, f), t); };
+  const D = () => JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-overseer.mjs'), '--dry', '--json', '--dir', rd], { encoding: 'utf8' }));
+  g('init', '-q', '-b', 'main');
+  W('anaxi.json', '{ "docs": ["r.md"], "nudges": { "drift": { "commits": 2, "lines": 1000 } } }\n');
+  W('r.md', `---\nanaxi: "@r"\ndepth: D3\nrisk: 0·0·0·0\nbuilt: yes (2026-01-01)\ncode: [src/]\nparts: ["README.md"]\n---\n# R\n**Why.** ${ten}\n**What.** ${ten}\n**Shape.** ${ten}\n**Contract.** It works.\n`);
+  W('README.md', '# R\nHow to run it.\n'); W('src/k.ts', '0\n'); g('add', '-A'); g('commit', '-qm', 'built');
+  for (let i = 1; i <= 2; i++) { W('src/k.ts', `${i}\n`); W('README.md', `# R\nHow to run it, v${i}.\n`); g('commit', '-qam', `kernel ${i}, and the README`); }
+  const j = D().jobs.find((x) => x.id === '@r');
+  ok(j && j.code.commits === 2, `overseer: code changed with a README the page links to is still a job (${JSON.stringify(D().skipped)})`);
+  W('src/k.ts', '9\n'); W('README.md', '# R\nv9.\n'); g('add', '-A');
+  const { designBehind } = await import('./lib/keepup.mjs');
+  ok(designBehind(evaluate(loadConfig(rd)), ['src/k.ts', 'README.md']).items.some((x) => x.id === '@r') && !designBehind(evaluate(loadConfig(rd)), ['src/k.ts', 'r.md']).items.length, 'commit warning: a README staged with the code is not the page; the page itself is');
+  g('reset', '-q', '--hard');
+  const tz = (zone) => execFileSync('node', ['-e', `import('${path.join(HERE, 'lib', 'overseer.mjs')}').then(async (o) => { const { loadConfig } = await import('${path.join(HERE, 'lib', 'config.mjs')}'); const fs = await import('node:fs'); const c = loadConfig('${rd}'); fs.mkdirSync('${rd}/.git', { recursive: true }); fs.writeFileSync('${rd}/.git/anaxi-overseer.log', JSON.stringify({ at: new Date().toISOString(), tier: 'agent', wordsIn: 10 }) + '\\n' + JSON.stringify({ at: new Date().toISOString(), tier: 'triage', id: '@x', verdict: 'holds' }) + '\\n'); console.log(o.runsToday(c)); })`], { encoding: 'utf8', env: { ...process.env, TZ: zone } }).trim();
+  ok(tz('Etc/GMT-14') === '1' && tz('Etc/GMT+12') === '1' && tz('UTC') === '1', `overseer: a run counts today whatever the time zone, and a triage verdict line isn't a run (${tz('Etc/GMT-14')} ${tz('Etc/GMT+12')} ${tz('UTC')})`);
+  const { SECRET } = await import('./lib/pass.mjs');
+  ok(!SECRET.test('see [the runner](docs/task-agent-runner-config-file-notes.md)') && !SECRET.test('risk-assessment-sk-something-long-name-here') && SECRET.test('key sk-ant-abcdefghijklmnopqrstuvwxyz12') && SECRET.test('api_key = "Zx81Kq0Lp2Mn3Bv4Cx5Zq6Wr7"'), 'overseer: the key filter passes task-agent-… in a link, and still catches keys');
+  fs.rmSync(rd, { recursive: true }); }
+
 fs.rmSync(CACHE, { recursive: true, force: true });
 console.log(fails ?`${fails} failed` : 'selftest ok');
 process.exit(fails ? 1 : 0);
