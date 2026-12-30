@@ -46,8 +46,8 @@ keeps the rule: `builtNudges` compares both sides against the baseline and adds 
 [--by agent]` is the only writer: it rewrites the item's `built:` mark with today's day. The pre-commit hook gains
 one step (staged files → items via the code map → a warning for built items whose doc isn't staged). Chosen over
 counting only commits (a one-line rename and a rewrite look the same) and over per-commit review (too much noise).
-The bundle is `git.mjs` (the diffs) plus `context` (the
-contracts), cut to a word budget; chosen over handing agents raw `git log` (unbounded) and over re-reading the whole
+The bundle is `git.mjs` (the diffs) plus `bundleContracts` (the contracts: the item in full, each item it uses
+directly as its outline; `--uses full` gives whole texts), cut to a word budget → from code 2026-12-29; chosen over handing agents raw `git log` (unbounded) and over re-reading the whole
 item set. The risky part is noise: per-file drift already fired falsely four times on Anaxi's own docs (an edit to SPEC.md
 outside an item's section counted for it), so per-section drift for parts is part of this item.
 
@@ -84,6 +84,9 @@ trailer it suggests is the one the counting leaves out. It never fails the commi
   older) doesn't count.
 - 2026-12-29 · The bundle gives the item in full and each item it uses directly as one line per section; whole
   texts of everything it used reached 35,000 words on this repo, past the 3,000 budget. `--uses full` keeps them.
+- 2026-12-29 · An item over half the budget comes in the bundle as its outline plus where to read it; a file's diff,
+  and the design diff, are cut to what the budget leaves (at least 300 words) with the `git diff` to run for the
+  rest. `anaxi_verify` has no `uses` argument, so agents get the outline form → from code 2026-12-29.
 - 2026-12-29 · On this repo, with drift on, 35 of 42 built items show moved code and 24 are over the threshold: most
   share `tools/anaxi-check.mjs` and `tools/lib/engine.mjs`. That is why it stays opt-in.
 
