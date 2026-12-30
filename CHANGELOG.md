@@ -5,7 +5,11 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.20.2 · 2026-12-30
+
+The overseer, from a second round of agent users' feedback: a README changed with the code no longer hides that
+change, the daily cap holds in the evening, and the key filter no longer trips on words like `task-agent-…`. Nothing
+to do after upgrading.
 
 ### Changes
 
