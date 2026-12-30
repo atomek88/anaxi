@@ -5,7 +5,17 @@ Newest first. Format: `date · area · change · why`. Each release opens with *
 using Anaxi does after upgrading (`do:`), marks that now mean something else (`old:`, with the nudge that finds them)
 and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
-## Unreleased
+## 0.20.0 · 2026-12-29
+
+The overseer, experimental but usable: run on Anaxi's own repo and on a second project, with what those runs found
+fixed. Jobs follow only the item that names a file, bundles keep to their budget, the agent may bring the shape and
+contracts up to the code (the why and the what stay a person's), and `anaxi overseer prompt @id` does a job by hand
+with the person when the overseer is off or fails.
+
+### For your project
+- optional: if you turned the overseer on in 0.19, nothing to do; `anaxi overseer --dry` shows the jobs it would run now
+- optional: an item that covers a folder in `code:` no longer counts files another built item names; narrow broad `code:` folders to what the item's Shape names if it still picks up others' work
+- old: `built: partly` still reads as built, and `verify` now writes its day; split such items when you can (N40)
 
 ### Changes
 

@@ -90,9 +90,17 @@ view; PHASE_2.md). Before it: stages and a board (@stages), who decides (@decide
   sort and a stronger one to write; its changes on `anaxi/upkeep` to review one item at a time. `--dry --replay` shows
   what it would do and cost first, with no model. Run for real on the example with `claude -p`.
 
-## Next · 0.20
+## 0.20 · 2026-12-29
+
+- [x] **The overseer, experimental but usable** (@overseer): on in Anaxi's own repo (a post-commit hook, haiku to
+  sort, sonnet to write) and run on carpe-diem; 14 of its changes reviewed and merged across the two; the bugs those
+  runs found fixed (folder-wide `code:`, bundle size, index locks beside a commit, old `built: partly` marks).
+- [x] **By hand when it can't**: `anaxi overseer prompt @id`, `/anaxi:overseer here @id`.
+
+## Next · 0.21
 
 - [ ] **Codex checked for real** (@adapters): one session where a held edit runs and the agent reads the warning.
+- [ ] **The overseer over days**: what share of its changes are merged or dropped, from `anaxi cost`; then tune.
 - [ ] **The overseer in CI for real**: `--pr` on a GitHub repo, and the login service on a machine.
 
 The pilot decides the rest of [PHASE_2.md](PHASE_2.md). Projects set up before 0.13 keep their old pre-commit hook in
