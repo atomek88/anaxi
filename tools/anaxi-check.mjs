@@ -656,10 +656,11 @@ switch (cmd) {
     }
     const file = path.join(cfg.root, it.file), src = fs.readFileSync(file, 'utf8').split('\n');
     const from = it.declared === 'front-matter' ? 0 : Math.max(0, it.line - 1);
-    const n = src.findIndex((l, i) => i >= from && /(^|[\s>|,])built:\s*yes\b/.test(l));
+    const n = src.findIndex((l, i) => i >= from && /(^|[\s>|,])built:\s*(yes|partly)\b/.test(l)); // an old partly keeps its word (N40 asks for the split); only the day changes
     if (n < 0) die(`can't find ${name(it)}'s built: mark in ${it.file}`, 2);
     const today = (() => { const x = new Date(); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
-    const before = src[n].match(/built:\s*yes(\s*\([^)]*\))?/)[0], after = `built: yes (${today}${opt('by') === 'agent' ? ', agent' : ''})`;
+    const word = /built:\s*partly/.test(src[n]) ? 'partly' : 'yes';
+    const before = src[n].match(/built:\s*(yes|partly)(\s*\([^)]*\))?/)[0], after = `built: ${word} (${today}${opt('by') === 'agent' ? ', agent' : ''})`;
     if (!flag('dry-run')) { src[n] = src[n].replace(before, after); fs.writeFileSync(file, src.join('\n')); }
     if (flag('json')) { json({ format: 'anaxi/1', item: it.id, before, after, written: !flag('dry-run'), cleared: d }); break; }
     console.log(`${it.file}: ${before} → ${after}${flag('dry-run') ? ' (dry run: nothing written)' : ''}`);

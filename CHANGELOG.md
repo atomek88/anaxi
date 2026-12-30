@@ -11,6 +11,7 @@ and what it may take up (`optional:`). `anaxi upgrade` reads those lists.
 
 - 2026-12-29 · tools · the overseer on Anaxi's own repo: a file covered only through a folder doesn't count for an item when another item names it; bundles keep to their budget (a big item as its outline and path); edits below the why and the what (D2 and deeper) are allowed without a marker; `anaxi overseer prompt @id` and `/anaxi:overseer here @id` for doing a job by hand; no index lock taken beside a commit · @engine was first in line for work on other items, its bundle was 7,200 words, and a commit could fail while a pass read the repo
 - 2026-12-29 · tools · overseer, from its first run on another project: a holds on an item whose `built:` mark can't take a day (an old `partly`) makes no empty commit, and merging a job that changes nothing makes none either; the verdict says what the agent wrote, `fact` or `behaviour` (a proposal) · an empty job couldn't be merged while anything else in the tree was uncommitted
+- 2026-12-29 · tools · `verify` on an item still marked `built: partly` writes the day and keeps the word (N40 still says to split it), and drift reads its baseline from that line · a project with 21 such items couldn't record a single check, so the overseer redid them every pass
 - 2026-12-29 · design · @engine's `code:` narrowed to the files its Shape names
 
 ## 0.19.0 · 2026-12-29

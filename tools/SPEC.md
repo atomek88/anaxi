@@ -100,7 +100,8 @@ item ends with a `→ Next:` line, the first one or two actions in nudge order. 
   removed, files, contract, skipped }, over } }] }`. `--fail` exits 1 when an item's code is over the threshold. With
   `"drift": true`, items carry the block as `changes` (`drift` holds N23's times), `status` shows `Δ12c` (and `↯` when
   over), and N26 is raised.
-- `verify @id [--by agent] [--dry-run] [--json]` rewrites the item's `built:` mark to `built: yes (<today>[, agent])`;
+- `verify @id [--by agent] [--dry-run] [--json]` rewrites the item's `built:` mark to `built: yes (<today>[, agent])`
+  (an old `built: partly` keeps its word, only the day changes; N40 still asks for the split);
   exit 2 for an item that isn't built. `--bundle [--words N] [--uses full]` writes nothing and prints one markdown read: the drift
   block, the code diff since the baseline (the stat, then whole files while the budget lasts, default 3,000 words,
   then how to see the rest), the design diff, the contracts (the item in full, at its target, never cut; each item it uses

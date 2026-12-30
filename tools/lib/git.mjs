@@ -19,7 +19,7 @@ const dayOf = (t) => { const d = new Date(t * 1000); return `${d.getFullYear()}-
 function builtLine(model, it) {
   let lines; try { lines = fs.readFileSync(path.join(model.cfg.root, it.file), 'utf8').split('\n'); } catch { return null; }
   const from = it.declared === 'front-matter' ? 0 : Math.max(0, (it.line || 1) - 1);
-  for (let i = from; i < Math.min(lines.length, from + 40); i++) if (/(^|[\s>|,])built:\s*yes\b/.test(lines[i])) return i + 1;
+  for (let i = from; i < Math.min(lines.length, from + 40); i++) if (/(^|[\s>|,])built:\s*(yes|partly)\b/.test(lines[i])) return i + 1; // an old partly reads as yes
   return null;
 }
 

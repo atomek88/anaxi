@@ -87,6 +87,8 @@ trailer it suggests is the one the counting leaves out. It never fails the commi
 - 2026-12-29 · An item over half the budget comes in the bundle as its outline plus where to read it; a file's diff,
   and the design diff, are cut to what the budget leaves (at least 300 words) with the `git diff` to run for the
   rest. `anaxi_verify` has no `uses` argument, so agents get the outline form → from code 2026-12-29.
+- 2026-12-29 · `verify` and the baseline also read an old `built: partly` line (the day changes, the word stays; N40
+  still asks for the split): on carpe-diem every built item had one.
 - 2026-12-29 · On this repo, with drift on, 35 of 42 built items show moved code and 24 are over the threshold: most
   share `tools/anaxi-check.mjs` and `tools/lib/engine.mjs`. That is why it stays opt-in.
 

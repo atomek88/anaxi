@@ -1135,6 +1135,9 @@ ok(api?.tour?.groups?.length && api.tour.walks.length, 'tour: the reader\'s mode
   W('anaxi.json', '{ "docs": ["**/*.md"] }\n'); W('src/a.ts', '9\n'); for (let i = 0; i < 4; i++) { W('src/a.ts', `${9 + i}x\n`); g('commit', '-qam', `more ${i}`); }
   ok(!n26().length && JSON.parse(X('drift', '@r', '--json').out).items[0].drift.code.commits === 4, 'drift: off by default in the nudges, on request from drift');
   ok(X('verify', '@nope').code !== 0, 'verify: an unknown item fails');
+  W('r.md', fs.readFileSync(path.join(dr, 'r.md'), 'utf8').replace(/built: yes \([^)]*\)/, 'built: partly (2026-01-01)'));
+  const vp = X('verify', '@r');
+  ok(vp.code === 0 && /built: partly \(\d{4}-\d\d-\d\d\)/.test(fs.readFileSync(path.join(dr, 'r.md'), 'utf8')), `verify: an old built: partly keeps its word, only the day changes (${vp.out})`);
   const mv = JSON.parse(execFileSync('node', [path.join(HERE, 'anaxi-mcp.mjs'), '--dir', dr], { encoding: 'utf8', input: `${JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'anaxi_verify', arguments: { id: '@r', bundle: true } } })}\n` })).result.content[0].text;
   ok(/^# Verify @r/.test(mv), 'anaxi_verify: the bundle over MCP');
   fs.rmSync(dr, { recursive: true }); }

@@ -264,7 +264,8 @@ and a failed pass; the hook exits at once when not enabled.
   partly` (an older version's mark) can't take a check's day, so its holds is recorded with no empty commit, and `merge`
   of a job that changes nothing is recorded without one; the verdict names what the agent wrote (`behaviour` only
   when it proposed a question, else `fact`), not what triage guessed. Its hooks are in a tracked folder
-  (`core.hooksPath`), so setup ran with `--no-hook` there.
+  (`core.hooksPath`), so setup ran with `--no-hook` there. Then: all 21 of its built items still say `built: partly`,
+  so no check could be recorded on any of them; `verify` now writes the day on such a mark and keeps the word.
 
 ## Open questions
 
