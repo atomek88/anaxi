@@ -35,7 +35,7 @@ second engine for the package and over the plugin calling `npx anaxi` (it would 
 **Contract.**
 *`anaxi <command> [args]`*: the same commands, flags, output and exit codes as `anaxi-check <command>` (tools/SPEC.md),
 plus `watch`, `mcp`, `init`, `guard`, `overseer`; `anaxi --version` prints the version; `anaxi --home` prints the method folder (for a skill copied into a project);
-`anaxi help` lists commands.
+`anaxi help` lists commands, the common ones first (tour, status, outline, context, where, why, cost, upgrade, plan --open, uses, coverage, decisions, nudges, gate, overseer --dry …) → from code 2026-12-29.
 `anaxi-check` stays an alias until 2027-12 (said in `help` and the CHANGELOG), then prints a one-line notice.
 *The package* (`files`): `tools/` without `release.sh` and `selftest.mjs`; `adapters/`; `skills/`; `templates/`;
 `profiles/`; the method docs (`METHOD.md`, `FORMAT.md`, `QUESTIONS*.md`, `NUDGES.md`, `PROFILES.md`, `TOOLING.md`,
@@ -43,7 +43,7 @@ plus `watch`, `mcp`, `init`, `guard`, `overseer`; `anaxi --version` prints the v
 `docs/`, `archive/`, `prototype/`. `npm pack --dry-run` lists exactly these; the self-test checks it.
 *Finding the method* (the skill's rule, unchanged order): `$ANAXI_HOME`; `anaxi.json`'s `method`; a vendored
 `tools/anaxi/`; the plugin root; then the package's own folder, so a package install needs no setting.
-*Releasing*: `tools/release.sh X.Y.Z [--push]` sets both versions, runs the checks, commits, tags; with `--push` it
+*Releasing*: `tools/release.sh X.Y.Z [--push]` sets both versions, runs the checks (and warns when the CHANGELOG entry has no `### For your project` list, which `anaxi upgrade` reads → from code 2026-12-29), commits, tags; with `--push` it
 also runs `npm publish`, which needs the owner's npm login (the first publish reserves the name). Without `--push`,
 nothing leaves the machine.
 *`doctor`* adds one line when both a plugin and a package are installed: "plugin 0.16.0 · package 0.16.0 ✓", or which
