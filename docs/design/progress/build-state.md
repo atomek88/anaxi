@@ -56,9 +56,17 @@ verify task clears N38; after slice 2, `plan close` writes `built: yes (<day>)` 
   so clearing N31 takes one command instead of three hand edits.
 - **The Stop hook** (`hooks/stop.mjs`, opt-in). At the end of a turn, if an active plan has a done slice that isn't
   verified, it shows the person one line (`systemMessage`). It never returns `decision: block`, so the agent is never
-  made to continue.
+  made to continue. → from code 2026-12-29: the same hook also adds the upkeep line (@upkeep) when the agent's routine
+  list grew this turn.
 - **The plan skill.** §5 says: in the commit that lands a slice's last task, run the verify task; tick it, or write an
-  as-built note; keep `code:` where the code is (a moved folder moves its `code:`).
+  as-built note; keep `code:` where the code is (a moved folder moves its `code:`). → from code 2026-12-29: it says to
+  leave `built: no` until `plan close`, and a person's decision stays theirs: ask, record their chat answer with their
+  words, then `anaxi-check decide --pending --accept`.
+- **`plan close` leaves open what has an open gate.** → from code 2026-12-29: an item closes only when its slices are
+  verified and every `🛑` gate in them is ticked (the report says "gate not ticked: …"). The plan gets `status: done`
+  only when every item is closed (or already built) and every Finish gate is ticked; otherwise it stays active and says why.
+- **`plan --open`, `plan <name>`.** → from code 2026-12-29: list each open task with its `file:line` (and what it holds
+  back); `plan --json` carries them as `open` per plan. `/anaxi:plan resume` starts from it.
 
 Chosen over writing `built: partly` at each slice (churn in the design docs, and still ambiguous) and over a separate
 progress store (git and the plan file already hold it).
@@ -79,10 +87,10 @@ item. A slice without one (plans made before 0.13) counts as verified once it's 
 *Messages.*
 - N38: as in [NUDGES.md](../../../NUDGES.md#readiness-and-change). The reminder is N38's advice, opened with `Anaxi:
   slice <n> of plan "<name>" is done. Next: verify @id. Read it (anaxi_context @id),` and closed with `on the item`.
-- N35: `slice <n> of plan "<name>" is done, but its gate "<text>" isn't ticked: run it, and tick it when it passes`
+- N35: `slice <n> of plan "<name>" is done, but its gate "<text>" isn't ticked: run it, and tick it when it passes`. → from code 2026-12-29: once every slice is done, a `## Finish` gate says `every slice of plan "<name>" is done, but its finish gate "<text>" isn't ticked: run it, and tick it when it passes`
 - N31: `its design changed in <n> commit(s) since plan "<name>" was made (<sha>): re-read the plan's open tasks against
   it, then anaxi-check plan reread <name>`
-- Stop: `Anaxi: slice <n> of "<name>" is done but not verified (@id).`
+- Stop: `Anaxi: slice <n> of "<name>" is done but not verified (@id).` → from code 2026-12-29: and `Anaxi <upkeep line>` when the agent's routine count grew.
 
 *Config.* `hooks: { stop: true }` turns the Stop hook on (off by default). Nudge severities change as before
 (`nudges.severity`).
