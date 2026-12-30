@@ -43,7 +43,7 @@ shape, replaced 2026-12-04) and over saying nothing (advice the agent never read
 an existing file a built item also maps is never held (a new file in a built item's folder still is); the new item's
 plans on it are a note (the code-map hook says "not ready: it plans changes here"). A path that a ready item plans is
 open, even while another item planning it isn't ready. The warning for the same set of items comes once per session
-(`$TMPDIR/anaxi-gate-<session>.txt`), so twenty edits in a held folder don't bury the agent in the same text.
+(`$TMPDIR/anaxi-gate-<session>.txt`), so twenty edits in a held folder don't bury the agent in the same text. Where an agent has no after-edit hook (Codex, OpenCode), the same edit hook also gives the code-map note before the edit when the gate has nothing to warn about, once per file per session (`$TMPDIR/anaxi-codemap-<session>.txt`; markdown skipped; off with `hooks.codeMap: false`) → from code 2026-12-29.
 
 An edit, end to end (the same in Codex and OpenCode, through their own hooks):
 
@@ -71,7 +71,7 @@ docs keep up", without naming the off switch. Also warned about: an edit to `ana
 `hooks.gate: false`, stops `gate.commit: block` blocking, or makes a held item ready with no doc changed ("that's the
 user's call: ask them first"); an edit to an item's doc whose result marks a held item `built: yes` or
 removes `code:` entries while it's still not ready. The result of the edit is worked out before it runs (Claude's
-Write/Edit/MultiEdit, Codex and OpenCode patches, OpenCode edit/write). Any error means silence: the hook never breaks
+Write/Edit/MultiEdit, Codex and OpenCode patches, OpenCode edit/write). When the gate is silent, `guardEdit` can still answer `{ context }` with the code-map note (Codex, OpenCode only) → from code 2026-12-29. Any error means silence: the hook never breaks
 an edit. `anaxi_gate` and `anaxi_context` put `notice: "NOT READY: don't implement …"` first when not ready;
 `fileReport` entries gain `blocks: true`, or `plans: true` on shared code.
 
